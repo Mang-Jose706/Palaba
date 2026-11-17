@@ -13,16 +13,26 @@ import SetupChecklist from '../components/SetupChecklist.jsx'
 import ActionNotice, { useMarkReady } from '../components/ActionNotice.jsx'
 import { getDashboardSummary, getSettings, listOrders } from '../api/index.js'
 import { formatPeso } from '../utils/pricing.js'
+import { isWeighed } from '../utils/orderRules.js'
 import { cx, pageShell } from '../components/cx.js'
 
 // Dashboard tabs (CLAUDE.md "Dashboard behavior").
 const TABS = [
   {
+    id: 'to_weigh',
+    label: 'To weigh',
+    shortLabel: 'Weigh',
+    statuses: ['received'],
+    test: (o) => !isWeighed(o),
+    hint: 'Received but not weighed yet. Weigh it first; it can’t be started until then.',
+  },
+  {
     id: 'to_start',
     label: 'To start',
     shortLabel: 'Start',
     statuses: ['received'],
-    hint: 'Received and waiting to be washed. Starting a wash locks cancelling.',
+    test: (o) => isWeighed(o),
+    hint: 'Weighed and waiting to be washed. Starting a wash locks cancelling.',
   },
   {
     id: 'processing',
@@ -47,7 +57,8 @@ const TABS = [
   },
 ]
 
-const ACTIVE_STATUSES = TABS.flatMap((t) => t.statuses)
+const ACTIVE_STATUSES = [...new Set(TABS.flatMap((t) => t.statuses))]
+const inTab = (t, o) => t.statuses.includes(o.status) && (!t.test || t.test(o))
 
 function todayHeading(date = new Date()) {
   return date.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })
@@ -79,9 +90,9 @@ export default function Dashboard() {
   const settings = useApiData(() => getSettings(), [])
 
   const all = useMemo(() => orders.data ?? [], [orders.data])
-  const counts = Object.fromEntries(TABS.map((t) => [t.id, all.filter((o) => t.statuses.includes(o.status)).length]))
+  const counts = Object.fromEntries(TABS.map((t) => [t.id, all.filter((o) => inTab(t, o)).length]))
   const rows = all
-    .filter((o) => tab.statuses.includes(o.status))
+    .filter((o) => inTab(tab, o))
     .filter((o) => matches(o, query.trim()))
     // oldest first: the order waiting longest is at the top
     .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
@@ -89,7 +100,7 @@ export default function Dashboard() {
   // Search matches in the other tabs, so a search never looks empty by mistake.
   const elsewhere = query.trim()
     ? TABS.filter((t) => t.id !== tabId)
-        .map((t) => ({ ...t, count: all.filter((o) => t.statuses.includes(o.status) && matches(o, query.trim())).length }))
+        .map((t) => ({ ...t, count: all.filter((o) => inTab(t, o) && matches(o, query.trim())).length }))
         .filter((t) => t.count > 0)
     : []
 

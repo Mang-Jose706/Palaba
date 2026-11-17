@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { cancelOrder, createOrder, getOrder, getOrderByTrackingCode, markReady, startWashing, weighOrder } from './orders.js'
+import { cancelOrder, createOrder, getOrder, getDashboardSummary, getOrderByTrackingCode, markReady, startWashing, weighOrder } from './orders.js'
 import { resetData } from './store.js'
 import sampleData from '../test/sampleData.js'
 
@@ -109,5 +109,17 @@ describe('createOrder', () => {
     await markReady(o.id)
     const after = await getOrder(o.id)
     expect(after.texts.map((t) => t.kind)).toEqual(['ready_for_pickup'])
+  })
+
+  it('an unweighed order is counted To weigh and cannot start washing', async () => {
+    // LT-1049: received home pickup, not weighed yet
+    const before = await getDashboardSummary()
+    expect(before.tabs.to_weigh).toBe(1)
+    await expect(startWashing('LT-1049')).rejects.toThrow()
+    await weighOrder('LT-1049', 6)
+    const after = await getDashboardSummary()
+    expect(after.tabs.to_weigh).toBe(0)
+    expect(after.tabs.to_start).toBe(before.tabs.to_start + 1)
+    await startWashing('LT-1049')
   })
 })

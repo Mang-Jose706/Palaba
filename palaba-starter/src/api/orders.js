@@ -16,6 +16,7 @@ import {
   canReschedulePickup,
   canUndoPayment,
   isUnclaimed,
+  isWeighed,
   undoInfo,
   statusSteps,
 } from '../utils/orderRules.js'
@@ -131,7 +132,8 @@ export async function getDashboardSummary(now = new Date()) {
   const washedToday = orders.filter((o) => isSameDay(o.startedAt, now) && o.status !== 'cancelled')
   return respond({
     tabs: {
-      to_start: count('received'),
+      to_weigh: orders.filter((o) => o.status === 'received' && !isWeighed(o)).length,
+      to_start: orders.filter((o) => o.status === 'received' && isWeighed(o)).length,
       processing: count('in_progress'),
       ready: count('ready'),
       on_the_way: count('pickup_scheduled') + count('out_for_delivery'),
