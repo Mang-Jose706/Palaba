@@ -9,8 +9,8 @@ const ACC = '#3D7BEA'
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 
 class Diagram {
-  constructor(w, h, fs = 17) {
-    this.w = w; this.h = h; this.fs = fs; this.b = {}; this.parts = []; this.labels = []; this.back = []
+  constructor(w, h, fs = 17, ls = fs - 2) {
+    this.ls = ls; this.w = w; this.h = h; this.fs = fs; this.b = {}; this.parts = []; this.labels = []; this.back = []
   }
   text(cx, cy, str, { size = this.fs, weight = 400, fill = NAVY, anchor = 'middle' } = {}) {
     const lines = str.split('\n'), lh = size * 1.22, y0 = cy - ((lines.length - 1) * lh) / 2
@@ -32,7 +32,7 @@ class Diagram {
         `<path d="M${x},${y + 12} a${w / 2},12 0 0 0 ${w},0" fill="none" stroke="${stroke}" stroke-width="2"${dash}/>`
     } else if (kind === 'store') {
       // data store: open rectangle (no right side) with an ID cell
-      const lw = 46
+      const lw = this.fs * 2.4
       const [id1, ...rest] = str.split('|')
       this.parts.push(
         `<rect x="${x}" y="${y}" width="${lw}" height="${h}" fill="#fff" stroke="${NAVY}" stroke-width="2"${dash}/>`,
@@ -47,9 +47,9 @@ class Diagram {
       const [num, ...rest] = str.split('|')
       this.parts.push(
         `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="16" ${st}/>`,
-        `<line x1="${x}" y1="${y + 26}" x2="${b.r}" y2="${y + 26}" stroke="${stroke}" stroke-width="1.5"${dash}/>`,
-        this.text(b.cx, y + 13, num, { weight: 700 }),
-        this.text(b.cx, y + 26 + (h - 26) / 2, rest.join('|'), { weight, size }),
+        `<line x1="${x}" y1="${y + this.fs * 1.5}" x2="${b.r}" y2="${y + this.fs * 1.5}" stroke="${stroke}" stroke-width="1.5"${dash}/>`,
+        this.text(b.cx, y + this.fs * 0.75, num, { weight: 700 }),
+        this.text(b.cx, y + this.fs * 1.5 + (h - this.fs * 1.5) / 2, rest.join('|'), { weight, size }),
       )
       return b
     } else s = `<rect x="${x}" y="${y}" width="${w}" height="${h}" ${st}/>`
@@ -58,7 +58,7 @@ class Diagram {
   }
   group(x, y, w, h, title, pos = 'top') {
     this.back.push(`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10" fill="#FAFBFD" stroke="#9AA5C4" stroke-width="1.5"/>` +
-      this.text(x + 12, pos === 'top' ? y + 16 : y + h - 12, title, { size: this.fs - 1, weight: 700, anchor: 'start' }))
+      pos === 'topright' ? this.text(x + w - 10, y + 16, title, { size: this.fs - 1, weight: 700, anchor: 'end' }) : this.text(x + 12, pos === 'top' ? y + 16 : y + h - 12, title, { size: this.fs - 1, weight: 700, anchor: 'start' }))
   }
   arrow(pts, label, lx, ly, { dashed = false, both = false, t = 0.5 } = {}) {
     const d = pts.map((p, i) => `${i ? 'L' : 'M'}${p[0]},${p[1]}`).join(' ')
@@ -80,7 +80,7 @@ class Diagram {
   note(x, y, str, opts = {}) { this.parts.push(this.text(x, y, str, opts)) }
   svg() {
     const labs = this.labels.map(({ label, lx, ly }) => {
-      const lines = label.split('\n'), s = this.fs - 2
+      const lines = label.split('\n'), s = this.ls
       const w = Math.max(...lines.map((l) => l.length)) * s * 0.53 + 8, lh = s * 1.22, h = lines.length * lh + 2
       return `<rect x="${lx - w / 2}" y="${ly - h / 2}" width="${w}" height="${h}" fill="#fff" opacity="0.93"/>` + this.text(lx, ly, label, { size: s })
     })
@@ -92,189 +92,178 @@ class Diagram {
   save(name) { writeFileSync(OUT + name, this.svg()); console.log('wrote', name, this.w, 'x', this.h) }
 }
 
-// ───────── Figure 1: architecture ─────────
+
+// ───────── Figure 1: architecture (printed 6.27 in wide: 17 px = 10 pt, 15.5 px = 9.2 pt) ─────────
 {
-  const d = new Diagram(1000, 660)
-  d.group(15, 8, 970, 100, 'Clients (React web app, built)')
-  d.box('c1', 60, 40, 250, 56, 'Owner / Staff\nweb app')
-  d.box('c2', 375, 40, 250, 56, 'Rider\nmobile web')
-  d.box('c3', 690, 40, 250, 56, 'Customer\ntracking page')
-  d.box('hub', 330, 150, 340, 74, 'REST API hub: auth, routing\n(planned: Node.js + Express)\ntoday: src/api mock', { kind: 'round', dashed: true })
-  for (const [id, x] of [['c1', 400], ['c2', 500], ['c3', 600]]) d.arrow([[d.b[id].cx, 96], [d.b[id].cx, 128], [x, 128], [x, 150]])
-  d.labels.push({ label: 'HTTPS REST', lx: 500, ly: 120 })
-  d.group(15, 262, 970, 116, 'Service modules (built as functions of the mock API)', 'bottom')
+  const d = new Diagram(760, 590, 17, 15.5)
+  d.group(8, 4, 744, 94, 'Clients (React web app, built)')
+  d.box('c1', 30, 40, 200, 48, 'Owner / Staff\nweb app')
+  d.box('c2', 280, 40, 200, 48, 'Rider\nmobile web')
+  d.box('c3', 530, 40, 200, 48, 'Customer\ntracking page')
+  d.box('hub', 190, 124, 380, 70, 'REST API hub: auth, routing\n(planned: Node.js + Express)\ntoday: src/api mock', { kind: 'round', dashed: true })
+  for (const [id, x] of [['c1', 300], ['c2', 380], ['c3', 460]]) d.arrow([[d.b[id].cx, 88], [d.b[id].cx, 108], [x, 108], [x, 124]])
+  d.labels.push({ label: 'HTTPS REST', lx: 380, ly: 112 })
+  d.group(8, 214, 744, 100, 'Service modules (built as mock API functions)', 'topright')
   const sv = [['pp', 'Pricing &\nPayment'], ['ct', 'Customer\nTracking'], ['om', 'Order\nManagement'], ['rd', 'Rider Pickup\n& Delivery'], ['sn', 'SMS\nNotification']]
-  sv.forEach(([id, t], i) => d.box(id, 47 + i * 185, 292, 165, 56, t))
-  for (const [id, x] of [['pp', 385], ['ct', 450], ['om', 550], ['rd', 615]]) d.arrow([[x, 224], [x, 252], [d.b[id].cx, 252], [d.b[id].cx, 292]])
-  d.box('bus', 400, 395, 390, 46, 'Event bus: publish-subscribe (planned)', { kind: 'round', dashed: true })
-  d.arrow([[d.b.om.cx, 348], [d.b.om.cx, 395]], 'publish', d.b.om.cx + 36, 372)
-  d.arrow([[d.b.rd.cx, 348], [d.b.rd.cx, 395]], 'publish', d.b.rd.cx + 36, 372)
-  d.arrow([[790, 418], [d.b.sn.cx - 25, 418], [d.b.sn.cx - 25, 348]], 'subscribe', d.b.sn.cx - 25 - 34, 395)
-  d.box('ob', 770, 480, 215, 58, 'SMS outbox queue\nwith retry (planned)', { kind: 'round', dashed: true })
-  d.arrow([[d.b.sn.cx + 30, 348], [d.b.sn.cx + 30, 480]], 'add job', d.b.sn.cx + 30 + 0, 440)
-  d.box('sms', 770, 585, 215, 58, 'Semaphore SMS API\n(external, planned)', { dashed: true })
-  d.arrow([[830, 538], [830, 585]], 'send, retry', 785, 562)
-  d.arrow([[925, 585], [925, 538]], 'result', 955, 562, { dashed: true })
-  d.box('db', 130, 470, 230, 88, 'MySQL (planned)\ntoday: browser\nlocalStorage', { kind: 'cyl', dashed: true })
-  d.arrow([[245, 378], [245, 470]], 'read / write', 245, 424)
-  d.arrow([[770, 525], [360, 525]], 'jobs stored', 565, 508)
-  d.note(30, 588, 'Legend', { size: 15, weight: 700, anchor: 'start' })
-  d.box('l1', 30, 600, 170, 40, 'Built (prototype)')
-  d.box('l2', 230, 600, 170, 40, 'Planned', { dashed: true })
+  sv.forEach(([id, t], i) => d.box(id, 16 + i * 146, 244, 136, 48, t))
+  for (const [id, x] of [['pp', 255], ['ct', 335], ['om', 425], ['rd', 505]]) d.arrow([[x, 194], [x, 214], [d.b[id].cx, 214], [d.b[id].cx, 244]])
+  d.box('bus', 250, 340, 350, 40, 'Event bus: publish-subscribe (planned)', { kind: 'round', dashed: true })
+  d.arrow([[d.b.om.cx, 292], [d.b.om.cx, 340]], 'publish', d.b.om.cx + 8, 316)
+  d.arrow([[d.b.rd.cx, 292], [d.b.rd.cx, 340]], 'publish', d.b.rd.cx + 8, 316)
+  d.arrow([[600, 360], [640, 360], [640, 292]], 'subscribe', 640, 328)
+  d.box('ob', 550, 410, 200, 52, 'SMS outbox queue\nwith retry (planned)', { kind: 'round', dashed: true })
+  d.arrow([[700, 292], [700, 410]], 'add job', 700, 392)
+  d.box('sms', 550, 520, 200, 52, 'Semaphore SMS API\n(external, planned)', { dashed: true })
+  d.arrow([[600, 462], [600, 520]], 'send,\nretry', 600, 491)
+  d.arrow([[710, 520], [710, 462]], 'result', 710, 491, { dashed: true })
+  d.box('db', 50, 380, 220, 96, 'MySQL (planned)\ntoday: browser\nlocalStorage', { kind: 'cyl', dashed: true })
+  d.arrow([[160, 314], [160, 380]], 'read / write', 160, 348)
+  d.arrow([[550, 436], [270, 436]], 'jobs stored', 410, 420)
+  d.note(16, 506, 'Legend', { size: 15.5, weight: 700, anchor: 'start' })
+  d.box('l1', 16, 518, 170, 40, 'Built (prototype)')
+  d.box('l2', 206, 518, 110, 40, 'Planned', { dashed: true })
   d.save('architecture.svg')
 }
 
-// ───────── Figure 3: drop-off flow ─────────
+// Print size note for the flows: 700 px canvas shown 5.4 in wide -> 17 px = 9.4 pt, 16 px = 8.9 pt.
+// ───────── Figure 3: drop-off flow (top to bottom) ─────────
 {
-  const d = new Diagram(1000, 490)
-  const y1 = 80, y2 = 255, y3 = 430
-  d.box('s', 20, y1 - 30, 150, 60, 'Start: laundry\ndropped off', { kind: 'oval' })
-  d.box('a', 205, y1 - 36, 180, 72, 'Staff creates order\nand weighs it\n(Received)')
-  d.box('b', 420, y1 - 36, 160, 72, 'System computes\nprice')
-  d.box('c', 615, y1 - 55, 200, 110, 'Cancel\nrequested?', { kind: 'diamond' })
-  d.box('x', 860, y1 - 36, 125, 72, 'Cancel order\n(return the\npayment if paid)')
-  d.box('e1', 850, y2 - 30, 135, 60, 'End:\nCancelled', { kind: 'oval' })
-  d.box('d', 635, y2 - 36, 160, 72, 'Start washing\n(In progress)')
-  d.box('r', 420, y2 - 36, 160, 72, 'Mark ready\n(Ready; text\nif switched on)')
-  d.box('p', 190, y2 - 55, 190, 110, 'Paid in\nfull?', { kind: 'diamond' })
-  d.box('q', 20, y2 - 36, 130, 72, 'Staff records\nfull payment')
-  d.box('l', 205, y3 - 36, 160, 72, 'Release laundry\n(Claimed)')
-  d.box('e2', 420, y3 - 30, 150, 60, 'End: Claimed', { kind: 'oval' })
+  const d = new Diagram(700, 680, 17, 16)
+  d.box('s', 100, 6, 260, 34, 'Start: laundry dropped off', { kind: 'oval' })
+  d.box('a', 60, 64, 340, 52, 'Staff creates the order and weighs\nit (status: Received)')
+  d.box('b', 60, 140, 340, 36, 'System computes the price')
+  d.box('c', 90, 200, 280, 84, 'Cancel requested?', { kind: 'diamond' })
+  d.box('x', 500, 208, 180, 68, 'Cancel order\n(return payment\nif paid)')
+  d.box('e1', 510, 308, 170, 36, 'End: Cancelled', { kind: 'oval' })
+  d.box('d', 60, 308, 340, 36, 'Start washing (In progress)')
+  d.box('r', 60, 368, 340, 52, 'Mark ready (Ready;\ntext if switched on)')
+  d.box('p', 90, 444, 280, 84, 'Paid in full?', { kind: 'diamond' })
+  d.box('q', 500, 460, 180, 52, 'Staff records\nfull payment')
+  d.box('l', 60, 552, 340, 52, 'Release laundry\n(status: Claimed)')
+  d.box('e2', 100, 628, 260, 34, 'End: Claimed', { kind: 'oval' })
   const B = d.b
-  d.arrow([[170, y1], [205, y1]]); d.arrow([[385, y1], [420, y1]]); d.arrow([[580, y1], [615, y1]])
-  d.arrow([[815, y1], [860, y1]], 'Yes', 837, y1 - 14)
-  d.note(838, y1 + 62, '(only before\nwashing starts)', { size: 14 })
-  d.arrow([[B.x.cx, B.x.b], [B.x.cx, B.e1.y]])
-  d.arrow([[B.c.cx, B.c.b], [B.d.cx, B.d.y]], 'No', B.c.cx + 18, y1 + 80)
-  d.arrow([[635, y2], [580, y2]]); d.arrow([[420, y2], [380, y2]])
-  d.arrow([[190, y2], [150, y2]], 'No', 170, y2 - 14)
-  d.arrow([[B.p.cx, B.p.b], [B.l.cx, B.l.y]], 'Yes', B.p.cx + 20, y2 + 70)
-  d.arrow([[85, y2 + 36], [85, y3], [205, y3]])
-  d.arrow([[365, y3], [420, y3]])
+  d.arrow([[230, 40], [230, 64]]); d.arrow([[230, 116], [230, 140]]); d.arrow([[230, 176], [230, 200]])
+  d.arrow([[370, 242], [500, 242]], 'Yes, before\nwashing starts', 435, 214)
+  d.arrow([[590, 276], [590, 308]])
+  d.arrow([[230, 284], [230, 308]], 'No', 250, 296)
+  d.arrow([[230, 344], [230, 368]]); d.arrow([[230, 420], [230, 444]])
+  d.arrow([[370, 486], [500, 486]], 'No', 435, 474)
+  d.arrow([[230, 528], [230, 552]], 'Yes', 254, 540)
+  d.arrow([[590, 512], [590, 578], [400, 578]])
+  d.arrow([[230, 604], [230, 628]])
   d.save('flow-dropoff.svg')
 }
 
-// ───────── Figure 4: home pickup flow ─────────
+// ───────── Figure 4: home pickup flow (top to bottom) ─────────
 {
-  const d = new Diagram(1000, 710)
-  d.box('s', 20, 30, 140, 60, 'Start: home\npickup asked', { kind: 'oval' })
-  d.box('a', 190, 22, 205, 76, 'Staff books pickup: date,\ntime window, address,\nrider (Pickup scheduled)')
-  d.box('t', 425, 30, 130, 60, 'Text sent:\nPickup\nscheduled')
-  d.box('b', 585, 30, 135, 60, 'Rider goes\nto the door')
-  d.box('d', 760, 8, 225, 104, 'Payment\noption?', { kind: 'diamond' })
-  d.box('d1', 290, 195, 215, 92, 'At the door: rider\nweighs (final weight)\nand takes full payment')
-  d.box('d2', 530, 195, 215, 92, 'After weighing: staff\nweigh at the shop,\ncustomer pays later')
-  d.box('d3', 770, 195, 215, 92, 'On delivery: rider may\nweigh at the door,\ncustomer pays later')
-  d.box('r', 360, 330, 290, 62, 'Laundry received at shop, then\nwashed (In progress, Ready)')
-  d.box('h', 190, 320, 140, 82, 'Home\ndelivery?', { kind: 'diamond' })
-  d.box('e0', 20, 331, 120, 60, 'End: Claimed\nat shop', { kind: 'oval' })
-  d.box('o', 175, 470, 170, 72, 'Staff sends out\n(Out for delivery;\ntext sent)')
-  d.box('p', 410, 465, 200, 82, 'Paid in\nfull?', { kind: 'diamond' })
-  d.box('v', 700, 470, 140, 72, 'Rider marks\nDelivered')
-  d.box('e', 865, 480, 120, 52, 'End', { kind: 'oval' })
-  d.box('q', 410, 610, 200, 72, 'Rider records full\npayment at the door')
+  const d = new Diagram(700, 796, 17, 16)
+  d.box('s', 220, 6, 260, 34, 'Start: home pickup asked', { kind: 'oval' })
+  d.box('a', 40, 62, 620, 52, 'Staff books the pickup (date, window, address, rider). The customer\ngets a Pickup scheduled text. The rider goes to the door.')
+  d.box('d', 190, 138, 320, 76, 'Payment option?', { kind: 'diamond' })
+  d.box('d1', 8, 276, 216, 76, 'Rider weighs at the door\n(final weight) and takes\nfull payment')
+  d.box('d2', 242, 276, 216, 76, 'Rider picks up only;\nstaff weigh at the shop;\ncustomer pays later')
+  d.box('d3', 476, 276, 216, 76, 'Rider may weigh at the\ndoor; customer pays\non delivery')
+  d.box('r', 100, 394, 500, 52, 'Laundry received at the shop, then washed\n(In progress, then Ready)')
+  d.box('h', 210, 470, 280, 76, 'Home delivery?', { kind: 'diamond' })
+  d.box('e0', 530, 478, 160, 60, 'End: Claimed at\nshop (Figure 3)', { kind: 'oval' })
+  d.box('o', 100, 570, 500, 52, 'Staff sends it out (Out for delivery);\ntext sent to the customer')
+  d.box('p', 210, 646, 280, 76, 'Paid in full?', { kind: 'diamond' })
+  d.box('q', 530, 658, 160, 52, 'Rider records\nfull payment')
+  d.box('v', 210, 746, 280, 36, 'Rider marks Delivered')
   const B = d.b
-  d.arrow([[160, 60], [190, 60]]); d.arrow([[395, 60], [425, 60]]); d.arrow([[555, 60], [585, 60]]); d.arrow([[720, 60], [760, 60]])
-  d.arrow([[872, 112], [872, 155], [397, 155], [397, 195]])
-  d.arrow([[637, 155], [637, 195]])
-  d.arrow([[872, 155], [872, 195]])
-  d.note(470, 143, 'At the door', { size: 15 }); d.note(710, 143, 'After weighing', { size: 15 }); d.note(925, 175, 'On delivery', { size: 15 })
-  for (const k of ['d1', 'd2', 'd3']) d.line(B[k].cx, B[k].b, B[k].cx, 310)
-  d.line(397, 310, 877, 310)
-  d.arrow([[505, 310], [505, 330]])
-  d.arrow([[360, 361], [330, 361]])
-  d.arrow([[190, 361], [140, 361]], 'No', 165, 349)
-  d.arrow([[260, 402], [260, 470]], 'Yes', 280, 436)
-  d.note(150, 440, '(customer collects:\nsee Figure 3)', { size: 13 })
-  d.arrow([[345, 506], [410, 506]])
-  d.arrow([[610, 506], [700, 506]], 'Yes', 655, 492)
-  d.arrow([[840, 506], [865, 506]])
-  d.arrow([[510, 547], [510, 610]], 'No', 528, 579)
-  d.arrow([[610, 646], [770, 646], [770, 542]])
+  d.arrow([[350, 40], [350, 62]])
+  d.arrow([[350, 114], [350, 138]])
+  d.line(350, 214, 350, 238)
+  d.line(116, 238, 584, 238)
+  d.arrow([[116, 238], [116, 276]]); d.note(124, 258, 'At the door', { size: 16, anchor: 'start' })
+  d.arrow([[350, 238], [350, 276]]); d.note(358, 258, 'After weighing', { size: 16, anchor: 'start' })
+  d.arrow([[584, 238], [584, 276]]); d.note(592, 258, 'On delivery', { size: 16, anchor: 'start' })
+  for (const k of ['d1', 'd2', 'd3']) d.line(B[k].cx, B[k].b, B[k].cx, 372)
+  d.line(116, 372, 584, 372)
+  d.arrow([[350, 372], [350, 394]])
+  d.arrow([[350, 446], [350, 470]])
+  d.arrow([[490, 508], [530, 508]], 'No', 510, 496)
+  d.arrow([[350, 546], [350, 570]], 'Yes', 374, 558)
+  d.arrow([[350, 622], [350, 646]])
+  d.arrow([[490, 684], [530, 684]], 'No', 510, 672)
+  d.arrow([[350, 722], [350, 746]], 'Yes', 374, 734)
+  d.arrow([[610, 710], [610, 764], [490, 764]])
   d.save('flow-pickup.svg')
 }
 
-// ───────── Figure 5: notification flow ─────────
+// ───────── Figure 5: notification flow (top to bottom) ─────────
 {
-  const d = new Diagram(1000, 640)
-  d.box('n', 530, 12, 340, 52, 'End: no text sent', { kind: 'oval' })
-  d.box('s', 20, 130, 140, 60, 'Start: order\nstatus changes', { kind: 'oval' })
-  d.box('a', 190, 122, 235, 76, 'Order Management publishes\norder.status_changed\nevent (planned)', { dashed: true })
-  d.box('b', 455, 105, 200, 110, 'Does this\nevent need\na text?', { kind: 'diamond' })
-  d.box('c', 710, 105, 200, 110, 'Is this text\nswitched on in\nSettings?', { kind: 'diamond' })
-  d.box('d', 690, 290, 240, 76, 'SMS Notification adds a\njob to the SMS outbox\n(planned)', { dashed: true })
-  d.box('e', 430, 292, 200, 72, 'Send job to\nSemaphore\n(planned)', { dashed: true })
-  d.box('f', 190, 280, 190, 96, 'Sent OK?', { kind: 'diamond' })
-  d.box('g', 20, 294, 125, 68, 'Mark job sent;\nkeep text log')
-  d.box('h', 190, 450, 190, 96, 'Retries\nleft?', { kind: 'diamond' })
-  d.box('w', 430, 456, 200, 84, 'Wait, then try again\n(count and delay:\nTO CONFIRM)')
-  d.box('i', 190, 585, 190, 48, 'Mark job failed')
-  d.box('e1', 430, 585, 100, 48, 'End', { kind: 'oval' })
-  d.box('e2', 20, 400, 125, 48, 'End', { kind: 'oval' })
-  const B = d.b
-  d.arrow([[160, 160], [190, 160]]); d.arrow([[425, 160], [455, 160]])
-  d.arrow([[655, 160], [710, 160]], 'Yes', 683, 146)
-  d.arrow([[555, 105], [555, 64]], 'No', 575, 85)
-  d.arrow([[810, 105], [810, 64]], 'No', 835, 85)
-  d.arrow([[810, 215], [810, 290]], 'Yes', 830, 252)
-  d.arrow([[690, 328], [630, 328]]); d.arrow([[430, 328], [380, 328]])
-  d.arrow([[190, 328], [145, 328]], 'Yes', 168, 314)
-  d.arrow([[285, 376], [285, 450]], 'No', 305, 413)
-  d.arrow([[85, 362], [85, 400]])
-  d.arrow([[380, 498], [430, 498]], 'Yes', 405, 484)
-  d.arrow([[530, 456], [530, 364]], 'retry', 556, 410)
-  d.arrow([[285, 546], [285, 585]], 'No', 305, 566)
-  d.arrow([[380, 609], [430, 609]])
+  const d = new Diagram(700, 820, 17, 16)
+  d.box('s', 100, 6, 260, 34, 'Start: order status changes', { kind: 'oval' })
+  d.box('a', 40, 64, 380, 64, 'Order Management publishes an\norder.status_changed event (planned)', { dashed: true })
+  d.box('b', 80, 152, 300, 84, 'Does this event\nneed a text?', { kind: 'diamond' })
+  d.box('n', 480, 160, 190, 68, 'End: no text sent', { kind: 'oval' })
+  d.box('c', 80, 260, 300, 92, 'Is this text switched\non in Settings?', { kind: 'diamond' })
+  d.box('d', 40, 376, 380, 52, 'SMS Notification adds a job to\nthe SMS outbox (planned)', { dashed: true })
+  d.box('e', 40, 452, 380, 36, 'Send the job to Semaphore (planned)', { dashed: true })
+  d.box('f', 110, 512, 240, 76, 'Sent OK?', { kind: 'diamond' })
+  d.box('g', 440, 520, 240, 60, 'End: job sent (kept in\nthe order text log)', { kind: 'oval' })
+  d.box('h', 110, 612, 240, 76, 'Retries left?', { kind: 'diamond' })
+  d.box('w', 440, 618, 240, 64, 'Wait, then try again\n(count and delay:\nTO CONFIRM)')
+  d.box('i', 90, 712, 280, 36, 'Mark job failed')
+  d.box('e1', 150, 770, 160, 34, 'End', { kind: 'oval' })
+  d.arrow([[230, 40], [230, 64]]); d.arrow([[230, 128], [230, 152]])
+  d.arrow([[380, 194], [480, 194]], 'No', 430, 182)
+  d.arrow([[230, 236], [230, 260]], 'Yes', 254, 248)
+  d.arrow([[380, 306], [575, 306], [575, 228]], 'No', 470, 294)
+  d.arrow([[230, 352], [230, 376]], 'Yes', 254, 364)
+  d.arrow([[230, 428], [230, 452]])
+  d.arrow([[230, 488], [230, 512]])
+  d.arrow([[350, 550], [440, 550]], 'Yes', 395, 538)
+  d.arrow([[230, 588], [230, 612]], 'No', 254, 600)
+  d.arrow([[350, 650], [440, 650]], 'Yes', 395, 638)
+  d.arrow([[680, 650], [692, 650], [692, 470], [420, 470]], 'retry', 640, 458)
+  d.arrow([[230, 688], [230, 712]], 'No', 254, 700)
+  d.arrow([[230, 748], [230, 770]])
   d.save('flow-notification.svg')
 }
 
-// ───────── Figure 2: Level 1 data flow diagram ─────────
+// ───────── Figure 2: Level 1 data flow diagram (landscape, 9.4 in wide: 21 px = 9.9 pt, 19.5 px = 9.2 pt) ─────────
 {
-  const d = new Diagram(1500, 900, 18)
-  const ext = (id, y, t) => d.box(id, 25, y, 160, 62, t)
-  ext('owner', 60, 'Owner'); ext('staff', 300, 'Staff'); ext('rider', 540, 'Rider'); ext('cust', 790, 'Customer')
-  const P = (id, x, y, t) => d.box(id, x, y, 230, 96, t, { kind: 'process' })
-  P('p6', 400, 30, '6.0|Manage Settings\n& Accounts')
+  const d = new Diagram(1500, 900, 21, 19.5)
+  const ext = (id, y, t) => d.box(id, 15, y, 175, 64, t)
+  ext('owner', 50, 'Owner'); ext('staff', 290, 'Staff'); ext('rider', 540, 'Rider'); ext('cust', 800, 'Customer')
+  const P = (id, x, y, t) => d.box(id, x, y, 250, 108, t, { kind: 'process' })
+  P('p6', 400, 24, '6.0|Manage Settings\n& Accounts')
   P('p1', 400, 270, '1.0|Manage Orders')
-  P('p2', 780, 150, '2.0|Compute Price &\nRecord Payment')
+  P('p2', 790, 150, '2.0|Compute Price &\nRecord Payment')
   P('p3', 400, 520, '3.0|Handle Pickup\n& Delivery')
-  P('p5', 780, 570, '5.0|Send\nNotifications')
-  P('p4', 780, 770, '4.0|Track Order')
-  const S = (id, y, t, dashed) => d.box(id, 1230, y, 245, 52, t, { kind: 'store', dashed })
-  S('d5', 40, 'D5|Settings'); S('d4', 120, 'D4|Users (staff, riders)'); S('d3', 210, 'D3|Payments'); S('d2', 300, 'D2|Customers')
+  P('p5', 790, 570, '5.0|Send\nNotifications')
+  P('p4', 790, 780, '4.0|Track Order')
+  const S = (id, y, t, dashed) => d.box(id, 1170, y, 315, 56, t, { kind: 'store', dashed })
+  S('d5', 36, 'D5|Settings'); S('d4', 120, 'D4|Users (staff, riders)'); S('d3', 210, 'D3|Payments'); S('d2', 300, 'D2|Customers')
   S('d1', 385, 'D1|Orders'); S('d6', 600, 'D6|SMS Outbox (planned)', true)
-  d.box('sem', 1300, 700, 175, 62, 'Semaphore\n(external, planned)', { dashed: true })
+  d.box('sem', 1300, 715, 185, 72, 'Semaphore\n(external, planned)', { dashed: true })
   const A = (pts, label, t = 0.5, both = false) => d.arrow(pts, label, null, null, { t, both })
-  // logins and settings
-  A([[185, 91], [400, 70]], 'login, prices, fees,\ntext switches, approvals', 0.45)
-  A([[185, 322], [400, 105]], 'login', 0.3)
-  d.arrow([[25, 575], [8, 575], [8, 12], [380, 12], [380, 112], [400, 112]], 'login', 200, 12)
-  A([[630, 50], [1230, 50]], 'settings', 0.6)
-  A([[630, 95], [1230, 142]], 'accounts, approvals (read / write)', 0.5, true)
-  // staff and orders
-  A([[185, 325], [400, 300]], 'new order, status\nchange, payment')
-  A([[400, 355], [185, 378]], 'order list,\nclaim slip')
-  A([[630, 300], [1230, 322]], 'customers (read / write)', 0.62, true)
-  A([[630, 335], [1230, 400]], 'orders (read / write)', 0.7, true)
-  A([[600, 270], [780, 190]], 'weight, service,\npayment details', 0.4)
-  A([[780, 246], [630, 335]], 'price total,\npaid or not', 0.5)
-  A([[1010, 200], [1230, 236]], 'payment record')
-  A([[1230, 70], [1010, 170]], 'prices, fees', 0.45)
-  // rider
-  A([[185, 565], [400, 558]], 'door weight, trip result,\ndoor payment')
-  A([[400, 605], [185, 630]], 'trips for today')
-  A([[630, 540], [780, 235]], 'weight,\npayment', 0.45)
-  A([[630, 565], [1230, 418]], 'trip status, weight', 0.42, true)
-  // notifications
-  A([[630, 600], [780, 612]], 'status event')
-  A([[600, 366], [830, 570]], 'status event')
-  A([[1230, 84], [1110, 84], [1110, 590], [1010, 590]], 'text switches', 0.8)
-  A([[1010, 626], [1230, 626]], 'SMS job')
-  A([[1010, 640], [1300, 708]], 'message\n(number, text)', 0.4)
-  A([[1300, 752], [1010, 676]], 'delivery result', 0.62)
-  // tracking
-  A([[185, 818], [780, 818]], 'tracking code')
-  A([[780, 842], [185, 842]], 'order progress (public view)')
-  A([[1230, 432], [1190, 432], [1190, 830], [1010, 830]], 'order status', 0.3)
+  A([[190, 82], [400, 62]], 'login, prices, fees,\ntext switches', 0.5)
+  A([[190, 305], [400, 110]], 'login', 0.68)
+  d.arrow([[15, 580], [5, 580], [5, 10], [380, 10], [380, 112], [400, 112]], 'login', 190, 10)
+  A([[650, 50], [1170, 50]], 'settings', 0.6)
+  A([[650, 100], [1170, 146]], 'accounts (read / write)', 0.4, true)
+  d.arrow([[190, 308], [400, 292]], 'new order, status,\npayment', 295, 262)
+  d.arrow([[400, 352], [190, 348]], 'order list,\nclaim slip', 295, 385)
+  A([[650, 310], [1170, 328]], 'customers (read / write)', 0.62, true)
+  A([[650, 340], [1170, 408]], 'orders (read / write)', 0.72, true)
+  A([[630, 270], [790, 215]], '→ weight, service, payment\n← price total, paid or not', 0.38, true)
+  A([[1040, 200], [1170, 236]], 'payment', 0.5)
+  A([[1170, 76], [1040, 170]], 'prices, fees', 0.62)
+  A([[190, 570], [400, 560]], 'door weight, trip\nresult, payment', 0.5)
+  A([[400, 612], [190, 626]], 'trips for today', 0.5)
+  A([[650, 540], [790, 250]], 'weight,\npayment', 0.45)
+  A([[650, 575], [1170, 425]], 'trip status, weight', 0.42, true)
+  A([[650, 612], [790, 622]], 'status\nevent', 0.5)
+  A([[620, 378], [860, 570]], 'status event', 0.5)
+  A([[1170, 100], [1110, 100], [1110, 600], [1040, 600]], 'text switches', 0.85)
+  A([[1040, 632], [1170, 632]], 'SMS job', 0.5)
+  A([[1040, 650], [1300, 722]], 'message\n(number, text)', 0.35)
+  A([[1300, 775], [1040, 700]], 'delivery result', 0.62)
+  A([[190, 825], [790, 825]], 'tracking code', 0.5)
+  A([[790, 858], [190, 858]], 'order progress (public view)', 0.5)
+  A([[1170, 440], [1140, 440], [1140, 850], [1040, 850]], 'order status', 0.8)
   d.save('dfd-level1.svg')
 }

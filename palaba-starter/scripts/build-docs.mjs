@@ -103,7 +103,12 @@ function table(rows, orient, { header = true, size = SIZE, widths: given } = {})
 }
 
 const cells = (line) => line.trim().replace(/^\||\|$/g, '').split(/(?<!\\)\|/).map((c) => c.trim().replace(/\\\|/g, '|'))
-const spacer = () => new Paragraph({ children: [], spacing: { line: 240, after: 120 } })
+const spacers = new Set()
+const spacer = () => {
+  const p = new Paragraph({ children: [], spacing: { line: 240, after: 120 } })
+  spacers.add(p)
+  return p
+}
 
 // ── parse ──
 const lines = readFileSync(SRC, 'utf8').split(/\r?\n/)
@@ -114,6 +119,7 @@ let inCover = true
 let inRefs = false
 let small = false
 let col1 = null
+let pct = null
 let coverLine = 0
 let i = 0
 const startSection = (orient) => { cur = { orient, children: [] }; sections.push(cur) }
@@ -125,6 +131,7 @@ while (i < lines.length) {
   if (t === '\\landscape') { startSection('landscape'); i++; continue }
   if (t === '\\portrait') { startSection('portrait'); i++; continue }
   if (t === '\\small') { small = true; i++; continue }
+  if (t.startsWith('\\widths ')) { pct = t.slice(8).split(',').map(Number); i++; continue }
   if (t.startsWith('\\col1 ')) { col1 = Number(t.slice(6)); i++; continue }
   if (!t) { i++; continue }
   const out = inCover ? cover : cur.children
@@ -133,17 +140,18 @@ while (i < lines.length) {
   if (line.startsWith('|')) {
     const block = []
     while (i < lines.length && lines[i].startsWith('|')) block.push(lines[i++])
-    const rows = block.filter((l) => !/^\|[\s|:-]+\|$/.test(l)).map(cells)
+    const rows = block.filter((l) => !/^\|[\s|:]*-[\s|:-]*\|$/.test(l)).map(cells)
     const headless = rows[0].every((c) => c === '')
     if (headless) {
       // two-column field table: bold left column, no header row
       const data = rows.slice(1).map((r) => [r[0].startsWith('![') ? r[0] : `**${r[0]}**`, ...r.slice(1)])
-      out.push(table(data, orient, { header: false, widths: data[0].length === 2 ? [col1 ?? 2200, WIDTH[orient] - (col1 ?? 2200)] : undefined }))
+      out.push(table(data, orient, { header: false, size: small ? 22 : SIZE, widths: pct ? pct.map((x) => Math.round((x / 100) * WIDTH[orient])) : data[0].length === 2 ? [col1 ?? 2200, WIDTH[orient] - (col1 ?? 2200)] : undefined }))
     } else {
-      out.push(table(rows, orient, { size: small ? 22 : SIZE }))
+      out.push(table(rows, orient, { size: small ? 22 : SIZE, widths: pct ? pct.map((x) => Math.round((x / 100) * WIDTH[orient])) : undefined }))
     }
     small = false
     col1 = null
+    pct = null
     out.push(spacer())
     continue
   }
@@ -158,7 +166,7 @@ while (i < lines.length) {
       keepLines: true,
       keepNext: k < code.length - 1,
       shading: { fill: 'F3F5F9' },
-      children: [new TextRun({ font: 'Courier New', size: 16, text: l.length ? l : ' ' })],
+      children: [new TextRun({ font: 'Courier New', size: 20, text: l.length ? l : ' ' })],
     })))
     out.push(spacer())
     continue
@@ -190,7 +198,10 @@ while (i < lines.length) {
     continue
   }
 
-  if (line.startsWith('### ')) {
+  if (line.startsWith('> ')) {
+    // short single-spaced label (for example above a code block)
+    out.push(new Paragraph({ children: runs(line.slice(2)), spacing: { ...SINGLE, before: 60, after: 40 }, keepNext: true }))
+  } else if (line.startsWith('### ')) {
     out.push(new Paragraph({ children: runs(line.slice(4), { bold: true }), spacing: DOUBLE, keepNext: true }))
   } else if (line.startsWith('## ')) {
     inRefs = /References/.test(line)
@@ -230,6 +241,8 @@ const footer = () => new Footer({
   children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ font: FONT, size: 20, children: [PageNumber.CURRENT] })] })],
 })
 
+// no empty spacer at the very end of a section (it can push a blank page)
+for (const s of sections) while (spacers.has(s.children.at(-1))) s.children.pop()
 const bodySections = sections.filter((s) => s.children.length)
 const doc = new Document({
   numbering: {
