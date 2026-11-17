@@ -5,16 +5,16 @@
 
 import { readFileSync, writeFileSync } from 'node:fs'
 import {
-  AlignmentType, Document, Footer, Header, LineRuleType, Packer, PageNumber, Paragraph,
+  AlignmentType, Document, LevelFormat, Footer, Header, LineRuleType, Packer, PageNumber, Paragraph,
   Table, TableCell, TableRow, TabStopType, TextRun, WidthType, BorderStyle,
 } from 'docx'
 
 const SRC = 'docs/sia101/01-system-concept.md'
-const OUT = 'docs/sia101/01-system-concept.docx'
+const OUT = process.argv[2] ?? 'docs/sia101/01-system-concept.docx'
 const FONT = 'Arial'
 const SIZE = 24 // 12pt, in half-points
 const DOUBLE = { line: 480, lineRule: LineRuleType.AUTO, before: 0, after: 0 }
-const SINGLE = { line: 240, lineRule: LineRuleType.AUTO, before: 0, after: 60 }
+const SINGLE = { line: 240, lineRule: LineRuleType.AUTO, before: 0, after: 0 }
 const CONTENT_WIDTH = 9026 // A4 (11906) minus 1-inch margins, in twips
 
 function runs(text, extra = {}) {
@@ -51,9 +51,9 @@ function table(rows, { header = true, borderless = false } = {}) {
       children: cells.map((c, i) => new TableCell({
         width: { size: widths[i], type: WidthType.DXA },
         borders: borderless ? { top: noBorder, bottom: noBorder, left: noBorder, right: noBorder } : borders,
-        margins: { top: 60, bottom: 60, left: 100, right: 100 },
+        margins: { top: 40, bottom: 40, left: 100, right: 100 },
         shading: header && r === 0 && !borderless ? { fill: 'E7ECF4' } : undefined,
-        children: [new Paragraph({ children: runs(c, { size: 20, bold: header && r === 0 && !borderless }), spacing: SINGLE })],
+        children: [new Paragraph({ children: runs(c, { size: SIZE, bold: header && r === 0 && !borderless }), spacing: SINGLE })],
       })),
     })),
   })
@@ -65,6 +65,7 @@ const lines = readFileSync(SRC, 'utf8').split(/\r?\n/)
 const cover = []
 const body = []
 let target = cover
+let inRefs = false
 let i = 0
 while (i < lines.length) {
   const line = lines[i]
@@ -100,11 +101,14 @@ while (i < lines.length) {
   }
 
   if (line.startsWith('## ')) {
+    inRefs = /References/.test(line)
     target.push(new Paragraph({ children: runs(line.slice(3), { bold: true }), spacing: { ...DOUBLE, before: 120 }, keepNext: true }))
   } else if (/^- /.test(line)) {
-    target.push(para(line.replace(/^- /, '• '), { extra: { indent: { left: 360, hanging: 360 } } }))
+    target.push(para(line.slice(2), { extra: { numbering: { reference: 'bullets', level: 0 } } }))
   } else if (/^\d+\. /.test(line)) {
-    target.push(para(line, { extra: { indent: { left: 360, hanging: 360 } } }))
+    target.push(para(line.replace(/^\d+\. /, ''), { extra: { numbering: { reference: 'numbers', level: 0 } } }))
+  } else if (inRefs) {
+    target.push(para(line, { extra: { indent: { left: 720, hanging: 720 } } }))
   } else {
     target.push(para(line))
   }
@@ -117,6 +121,12 @@ const page = {
 }
 
 const doc = new Document({
+  numbering: {
+    config: [
+      { reference: 'bullets', levels: [{ level: 0, format: LevelFormat.BULLET, text: '•', alignment: AlignmentType.LEFT, style: { paragraph: { indent: { left: 720, hanging: 360 } } } }] },
+      { reference: 'numbers', levels: [{ level: 0, format: LevelFormat.DECIMAL, text: '%1.', alignment: AlignmentType.LEFT, style: { paragraph: { indent: { left: 720, hanging: 360 } } } }] },
+    ],
+  },
   styles: { default: { document: { run: { font: FONT, size: SIZE } } } },
   sections: [
     { properties: { page }, children: cover },

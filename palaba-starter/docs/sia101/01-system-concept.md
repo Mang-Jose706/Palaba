@@ -19,63 +19,63 @@ Deliverable 1 – SIA 101 Mini-Capstone
 
 **Palaba** – [CHOOSE ONE] tagline:
 
-- A. "Laundry, tracked from door to door."
-- B. "Know when your laundry is ready."
-- C. "One system for the whole laundry shop."
+- "Laundry, tracked from door to door."
+- "Know when your laundry is ready."
+- "One system for the whole laundry shop."
 
-"Palaba" comes from the Filipino word *laba* (to wash). The prefix *pa-* means asking for something to be done for you, so "palaba" means "have it washed." The name is short, easy to say, and tells customers what the shop does for them. [TO CONFIRM: the team's own wording of the meaning]
+"Palaba" comes from the Filipino word *laba* (to wash). The prefix *pa-* means asking for something to be done for you, so "palaba" means "have it washed." [TO CONFIRM: the team's own wording]
 
 ## 2. Introduction
 
-Many small laundry shops in the Philippines still record orders on paper or in a notebook. Customers come back, or call, just to ask if their laundry is ready. Weights and prices are computed by hand, and home pickups and deliveries are arranged through chat messages. Information ends up in three places: the notebook, the chat, and the owner's memory. Palaba is one web-based system that connects order management, pricing and payment, rider pickup and delivery, customer tracking, and SMS notifications, so that every person in the shop works from the same up-to-date order record.
+Many small laundry shops in the Philippines still record orders on paper or in a notebook. Customers come back or call to ask if their laundry is ready. Weights and prices are computed by hand, and home pickups and deliveries are arranged by chat. Palaba is one web-based system that connects order management, pricing and payment, rider pickup and delivery, customer tracking, and SMS notifications.
 
 ## 3. Purpose
 
-The purpose of Palaba is to give a small laundry shop one connected system that tracks every order from drop-off or home pickup until it is claimed or delivered. Its specific objectives are:
+The purpose of Palaba is to give a small laundry shop one connected system that tracks every order until it is claimed or delivered. Its objectives are:
 
-1. To record each order once and keep one status (for example, Received, In progress, Ready, Claimed) that every user sees.
-2. To compute the price automatically from the weight and the service, using the owner's prices.
-3. To record full payment (cash or e-wallet) and block release of an unpaid order.
-4. To let riders handle pickups and deliveries on their phones, and let customers follow their order with a tracking link and no login.
+1. To keep one order record and one status that every user sees.
+2. To compute prices automatically from weight and service.
+3. To record full payment and block release of unpaid orders.
+4. To let riders and customers follow orders on their phones.
 5. To send an SMS only when the customer must act.
 
 ## 4. Target Users
 
 | User Type | Role | How They Use the System |
 |---|---|---|
-| Shop Owner | Runs the shop and sets the rules | Does everything staff do, plus sets prices, fees and text settings, approves staff and riders, and reads reports. Uses a desktop. |
-| Staff | Front-desk and laundry worker | Creates orders, weighs laundry, changes statuses, records payments, and releases claimed orders. Uses a desktop or phone. |
-| Rider | Does home pickups and deliveries | Logs in on a phone, sees today's trips, weighs laundry at the door, and records pickup, delivery and cash or e-wallet payment. |
-| Customer | Owns the laundry | Opens a tracking page from a link or QR code on the claim slip. No account is needed. |
-| SMS provider (Semaphore) | External partner (planned) | Receives message requests from Palaba and delivers texts to customers and to the owner (password reset code). |
+| Shop Owner | Runs the shop | Does all staff tasks, sets prices, and reads reports. |
+| Staff | Front desk | Creates orders, weighs, records payment, and releases. |
+| Rider | Pickup and delivery | Handles trips and door payment on a phone. |
+| Customer | Owns the laundry | Tracks the order by link, with no login. |
+| Semaphore | External SMS partner | Delivers the texts Palaba requests. |
 
 ## 5. Subsystems to Integrate
 
 | Subsystem | Function | Integration Role |
 |---|---|---|
-| Order Management | Creates orders (drop-off or home pickup), changes statuses, and applies the rules for cancelling and undoing. | Core service. Every other subsystem reads or reacts to the order and its status. |
-| Pricing & Payment | Computes the price per 7 kg washing session, adds flat pickup and delivery fees, and records one full payment (cash or an e-wallet reference) entered by staff or the rider. | Single pricing function shared by all screens. Its "paid" result decides whether an order can be released or delivered. There is no external payment gateway. |
-| Rider Pickup & Delivery | Lists the rider's trips, records door weight, pickup, delivery, and "not done" reports. | Uses the same orders as the staff screens, through the same API. |
-| Customer Tracking | Shows the order's progress on a public page (`/t/<code>`). | Read-only view of the order record, reached by a tracking code. |
-| SMS Notification (Semaphore, external) | Sends texts for events such as Ready for pickup, Pickup scheduled, and Out for delivery. | Order events choose the text. The message goes to Semaphore through its API. [Planned] |
-| Central Database (MySQL, planned) | Stores orders, customers, staff, riders, payments, and settings. | One source of truth behind a REST API (Node.js and Express, planned). |
+| Order Management | Creates orders and changes statuses. | Core service that all others use. |
+| Pricing & Payment | Computes price and records full payment (cash or e-wallet reference). No payment gateway. | One shared price function; "paid" unlocks release. |
+| Rider Pickup & Delivery | Lists trips and records door weight. | Uses the same orders through the API. |
+| Customer Tracking | Shows progress at `/t/<code>`. | Read-only view of the order. |
+| SMS Notification (Semaphore, external) | Sends Ready, Pickup scheduled, and Out for delivery texts. | Order events trigger texts. [Planned] |
+| Central Database (MySQL, planned) | Stores all shop data. | One source of truth behind a REST API. |
 
-*Current state:* the prototype is a React web app. Its API layer is a mock that saves data in the browser (localStorage), and texts are only logged to the console. The back end above is the planned integration.
+*Now:* the prototype saves data in the browser and only logs texts. Express and MySQL are planned.
 
 ## 6. Integration Challenges Addressed
 
 | Challenge | Description | How Palaba Addresses It |
 |---|---|---|
-| Data silos and trip coordination | Order details sit in a notebook, in chat, and in memory, so they disagree. Pickups are arranged by chat, and door weight and payment get lost. | One central MySQL database. Staff, riders, and customer pages read and write through one REST API. The rider's door weight is saved as final. |
-| Manual price computation | Hand-computed prices cause mistakes, especially for loads over one session. | One pricing function, called by the API for every screen. Weight is rounded up; each kg over 7 adds 1/7 of the session price. Sample prices: ₱140 and ₱175 per session, ₱50 pickup and delivery fees (sample values; the owner sets the real ones). |
-| Customers not knowing when laundry is ready | Customers call or return to check. | A status change publishes an event. The SMS subsystem listens, and the customer also has a tracking page (publish-subscribe events). |
-| Payment tracking and unpaid releases | Staff may hand over laundry before it is paid. | Full payment only. The API refuses to mark an order Claimed or Delivered until payment is recorded. |
-| SMS cost control and reliability | Texts cost money, and a failed send can be lost. | Texts go out only when the customer must act, and each type can be switched off. Planned: a message queue with retry, so a failed Semaphore call is tried again. |
+| Data silos and trips | Details sit in a notebook, chat, and memory. | One MySQL database behind a REST API. |
+| Manual pricing | Hand-computed prices cause mistakes. | One pricing function. Sample: ₱175 per session (sample value). |
+| Customers not knowing when laundry is ready | Customers call or return to ask. | A status change publishes an event that the SMS subsystem subscribes to (publish-subscribe). The tracking page fetches the current status on request (request-response). |
+| Unpaid releases | Laundry may be handed over unpaid. | The API blocks Claimed or Delivered until paid. |
+| SMS cost and reliability | Texts cost money and may fail. | Texts only when the customer must act, sent through a message queue with retry (planned). |
 
 ## 7. References
 
-Fielding, R. T. (2000). *Architectural styles and the design of network-based software architectures* [Doctoral dissertation, University of California, Irvine].
+Fielding, R. T. (2000). *Architectural styles and the design of network-based software architectures* [Doctoral dissertation, University of California, Irvine]. https://ics.uci.edu/~fielding/pubs/dissertation/top.htm
 
 Hohpe, G., & Woolf, B. (2003). *Enterprise integration patterns: Designing, building, and deploying messaging solutions*. Addison-Wesley.
 
-Semaphore. (n.d.). *Semaphore SMS API documentation*. Retrieved [TO CONFIRM: access date], from https://semaphore.co [TO CONFIRM: exact documentation page]
+Semaphore. (n.d.). *Semaphore SMS API documentation*. Retrieved [TO CONFIRM: access date], from https://semaphore.co/docs
