@@ -168,7 +168,9 @@ while (i < lines.length) {
       shading: { fill: 'F3F5F9' },
       children: [new TextRun({ font: 'Courier New', size: 20, text: l.length ? l : ' ' })],
     })))
-    out.push(spacer())
+    const gap = new Paragraph({ children: [], spacing: { line: 120, after: 0 } }) // small gap after a code block
+    spacers.add(gap)
+    out.push(gap)
     continue
   }
 

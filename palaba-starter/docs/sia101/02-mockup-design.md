@@ -38,11 +38,10 @@ Palaba uses a Client-Server and Layered style with Hub-and-Spoke integration: th
 
 | Component | Architecture / Pattern | Justification |
 |---|---|---|
-| Web app and tracking page | Client-Server | One browser app for every user, and no install for customers. |
-| REST API | Hub-and-Spoke, Layered | Business rules (pricing, full payment, cancel) live in one place. |
-| Service modules | Layered modules | Same five names as Deliverable 1, so each can change on its own. |
-| Notification | Publish-Subscribe and Message Queuing | Texts are sent only when the customer must act, and failures are retried. |
-| Database | One central MySQL (planned) | Ends the notebook, chat, and memory problem. |
+| Overall system | Client-Server and Layered, with Hub-and-Spoke integration | One REST API hub keeps the rules (pricing, full payment, cancel) in one place and hides the database and Semaphore from the clients. |
+| Process 1: Drop-off order | Request-Response | Staff need an answer at once when they create, weigh, and release an order. |
+| Process 2: Home pickup and delivery | Request-Response, with Publish-Subscribe for texts | The rider gets an immediate reply at each trip step, and each status change can trigger a text. |
+| Process 3: Notification | Publish-Subscribe and Message Queuing | Texts go out only when the customer must act, and failed sends are retried. |
 
 ## 3. Data Flow Diagram (Level 1)
 
@@ -107,8 +106,8 @@ Screenshots of the built app with sample data (made-up names and mobile numbers)
 
 | | |
 |---|---|
-| ![Login screen](wireframes/01-login.png){w=2.9}<br>**Screen Name:** Login<br>**Purpose:** Let the owner, staff, and riders sign in.<br>**Key Elements:** Staff / Owner and Rider tabs; username and password; Forgot password link; Log in button; Sign up link.<br>**User Actions:** Pick a tab, enter credentials, log in.<br>**Data Displayed:** Labels and error messages only, such as "Wrong username or password". | ![Dashboard screen](wireframes/02-dashboard.png){w=2.9}<br>**Screen Name:** Dashboard (tabbed order list)<br>**Purpose:** Show today's work and one next step per order.<br>**Key Elements:** Four summary cards; tabs To start, Processing, Ready, On the way; order rows with one action button; search box; New order button.<br>**User Actions:** Switch tabs, search, press the next-step button.<br>**Data Displayed:** Today's orders, unclaimed orders, kilos washed, amount collected; per order: name, number, service, weight, Paid or Unpaid. |
-| ![New order screen](wireframes/03-new-order.png){w=2.9}<br>**Screen Name:** New order (data entry)<br>**Purpose:** Record a drop-off or home pickup order.<br>**Key Elements:** Drop-off / Home pickup switch; customer name and mobile; service cards; weight field; payment choice; order summary.<br>**User Actions:** Enter the customer, pick a service, enter the weight, choose when to pay, create the order.<br>**Data Displayed:** Saved customers; sample prices ₱140 and ₱175 per session (sample values); the price once weighed. | ![Customer tracking screen](wireframes/04-tracking.png){w=1.9}<br>**Screen Name:** Customer tracking page (view)<br>**Purpose:** Let a customer follow an order with no login.<br>**Key Elements:** Status steps; price lines; amount due; shop name and address; Call the shop button.<br>**User Actions:** Read the status and call the shop.<br>**Data Displayed:** First name, order number, status steps (no times), service price, fees, payment state, rider's first name. |
+| ![Login screen](wireframes/01-login.png){w=2.4}<br>**Screen Name:** Login<br>**Purpose:** Let the owner, staff, and riders sign in.<br>**Key Elements:**<br>1. Staff / Owner and Rider tabs<br>2. Username and password fields<br>3. Log in button, with Forgot password and Sign up links<br>**User Actions:**<br>- Pick a tab and enter credentials<br>- Log in, or open Forgot password<br>**Data Displayed:**<br>- Labels only<br>- Errors such as "Wrong username or password" | ![Dashboard screen](wireframes/02-dashboard.png){w=2.4}<br>**Screen Name:** Dashboard (tabbed order list)<br>**Purpose:** Show today's work and one next step per order.<br>**Key Elements:**<br>1. Four summary cards<br>2. Tabs: To start, Processing, Ready, On the way<br>3. Order rows with one action button (plus search and New order)<br>**User Actions:**<br>- Switch tabs or search<br>- Press the next-step button<br>**Data Displayed:**<br>- Today's orders, unclaimed, kilos washed, collected<br>- Per order: name, number, service, weight, Paid or Unpaid |
+| ![New order screen](wireframes/03-new-order.png){w=2.4}<br>**Screen Name:** New order (data entry)<br>**Purpose:** Record a drop-off or home pickup order.<br>**Key Elements:**<br>1. Drop-off / Home pickup switch<br>2. Customer, service, and weight fields<br>3. Payment choice, order summary<br>**User Actions:**<br>- Enter customer, service, weight<br>- Choose payment and create order<br>**Data Displayed:**<br>- Saved customers<br>- Sample prices ₱140 and ₱175 (sample values) | ![Customer tracking screen](wireframes/04-tracking.png){w=1.25}<br>**Screen Name:** Customer tracking page (view)<br>**Purpose:** Let a customer follow an order with no login.<br>**Key Elements:**<br>1. Status steps<br>2. Price and amount due<br>3. Shop contact and Call button<br>**User Actions:**<br>- Read the status<br>- Call the shop<br>**Data Displayed:**<br>- First name, order number, status steps<br>- Price, fees, payment state |
 
 ## 7. Sample API Endpoints
 
@@ -213,6 +212,7 @@ sendername=[TO CONFIRM: registered sender name]
 > Example 3: the same event in XML.
 
 ```
+<?xml version="1.0" encoding="UTF-8"?>
 <orderEvent type="order.status_changed" id="evt-0001"
   timestamp="2026-11-17T10:30:00+08:00" source="order-management">
   <orderId>LT-1054</orderId><from>in_progress</from><to>ready</to>
