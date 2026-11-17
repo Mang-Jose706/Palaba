@@ -9,9 +9,7 @@ import { formatShortDate, formatTime, fromDateKey } from '../../utils/format.js'
 export function tripTask(order) {
   const after = order.returnMethod === 'home_delivery' ? 'deliver back home' : 'customer picks up at the shop'
   if (order.status === 'out_for_delivery') return isPaid(order) ? 'Paid · hand over the laundry' : 'Collect before handing over'
-  if (order.paymentOption === 'at_the_door') return `Weigh and collect at the door · ${after}`
-  if (order.paymentOption === 'on_delivery') return `Customer pays on delivery · ${after}`
-  return order.returnMethod === 'home_delivery' ? 'Shop weighs it · deliver back home' : 'Customer picks up at the shop'
+  return order.status === 'pickup_scheduled' ? `Pick up only, don't weigh · ${after}` : order.returnMethod === 'home_delivery' ? 'Shop weighs it · deliver back home' : 'Customer picks up at the shop'
 }
 
 /** One stop on the rider's list; the whole card is a link. */

@@ -45,7 +45,7 @@ The purpose of Palaba is to give a small laundry shop one connected system that 
 |---|---|---|
 | Shop Owner | Runs the shop | Does all staff tasks, sets prices, and reads reports. |
 | Staff | Front desk | Creates orders, weighs, records payment, and releases. |
-| Rider | Pickup and delivery | Handles trips and door payment on a phone. |
+| Rider | Pickup and delivery | Handles pickups and deliveries on a phone; never weighs. |
 | Customer | Owns the laundry | Tracks the order by link, with no login. |
 | Semaphore | External SMS partner | Delivers the texts Palaba requests. |
 
@@ -54,10 +54,10 @@ The purpose of Palaba is to give a small laundry shop one connected system that 
 | Subsystem | Function | Integration Role |
 |---|---|---|
 | Order Management | Creates orders and changes statuses. | Core service that all others use. |
-| Pricing & Payment | Computes price and records full payment (cash or e-wallet reference). No payment gateway. | One shared price function; "paid" unlocks release. |
-| Rider Pickup & Delivery | Lists trips and records door weight. | Uses the same orders through the API. |
+| Pricing & Payment | Computes price from the shop weight and records full payment (cash, or e-wallet with a reference number). No payment gateway. | One shared price function; "paid" unlocks release. |
+| Rider Pickup & Delivery | Lists trips, marks pickups, and collects payment on delivery. | Uses the same orders through the API. |
 | Customer Tracking | Shows progress at `/t/<code>`. | Read-only view of the order. |
-| SMS Notification (Semaphore, external) | Sends Ready, Pickup scheduled, and Out for delivery texts. | Order events trigger texts. [Planned] |
+| SMS Notification (Semaphore, external) | Sends Ready, Pickup scheduled, Out for delivery, and Amount after weighing texts. | Order events trigger texts. [Planned] |
 | Central Database (MySQL, planned) | Stores all shop data. | One source of truth behind a REST API. |
 
 *Now:* the prototype saves data in the browser and only logs texts. Express and MySQL are planned.

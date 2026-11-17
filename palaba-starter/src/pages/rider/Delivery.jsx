@@ -24,6 +24,8 @@ export default function Delivery() {
   const trip = useApiData(() => getRiderTrip(id, user.id), [id, user.id])
   const o = trip.data
   const [method, setMethod] = useState('cash')
+  const [reference, setReference] = useState('')
+  const [refError, setRefError] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const confirm = useConfirm()
@@ -86,6 +88,9 @@ export default function Delivery() {
             value={method}
             onChange={setMethod}
           />
+          {method !== 'cash' && (
+            <Input label="Reference number" value={reference} onChange={(e) => setReference(e.target.value)} error={refError} hint="From the customer's GCash or Maya receipt." />
+          )}
           {/* Rule 2: full payment only — the amount can't be changed. */}
           <Input label="Amount received" value={formatPeso(price.total)} readOnly hint="Full amount only. No partial payments." />
           <Button
@@ -93,13 +98,15 @@ export default function Delivery() {
             fullWidth
             disabled={busy}
             onClick={async () => {
+              setRefError('')
+              if (method !== 'cash' && !reference.trim()) return setRefError('Enter the reference number.')
               const ok = await confirm({
                 title: `Record ${formatPeso(price.total)} from ${o.customer?.name?.split(' ')[0] ?? 'the customer'}?`,
                 message: `Full amount, paid by ${RIDER_PAYMENT_METHODS.find((m) => m.id === method)?.label}. Only record it once you have the money.`,
                 confirmLabel: `Record ${formatPeso(price.total)}`,
                 tone: 'primary',
               })
-              if (ok) run(() => recordDeliveryPayment(o.id, { riderId: user.id, method }))
+              if (ok) run(() => recordDeliveryPayment(o.id, { riderId: user.id, method, reference }))
             }}
           >
             Record {formatPeso(price.total)}

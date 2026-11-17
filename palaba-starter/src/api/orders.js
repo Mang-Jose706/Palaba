@@ -114,7 +114,7 @@ export async function getOrderByTrackingCode(code) {
     textsOn: { ready: Boolean(textToSend(order, 'ready')), onTheWay: Boolean(textToSend(order, 'out_for_delivery')) },
     customerFirstName: customer?.name.split(' ')[0] ?? '',
     riderFirstName: rider?.name.split(' ')[0] ?? null,
-    shop: { name: data.settings.shopName, phone: data.settings.shopPhone, address: data.settings.shopAddress },
+    shop: { name: data.settings.shopName, phone: data.settings.shopPhone, address: data.settings.shopAddress, ebankInfo: data.settings.ebankInfo ?? '' },
   })
 }
 
@@ -356,9 +356,8 @@ export async function recordPayment(id, { method, reference = '', amount, by = n
 }
 
 /**
- * Set the weight of a home-pickup order.
- * Rule 8: once the rider weighs at the door, that weight is final.
- * @param {{ by: 'rider'|'staff' }} opts
+ * Set the weight of a home-pickup order. The rider never weighs: staff weigh at the shop.
+ * @param {{ by?: 'staff' }} opts
  */
 export async function weighOrder(id, kg, { by = 'staff', bags } = {}) {
   if (!roundKg(kg)) throw new Error('Enter the weight')

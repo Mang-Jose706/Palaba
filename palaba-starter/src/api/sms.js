@@ -21,7 +21,13 @@ export function trackingLink(order) {
   return `${origin}/t/${order.trackingCode}`
 }
 
-function messageFor(kind, order, shopName, shopPhone = '') {
+/** How the customer can pay after weighing: the shop's e-wallet / bank details, or cash on delivery. */
+function payInstruction(order, shopPhone, ebankInfo) {
+  const digital = ebankInfo ? `Pay via ${ebankInfo}` : `Pay by GCash or Maya to ${shopPhone}`
+  return order.returnMethod === 'home_delivery' ? `${digital}, or pay the rider cash on delivery.` : `${digital}, or pay at the shop.`
+}
+
+function messageFor(kind, order, shopName, shopPhone = '', ebankInfo = '') {
   const link = trackingLink(order)
   const due = formatPeso(orderTotal(order))
   switch (kind) {
@@ -36,7 +42,7 @@ function messageFor(kind, order, shopName, shopPhone = '') {
         ? `${shopName}: Your laundry ${order.id} is on the way. Track: ${link}`
         : `${shopName}: Your laundry ${order.id} is on the way. Please prepare ${due}. Track: ${link}`
     case 'amount_after_weighing':
-      return `${shopName}: Your laundry ${order.id} weighs ${roundKg(order.kg)} kg. Amount due: ${due}. Please pay by GCash or Maya to ${shopPhone}. Track: ${link}`
+      return `${shopName}: Your laundry ${order.id} weighs ${roundKg(order.kg)} kg. Amount due: ${due}. ${payInstruction(order, shopPhone, ebankInfo)} Track: ${link}`
     case 'order_received':
       return `${shopName}: We received your laundry ${order.id}. Track: ${link}`
     case 'washing_started':
@@ -82,7 +88,7 @@ export function textToSend(order, event) {
 /** The exact text a customer would get (for previews in dialogs). */
 export function previewOrderText(kind, order) {
   const data = getData()
-  return messageFor(kind, order, data.settings.shopName || 'Your laundry shop', data.settings.shopPhone)
+  return messageFor(kind, order, data.settings.shopName || 'Your laundry shop', data.settings.shopPhone, data.settings.ebankInfo)
 }
 
 /** Is this kind of text switched on in Settings? */
@@ -99,7 +105,7 @@ export async function sendOrderText(kind, order) {
   if (!data.settings.texts?.[kind]) return { sent: false }
   const customer = data.customers.find((c) => c.id === order.customerId)
   if (!customer?.mobile) return { sent: false }
-  const message = messageFor(kind, order, data.settings.shopName || 'Your laundry shop', data.settings.shopPhone)
+  const message = messageFor(kind, order, data.settings.shopName || 'Your laundry shop', data.settings.shopPhone, data.settings.ebankInfo)
   console.log(`[SMS stub] ${TEXT_KINDS[kind]} → ${customer.mobile}: ${message}`)
   const entry = { kind, to: customer.mobile, at: new Date().toISOString() }
   mutate((d) => {

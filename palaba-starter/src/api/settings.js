@@ -15,7 +15,7 @@ export async function updateSettings(patch) {
     const s = data.settings
     if (patch.prices) s.prices = { ...s.prices, ...patch.prices }
     if (patch.texts) s.texts = { ...s.texts, ...patch.texts }
-    for (const key of ['shopName', 'shopPhone', 'shopAddress', 'pickupFee', 'deliveryFee', 'unclaimedAfterDays', 'pickupWindows']) {
+    for (const key of ['shopName', 'shopPhone', 'shopAddress', 'ebankInfo', 'pickupFee', 'deliveryFee', 'unclaimedAfterDays', 'pickupWindows']) {
       if (key in patch) s[key] = patch[key]
     }
     if ('pickupWindows' in patch) {

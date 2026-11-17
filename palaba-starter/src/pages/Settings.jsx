@@ -24,7 +24,7 @@ const TEXTS_NEEDED = [
   { key: 'ready_for_pickup', label: 'Ready for pickup', description: 'Includes the amount due, if any, and the tracking link' },
   { key: 'pickup_scheduled', label: 'Pickup scheduled', description: 'Confirms the pickup date and time window' },
   { key: 'out_for_delivery', label: 'Out for delivery', description: 'Tells the customer the rider is on the way' },
-  { key: 'amount_after_weighing', label: 'Amount after weighing', description: 'Only for “After weighing” orders: the weight and amount due' },
+  { key: 'amount_after_weighing', label: 'Amount after weighing', description: 'Home pickup orders: the weight and amount due, with how to pay' },
 ]
 const TEXTS_OPTIONAL = [
   { key: 'order_received', label: 'Order received', description: 'Off by default. The customer already has the claim slip.' },
@@ -67,14 +67,14 @@ function Flash({ msg }) {
 }
 
 function ShopDetails({ settings }) {
-  const [form, setForm] = useState({ shopName: settings.shopName, shopPhone: formatMobile(settings.shopPhone), shopAddress: settings.shopAddress })
+  const [form, setForm] = useState({ shopName: settings.shopName, shopPhone: formatMobile(settings.shopPhone), shopAddress: settings.shopAddress, ebankInfo: settings.ebankInfo ?? '' })
   const [msg, setMsg] = useFlash()
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }))
   async function save(e) {
     e.preventDefault()
     if (!form.shopName.trim()) return setMsg({ tone: 'danger', text: 'Enter the shop name.' })
     if (!isValidMobile(form.shopPhone)) return setMsg({ tone: 'danger', text: 'Enter an 11-digit mobile number starting with 09.' })
-    await updateSettings({ shopName: form.shopName.trim(), shopPhone: formatMobile(form.shopPhone), shopAddress: form.shopAddress.trim() })
+    await updateSettings({ shopName: form.shopName.trim(), shopPhone: formatMobile(form.shopPhone), shopAddress: form.shopAddress.trim(), ebankInfo: form.ebankInfo.trim() })
     setMsg({ tone: 'success', text: 'Shop details saved.' })
   }
   return (
@@ -83,6 +83,7 @@ function ShopDetails({ settings }) {
         <Input label="Shop name" value={form.shopName} onChange={set('shopName')} />
         <Input label="Mobile number" type="tel" value={form.shopPhone} onChange={set('shopPhone')} hint="Shown on claim slips and the tracking page." />
         <Input label="Address" value={form.shopAddress} onChange={set('shopAddress')} />
+        <Input label="E-wallet / bank details" value={form.ebankInfo} onChange={set('ebankInfo')} placeholder="GCash 09XX XXX XXXX, Maya 09XX XXX XXXX" hint="Sent in the amount text and shown on the tracking page so customers can pay digitally." />
         <Button type="submit" variant="secondary" fullWidth>
           Save changes
         </Button>

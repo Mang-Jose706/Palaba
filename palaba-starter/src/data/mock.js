@@ -9,6 +9,8 @@ export const settings = {
   shopName: '',
   shopPhone: '',
   shopAddress: '',
+  // E-wallet / bank details sent in the amount text (GCash, Maya, bank).
+  ebankInfo: '',
   // the owner can change them in Settings.
   prices: {
     wash_dry: 140,

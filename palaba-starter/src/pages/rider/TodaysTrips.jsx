@@ -50,7 +50,7 @@ export default function TodaysTrips() {
             <StatCard
               label="To collect on delivery"
               value={formatPeso(d.toCollectOnDelivery)}
-              caption={d.doorPayments ? `Plus ${d.doorPayments} door ${d.doorPayments === 1 ? 'payment' : 'payments'}` : 'No door payments'}
+              caption="Amount set after the shop weighs it"
               className="min-h-0 p-4 [&>span:nth-child(2)]:text-2xl"
             />
             <StatCard

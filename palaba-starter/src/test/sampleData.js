@@ -24,6 +24,7 @@ export const settings = {
   shopName: 'Palaba Laundry',
   shopPhone: '0917 555 0123',
   shopAddress: '45 Rizal Ave., Poblacion',
+  ebankInfo: 'GCash 0917 555 0123, Maya 0917 555 0123',
   prices: {
     wash_dry: 140,
     wash_dry_fold: 175,
@@ -92,7 +93,7 @@ export const orders = [
   // ── pickup_scheduled ──────────────────────────────────────────────
   order({
     id: 'LT-1052', trackingCode: 'k7m2qx', customerId: 'c-03',
-    type: 'home_pickup', returnMethod: 'home_delivery', paymentOption: 'at_the_door',
+    type: 'home_pickup', returnMethod: 'home_delivery', paymentOption: 'after_weighing',
     status: 'pickup_scheduled', riderId: 'r-01',
     pickup: { date: dateOnly(0), window: '1:00–3:00 PM', address: 'Purok 3, San Isidro', landmark: 'near the chapel, blue gate' },
     createdAt: at(1, 16, 20),
@@ -137,7 +138,7 @@ export const orders = [
   }),
   order({
     id: 'LT-1046', trackingCode: 'b6t4kw', customerId: 'c-09', service: 'wash_dry',
-    type: 'home_pickup', returnMethod: 'home_delivery', paymentOption: 'on_delivery',
+    type: 'home_pickup', returnMethod: 'home_delivery', paymentOption: 'after_weighing',
     status: 'in_progress', kg: 5, weighedBy: 'staff', riderId: 'r-02',
     pickup: { date: dateOnly(-1), window: '1:00–3:00 PM', address: '5 Quezon Blvd.', landmark: '' },
     createdAt: at(1, 10, 0),
@@ -169,8 +170,8 @@ export const orders = [
   }),
   order({
     id: 'LT-1044', trackingCode: 'd7s5pe', customerId: 'c-02',
-    type: 'home_pickup', returnMethod: 'home_delivery', paymentOption: 'on_delivery',
-    status: 'ready', kg: 8, weighedBy: 'rider', riderId: 'r-01',
+    type: 'home_pickup', returnMethod: 'home_delivery', paymentOption: 'after_weighing',
+    status: 'ready', kg: 8, weighedBy: 'staff', riderId: 'r-01',
     pickup: { date: dateOnly(-1), window: '9:00–11:00 AM', address: '12 Mabini St., Poblacion', landmark: 'green gate' },
     readyAt: at(0, 8, 0),
     createdAt: at(2, 16, 0),
@@ -179,8 +180,8 @@ export const orders = [
   // ── out_for_delivery ──────────────────────────────────────────────
   order({
     id: 'LT-1043', trackingCode: 'g2y6wr', customerId: 'c-07',
-    type: 'home_pickup', returnMethod: 'home_delivery', paymentOption: 'at_the_door',
-    status: 'out_for_delivery', kg: 7.5, weighedBy: 'rider', riderId: 'r-01',
+    type: 'home_pickup', returnMethod: 'home_delivery', paymentOption: 'after_weighing',
+    status: 'out_for_delivery', kg: 7.5, weighedBy: 'staff', riderId: 'r-01',
     pickup: { date: dateOnly(-2), window: '1:00–3:00 PM', address: 'Phase 2, Camella Homes', landmark: 'corner house' },
     payment: pay('cash', at(2, 13, 40), 300),
     readyAt: at(1, 16, 0),
@@ -211,8 +212,8 @@ export const orders = [
   }),
   order({
     id: 'LT-1036', trackingCode: 'e3k9vb', customerId: 'c-01', service: 'wash_dry',
-    type: 'home_pickup', returnMethod: 'shop_pickup', paymentOption: 'at_the_door',
-    status: 'claimed', kg: 14, weighedBy: 'rider', riderId: 'r-02', bags: 2,
+    type: 'home_pickup', returnMethod: 'shop_pickup', paymentOption: 'after_weighing',
+    status: 'claimed', kg: 14, weighedBy: 'staff', riderId: 'r-02', bags: 2,
     pickup: { date: dateOnly(-5), window: '3:00–5:00 PM', address: '8 Luna St., Poblacion', landmark: 'beside the bakery' },
     payment: pay('bank', at(5, 15, 30), 330, 'BPI-55128'),
     readyAt: at(4, 16, 0),

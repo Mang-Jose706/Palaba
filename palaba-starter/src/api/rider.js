@@ -1,8 +1,8 @@
 // Rider API (mock): today's trips, pickups at the door, deliveries, problems.
 // Business rules come from src/utils; the API enforces them.
 
-import { orderPrice, orderTotal, roundKg } from '../utils/pricing.js'
-import { isPaid, paymentOptionsFor, riderMayWeigh, riderMustWeigh } from '../utils/orderRules.js'
+import { orderPrice, orderTotal } from '../utils/pricing.js'
+import { isPaid } from '../utils/orderRules.js'
 import { toDateKey } from '../utils/format.js'
 import { getData, mutate, respond, snapshot } from './store.js'
 import { getOrder, changeStatus } from './orders.js'
@@ -71,7 +71,6 @@ export async function getRiderDay(riderId, now = new Date()) {
     later,
     done,
     toCollectOnDelivery: nowTrips.filter((o) => !isPaid(o)).reduce((s, o) => s + (orderTotal(o) ?? 0), 0),
-    doorPayments: later.filter((o) => o.paymentOption === 'at_the_door').length,
     pickups: later.length,
     nextPickupWindow: later[0]?.pickup?.window ?? null,
     tripCount: nowTrips.length + later.length,
@@ -95,54 +94,34 @@ export async function logRiderCall(id, riderId) {
 
 /**
  * Finish a pickup at the door and mark it picked up (status → received).
- * - "At the door": weight + FULL payment are required. That weight is final (rule 8).
- * - "On delivery": weighing at the door is optional (if weighed, it is final).
- * - "After weighing": staff weigh it at the shop; the rider does not weigh.
- * The customer may switch payment option at the door (rule 2 options only).
+ * The rider never weighs: staff weigh at the shop and set the price, and the
+ * order stays Unpaid until the full amount is recorded.
  *
- * @param {{ riderId, paymentOption, kg?, method?, bags?, note? }} input
+ * @param {{ riderId, bags?, note? }} input
  */
-export async function completePickup(id, { riderId, paymentOption, kg, method, bags, note = '' }) {
+export async function completePickup(id, { riderId, bags, note = '' }) {
   const before = findRiderOrder(getData(), id, riderId)
   if (before.status !== 'pickup_scheduled') throw new Error('This pickup is already done.')
-  if (!paymentOptionsFor('home_pickup', before.returnMethod).some((p) => p.id === paymentOption)) {
-    throw new Error('Choose how the customer will pay')
-  }
-  const weighs = riderMustWeigh(paymentOption) || (riderMayWeigh(paymentOption) && roundKg(kg))
-  if (riderMustWeigh(paymentOption)) {
-    if (!roundKg(kg)) throw new Error('Enter the weight from the hanging scale')
-    if (!RIDER_PAYMENT_METHODS.some((m) => m.id === method)) throw new Error('Choose how the customer paid')
-  }
   if (bags != null && !(Number(bags) >= 1)) throw new Error('Enter the number of bags')
 
   mutate((data) => {
     const o = findRiderOrder(data, id, riderId)
-    const now = new Date().toISOString()
-    o.paymentOption = paymentOption
-    if (weighs) {
-      o.kg = Number(kg)
-      o.weighedBy = 'rider'
-      o.weighedAt = now
-    }
     if (bags != null) o.bags = Number(bags)
     if (note.trim()) o.notes = [o.notes, `Rider: ${note.trim()}`].filter(Boolean).join('\n')
-    if (paymentOption === 'at_the_door') {
-      // Rule 2: full payment only — the amount is always the computed total.
-      o.payment = { method, reference: '', amount: orderTotal(o), paidAt: now, recordedBy: riderId }
-    }
-    o.pickedUpAt = now
+    o.pickedUpAt = new Date().toISOString()
   })
   return changeStatus(id, 'received', { by: riderId })
 }
 
 /** Record the FULL payment at the door on delivery (rule 2). */
-export async function recordDeliveryPayment(id, { riderId, method }) {
+export async function recordDeliveryPayment(id, { riderId, method, reference = '' }) {
   if (!RIDER_PAYMENT_METHODS.some((m) => m.id === method)) throw new Error('Choose how the customer paid')
+  if (method !== 'cash' && !reference.trim()) throw new Error('Enter the reference number')
   mutate((data) => {
     const o = findRiderOrder(data, id, riderId)
     if (o.status !== 'out_for_delivery') throw new Error('This order is not out for delivery.')
     if (isPaid(o)) throw new Error('This order is already paid.')
-    o.payment = { method, reference: '', amount: orderTotal(o), paidAt: new Date().toISOString(), recordedBy: riderId }
+    o.payment = { method, reference: reference.trim(), amount: orderTotal(o), paidAt: new Date().toISOString(), recordedBy: riderId }
   })
   return getOrder(id)
 }

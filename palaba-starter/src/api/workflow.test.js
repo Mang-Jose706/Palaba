@@ -61,7 +61,7 @@ describe('fixing mistakes on a received order', () => {
     expect(o.bags).toBe(3)
   })
 
-  it('refuses paid orders and the rider’s door weight (rule 8)', async () => {
+  it('refuses paid and out-for-delivery orders', async () => {
     await expect(editOrder('LT-1050', { kg: 3 })).rejects.toThrow() // paid
     await changeStatus('LT-1044', 'out_for_delivery')
     await expect(editOrder('LT-1044', { kg: 3 })).rejects.toThrow()

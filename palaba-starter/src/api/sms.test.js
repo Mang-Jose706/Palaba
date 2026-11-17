@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { textKindFor, textToSend } from './sms.js'
+import { previewOrderText, textKindFor, textToSend } from './sms.js'
 import { updateSettings } from './settings.js'
 import { resetData } from './store.js'
 import sampleData from '../test/sampleData.js'
@@ -7,6 +7,7 @@ import sampleData from '../test/sampleData.js'
 beforeEach(() => resetData(sampleData))
 
 const shop = { type: 'drop_off', returnMethod: 'shop_pickup', paymentOption: 'pay_at_pickup' }
+const homeWeighed = { id: 'LT-9', returnMethod: 'home_delivery', kg: 9, service: 'wash_dry', rates: { sessionPrice: 140 }, trackingCode: 'abc' }
 const home = { type: 'home_pickup', returnMethod: 'home_delivery', paymentOption: 'after_weighing' }
 
 describe('rule 5: texts only when the customer must act', () => {
@@ -27,11 +28,18 @@ describe('rule 5: texts only when the customer must act', () => {
   it('no text for cancel, claimed, delivered, or Ready on a home delivery', () => {
     for (const ev of ['cancelled', 'claimed', 'delivered']) expect(textKindFor(shop, ev)).toBeNull()
     expect(textKindFor(home, 'ready')).toBeNull()
-    expect(textKindFor({ ...home, paymentOption: 'at_the_door' }, 'weighed_by_staff')).toBeNull()
   })
 
   it('respects the Settings switches', async () => {
     await updateSettings({ texts: { ready_for_pickup: false } })
     expect(textToSend(shop, 'ready')).toBeNull()
+  })
+})
+
+describe('amount text carries the shop e-wallet details', () => {
+  it('lists GCash/Maya details and cash on delivery for home delivery', () => {
+    const text = previewOrderText('amount_after_weighing', homeWeighed)
+    expect(text).toContain('Pay via GCash 0917 555 0123, Maya 0917 555 0123')
+    expect(text).toContain('pay the rider cash on delivery')
   })
 })

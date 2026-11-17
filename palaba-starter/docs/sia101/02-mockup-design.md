@@ -63,9 +63,9 @@ Figure 2. Level 1 data flow diagram of Palaba.
 |---|---|---|---|---|---|
 | 1 | Owner, Staff, Rider | API (6.0) | Login: username, password, app (JSON) | REST: POST /api/auth/login | Each sign-in |
 | 2 | Staff | API (1.0) | New order: customer, service, kg, payment option (JSON) | REST: POST /api/orders | Each order |
-| 3 | Rider | API (3.0) | Door weight, bags, payment method (JSON) | REST (pickup trip) | Each home pickup |
+| 3 | Rider | API (3.0) | Bags and note (pickup); payment method and reference (delivery) (JSON) | REST (pickup and delivery trips) | Each home pickup and delivery |
 | 4 | Manage Orders (1.0) | Price & Payment (2.0) | Weight, service, rates; returns price total | Function call inside the API | Each order or weighing |
-| 5 | Staff, Rider | API (2.0) | Payment method and reference; full amount only | REST: POST /api/orders/{id}/payments | Once per order |
+| 5 | Staff, Rider | API (2.0) | Payment method and reference (required for GCash and Maya); full amount only | REST: POST /api/orders/{id}/payments | Once per order |
 | 6 | Manage Orders, Rider | SMS Notification (5.0) | Status event: order id, from, to (JSON) | Publish-subscribe (planned) | Each status change |
 | 7 | SMS Notification | SMS Outbox (D6), then Semaphore | SMS job: number, message | Message queue, then HTTPS POST (planned) | Each text that is needed and switched on |
 | 8 | Semaphore | SMS Notification | Delivery result: Queued, Pending, Sent, Failed | HTTPS response, retry if failed (planned) | Each text |
@@ -88,7 +88,7 @@ A drop-off order starts as Received because staff weigh the laundry at the count
 
 Figure 4. Home pickup and delivery flow.
 
-The payment option decides who weighs: at the door the rider's weight is final, after weighing the staff weigh at the shop, and on delivery the rider may weigh at the door. A delivery is marked Delivered only when the order is paid.
+The rider only picks up the laundry and never weighs. Staff weigh it at the shop and set the price, and the customer is texted the amount with the shop e-wallet details. The customer pays by e-wallet, or pays the rider on delivery in cash, or by GCash or Maya with a reference number. A delivery is marked Delivered only when the order is paid.
 
 ![Notification flow](diagrams/flow-notification.png){w=5.75}
 

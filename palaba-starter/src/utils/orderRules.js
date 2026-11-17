@@ -23,25 +23,24 @@ export const PAYMENT_OPTIONS = {
     { id: 'pay_now', label: 'Pay now' },
     { id: 'pay_at_pickup', label: 'Pay at pickup' },
   ],
-  home_pickup: [
-    { id: 'at_the_door', label: 'At the door' },
-    { id: 'after_weighing', label: 'After weighing' },
-    { id: 'on_delivery', label: 'On delivery' },
-  ],
+  // Home pickup has ONE plan: the rider never weighs. Staff weigh at the shop and set the
+  // price; the order stays Unpaid until the full amount is recorded.
+  home_pickup: [{ id: 'after_weighing', label: 'After weighing' }],
 }
 
+// Older orders may still carry these plans; keep their labels readable.
+const LEGACY_OPTION_LABELS = { at_the_door: 'At the door', on_delivery: 'On delivery' }
+
 /**
- * Payment options allowed for a new order (rule 2). "On delivery" only makes
- * sense when the rider brings the laundry back home.
+ * Payment options allowed for a new order (rule 2).
  */
-export function paymentOptionsFor(type, returnMethod = 'shop_pickup') {
-  const options = PAYMENT_OPTIONS[type] ?? []
-  return options.filter((o) => o.id !== 'on_delivery' || returnMethod === 'home_delivery')
+export function paymentOptionsFor(type) {
+  return PAYMENT_OPTIONS[type] ?? []
 }
 
 export function paymentOptionLabel(option) {
   const all = [...PAYMENT_OPTIONS.drop_off, ...PAYMENT_OPTIONS.home_pickup]
-  return all.find((o) => o.id === option)?.label ?? option
+  return all.find((o) => o.id === option)?.label ?? LEGACY_OPTION_LABELS[option] ?? option
 }
 
 export const PAYMENT_METHODS = [
@@ -155,7 +154,7 @@ export function undoInfo(order) {
   if (last.status !== order.status || last.undo) return null
   if (['cancelled', 'pickup_scheduled'].includes(order.status)) return null
   if (typeof last.by === 'string' && last.by.startsWith('r-')) return null // rider action
-  if (order.status === 'received' && (order.weighedBy === 'rider' || order.payment)) return null
+  if (order.status === 'received' && order.payment) return null
   if (!statusPath(order).includes(prev.status)) return null
   if (statusPath(order).indexOf(prev.status) !== statusPath(order).indexOf(order.status) - 1) return null
   return { from: order.status, to: prev.status }
@@ -168,17 +167,8 @@ export function canUndoPayment(order) {
   return !['claimed', 'delivered', 'cancelled', 'out_for_delivery'].includes(order.status)
 }
 
-/** Rule 8 at the door: "At the door" must be weighed there; "On delivery" may be. */
-export function riderMustWeigh(paymentOption) {
-  return paymentOption === 'at_the_door'
-}
-export function riderMayWeigh(paymentOption) {
-  return paymentOption === 'at_the_door' || paymentOption === 'on_delivery'
-}
-
-/** Rule 8: the rider's door weight is final — it can never be changed. */
+/** The rider never weighs. Staff weigh at the shop, until the order is paid. */
 export function canWeigh(order) {
-  if (order.weighedBy === 'rider') return false
   return ['pickup_scheduled', 'received'].includes(order.status) && !isPaid(order)
 }
 

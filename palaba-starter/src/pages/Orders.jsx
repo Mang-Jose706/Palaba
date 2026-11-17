@@ -188,7 +188,7 @@ export default function Orders() {
                 </Td>
                 <Td>{o.status === 'cancelled' ? <span className="text-muted">—</span> : <PaymentBadge order={o} />}</Td>
                 <Td className={cx('font-semibold whitespace-nowrap', o.status === 'cancelled' ? 'text-muted line-through' : 'text-navy')}>
-                  {total == null ? (o.paymentOption === 'at_the_door' ? 'When weighed' : 'After weighing') : formatPeso(total)}
+                  {total == null ? 'After weighing' : formatPeso(total)}
                 </Td>
                 <Td className="min-w-32 text-muted">{timeLabel(o)}</Td>
               </tr>

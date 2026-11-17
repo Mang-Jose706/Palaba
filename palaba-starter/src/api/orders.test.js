@@ -32,7 +32,7 @@ describe('createOrder', () => {
       customer,
       service: 'wash_dry',
       returnMethod: 'home_delivery',
-      paymentOption: 'on_delivery',
+      paymentOption: 'after_weighing',
       riderId: 'r-01',
       pickup: { date: '2026-11-09', window: '1:00–3:00 PM', address: 'Purok 1' },
     })
@@ -41,14 +41,14 @@ describe('createOrder', () => {
     expect(o.texts.map((t) => t.kind)).toEqual(['pickup_scheduled'])
   })
 
-  it('rejects "On delivery" when the customer picks up at the shop', async () => {
+  it('rejects the old plans (home pickup has one plan)', async () => {
     await expect(
       createOrder({
         type: 'home_pickup',
         customer,
         service: 'wash_dry',
         returnMethod: 'shop_pickup',
-        paymentOption: 'on_delivery',
+        paymentOption: 'at_the_door',
         pickup: { date: '2026-11-09', window: '1:00–3:00 PM', address: 'Purok 1' },
       }),
     ).rejects.toThrow()

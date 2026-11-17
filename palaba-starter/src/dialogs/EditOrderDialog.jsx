@@ -13,8 +13,7 @@ import { Caption, ErrorNotice, useSubmit } from './shared.jsx'
 
 /**
  * Fix a mistake on a received, unpaid order: service, weight, bags.
- * Price is recomputed with computePrice (via orderPrice). A rider's door
- * weight can't be changed (rule 8).
+ * Price is recomputed with computePrice (via orderPrice).
  */
 export default function EditOrderDialog({ order, onClose, onDone }) {
   const settings = useApiData(() => getSettings(), [])
@@ -68,7 +67,6 @@ export default function EditOrderDialog({ order, onClose, onDone }) {
         )}
         <Input label="Bags" type="number" inputMode="numeric" min="1" value={bags} onChange={(e) => setBags(e.target.value)} />
       </div>
-      {!weighable && order.weighedBy === 'rider' && <Notice tone="info">The rider weighed this at the door. That weight is final.</Notice>}
       <PriceLines price={preview} service={service} sessionPrice={rates?.sessionPrice ?? 0} />
       <ErrorNotice error={error} />
       <Caption>Only received, unpaid orders can be edited. A new service uses today’s price.</Caption>

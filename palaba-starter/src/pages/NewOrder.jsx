@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { Info, MessageSquareText } from 'lucide-react'
+import { MessageSquareText } from 'lucide-react'
 import { MobileTopBar } from '../components/MobileHeader.jsx'
 import Notice from '../components/Notice.jsx'
-import Modal from '../components/Modal.jsx'
-import { cx, focusRing, pageShell } from '../components/cx.js'
+import Badge from '../components/Badge.jsx'
+import { cx, pageShell } from '../components/cx.js'
 import CustomerSearchInput from '../components/CustomerSearchInput.jsx'
 import BackLink from '../components/BackLink.jsx'
 import Button from '../components/Button.jsx'
@@ -47,11 +47,6 @@ const PROMISE_TIMES = Array.from({ length: 13 }, (_, i) => {
   return { value: String(h), label }
 })
 
-const PAYMENT_HELP = {
-  at_the_door: 'the rider weighs the laundry and collects the full amount. That weight is final.',
-  after_weighing: 'staff weigh it at the shop, and the customer pays by GCash or Maya.',
-  on_delivery: 'the rider collects the full amount before handing over the laundry.',
-}
 
 function SectionCard({ title, action, children }) {
   return (
@@ -80,7 +75,6 @@ export default function NewOrder() {
   const [mobile, setMobile] = useState('')
   const [name, setName] = useState('')
   const [returning, setReturning] = useState(null)
-  const [showPayHelp, setShowPayHelp] = useState(false)
   const returningRef = useRef(null)
   returningRef.current = returning
   // Service
@@ -328,7 +322,7 @@ export default function NewOrder() {
                     ? `The saved name “${returning.name}” will be updated.`
                     : returning
                       ? `Returning customer · ${returning.orderCount} ${returning.orderCount === 1 ? 'order' : 'orders'}`
-                      : 'New customers are saved with the order.'
+                      : ''
                 }
               />
               <Input
@@ -336,7 +330,7 @@ export default function NewOrder() {
                 type="tel"
                 inputMode="tel"
                 autoComplete="off"
-                placeholder="0917 555 0142"
+                placeholder=""
                 value={mobile}
                 onChange={(e) => setMobile(e.target.value)}
                 onBlur={() => isValidMobile(mobile) && setMobile(formatMobile(mobile))}
@@ -392,7 +386,7 @@ export default function NewOrder() {
                   hint={
                     billableKg
                       ? `${price.sessions > 1 || price.extraKg ? `1 session (up to 7 kg) + ${price.extraKg} extra kg at ${formatPeso(price.perExtraKg)} each` : '1 session (up to 7 kg)'}. Weights round up to the next kg.`
-                      : 'Weights round up to the next kg.'
+                      : ''
                   }
                 />
               </div>
@@ -425,39 +419,25 @@ export default function NewOrder() {
             )}
           </SectionCard>
 
-          <SectionCard
-            title="When will the customer pay?"
-            action={
-              isPickup && (
-                <button
-                  type="button"
-                  onClick={() => setShowPayHelp(true)}
-                  aria-label="What do these payment options mean?"
-                  title="What do these payment options mean?"
-                  className={cx('-my-2 grid size-11 place-items-center rounded-full text-muted hover:text-accent', focusRing)}
-                >
-                  <Info className="size-[18px]" aria-hidden="true" />
-                </button>
-              )
-            }
-          >
-            <SegmentedControl
-              label="When will the customer pay?"
-              options={paymentOptionsFor(type, 'home_delivery').map((o) => ({
-                value: o.id,
-                label: o.label,
-                disabled: !options.some((x) => x.id === o.id),
-              }))}
-              value={paymentOption}
-              onChange={setPaymentOption}
-            />
-
+          <SectionCard title={isPickup ? 'Payment' : 'When will the customer pay?'}>
             {isPickup ? (
-              returnMethod === 'shop_pickup' && (
-                <p className="text-xs text-muted">On delivery is only for orders delivered back home.</p>
-              )
+              <div className="flex flex-col gap-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-sm font-semibold text-navy">Status</span>
+                  <Badge tone="warning">Unpaid</Badge>
+                </div>
+                <p className="text-sm text-muted">
+                  The rider only picks up the laundry. Staff weigh it at the shop and set the price, and the customer is texted the amount. The order shows Paid once the full amount is recorded.
+                </p>
+              </div>
             ) : (
               <>
+                <SegmentedControl
+                  label="When will the customer pay?"
+                  options={options.map((o) => ({ value: o.id, label: o.label }))}
+                  value={paymentOption}
+                  onChange={setPaymentOption}
+                />
                 {paymentOption === 'pay_now' && (
                   <>
                     <Select
@@ -475,7 +455,6 @@ export default function NewOrder() {
                   <span>{paymentOption === 'pay_now' ? 'Collect now' : 'Due at pickup'}</span>
                   <span>{price.total == null ? '—' : formatPeso(price.total)}</span>
                 </div>
-                <p className="text-xs text-muted">Full payment only.</p>
               </>
             )}
           </SectionCard>
@@ -485,19 +464,12 @@ export default function NewOrder() {
               <MessageSquareText className="mt-0.5 size-4 shrink-0 text-info-fg" aria-hidden="true" />
               <div>
                 <p className="font-semibold text-info-fg">Automatic SMS</p>
-                <p>
-                  The customer gets a text now confirming the pickup time.
-                  {paymentOption === 'after_weighing' && ' Because they pay after weighing, they also get a text with the amount due.'}
-                </p>
+                <p>The customer gets a text now confirming the pickup time.</p>
               </div>
             </div>
           )}
 
-          {!isPickup && (
-            <Notice tone="info">
-              No text is sent now. The customer gets one text when the laundry is ready. The claim slip QR code shows the status until then.
-            </Notice>
-          )}
+          
           {formError && (
             <p role="alert" className="rounded-control bg-danger-bg px-3 py-2 text-sm text-danger-fg">
               {formError}
@@ -510,22 +482,6 @@ export default function NewOrder() {
         </div>
       </form>
     </main>
-
-    <Modal
-      open={showPayHelp}
-      onClose={() => setShowPayHelp(false)}
-      title="When will the customer pay?"
-      size="sm"
-      footer={<Button onClick={() => setShowPayHelp(false)}>Got it</Button>}
-    >
-      <div className="flex flex-col gap-3 text-sm leading-6 text-muted">
-        {paymentOptionsFor('home_pickup', 'home_delivery').map((o) => (
-          <p key={o.id}>
-            <span className="font-semibold text-navy">{o.label}:</span> {PAYMENT_HELP[o.id]}
-          </p>
-        ))}
-      </div>
-    </Modal>
     </>
   )
 }

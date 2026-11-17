@@ -86,7 +86,6 @@ describe('canRelease / canDeliver (rule 2)', () => {
 
 describe('canWeigh (rule 8)', () => {
   it("the rider's door weight is final", () => {
-    expect(canWeigh(make({ status: 'received', type: 'home_pickup', kg: 8, weighedBy: 'rider' }))).toBe(false)
     expect(canWeigh(make({ status: 'received', type: 'home_pickup', kg: null }))).toBe(true)
   })
 })
@@ -161,9 +160,8 @@ describe('paymentOptionsFor (rule 2)', () => {
     expect(paymentOptionsFor('drop_off').map((o) => o.label)).toEqual(['Pay now', 'Pay at pickup'])
   })
 
-  it('home pickup: On delivery only when delivered back home', () => {
-    expect(paymentOptionsFor('home_pickup', 'home_delivery').map((o) => o.id)).toEqual(['at_the_door', 'after_weighing', 'on_delivery'])
-    expect(paymentOptionsFor('home_pickup', 'shop_pickup').map((o) => o.id)).toEqual(['at_the_door', 'after_weighing'])
+  it('home pickup: one plan, staff weigh at the shop and set the price', () => {
+    expect(paymentOptionsFor('home_pickup').map((o) => o.id)).toEqual(['after_weighing'])
   })
 })
 

@@ -76,7 +76,7 @@ export default function CustomerSearchInput({ value, onChange, onSelect, error, 
       <Input
         label={label}
         autoComplete="off"
-        placeholder="Type a name or pick a saved customer"
+        placeholder=""
         value={value}
         onChange={(e) => {
           onChange(e.target.value)

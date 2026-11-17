@@ -13,7 +13,7 @@ import { ErrorNotice, useSubmit } from './shared.jsx'
 
 /**
  * Staff weigh a home-pickup order at the shop. Price comes from computePrice
- * (via orderPrice). Rule 8: a weight the rider took at the door is final.
+ * (via orderPrice). The rider never weighs; staff weigh at the shop.
  */
 export default function WeighPickupOrderDialog({ order, onClose, onDone }) {
   const [kg, setKg] = useState('')
@@ -63,9 +63,7 @@ export default function WeighPickupOrderDialog({ order, onClose, onDone }) {
 
       {!allowed ? (
         <Notice tone="warning">
-          {order.weighedBy === 'rider'
-            ? `The rider weighed this order at the door (${roundKg(order.kg)} kg). That weight is final.`
-            : 'This order can no longer be weighed.'}
+          This order can no longer be weighed.
         </Notice>
       ) : (
         <>

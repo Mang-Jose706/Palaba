@@ -82,14 +82,13 @@ function amountNote(o) {
   if (o.paid) return 'Paid in full. Thank you!'
   if (o.price.total == null) {
     if (o.paymentOption === 'after_weighing') return "We'll text you the amount after we weigh it at the shop."
-    if (o.paymentOption === 'at_the_door') return 'The rider weighs it at your door. Please prepare the full amount.'
-    return 'You pay the rider the full amount when your laundry comes back.'
+    return 'We will text you the amount after we weigh it.'
   }
   if (delivery(o)) {
     if (o.paymentOption === 'after_weighing' && o.status !== 'out_for_delivery') {
-      return `Please pay the full amount by GCash or Maya to ${o.shop.phone}.`
+      return `Please pay the full amount ${o.shop.ebankInfo ? `via ${o.shop.ebankInfo}` : `by GCash or Maya to ${o.shop.phone}`}, or pay the rider cash on delivery.`
     }
-    return 'Please prepare the full amount. Cash, GCash, and Maya are accepted.'
+    return 'Please prepare the full amount. Pay the rider in cash, or by GCash or Maya with a reference number.'
   }
   return 'Please pay the full amount and bring your claim slip.'
 }
@@ -97,7 +96,7 @@ function amountNote(o) {
 function totalLabel(o) {
   if (o.paid) return 'Paid'
   if (o.price.total == null) return 'Amount due'
-  if (delivery(o)) return o.status === 'out_for_delivery' || o.paymentOption === 'on_delivery' ? 'Pay the rider' : 'Amount due'
+  if (delivery(o)) return o.status === 'out_for_delivery' ? 'Pay the rider' : 'Amount due'
   return 'Amount due at pickup'
 }
 
