@@ -1,21 +1,31 @@
-// Builds docs/sia101/01-system-concept.docx from the Markdown file next to it.
-// Usage: node scripts/build-docs.mjs
-// Handles only the Markdown used in that file: headings, paragraphs, bullet and
-// numbered lists, tables, **bold**, *italic*, `code`, and \newpage.
+// Builds a SIA 101 Word file from the Markdown file next to it.
+// Usage: node scripts/build-docs.mjs [name] [outputPath]
+//   name defaults to 01-system-concept (docs/sia101/<name>.md -> docs/sia101/<name>.docx)
+// Handles only the Markdown used in those files: ## and ### headings, paragraphs,
+// bullet and numbered lists, tables (a cell may hold <br> line breaks and an image),
+// fenced code blocks, images with a caption, **bold**, *italic*, `code`, and the
+// markers \newpage (end of cover), \landscape, \portrait and \small (next table at 11 pt).
 
 import { readFileSync, writeFileSync } from 'node:fs'
 import {
-  AlignmentType, Document, LevelFormat, Footer, Header, LineRuleType, Packer, PageNumber, Paragraph,
-  Table, TableCell, TableRow, TabStopType, TextRun, WidthType, BorderStyle,
+  AlignmentType, BorderStyle, Document, Footer, Header, ImageRun, LevelFormat, LineRuleType, Packer,
+  PageNumber, PageOrientation, Paragraph, Table, TableCell, TableRow, TabStopType, TextRun, WidthType,
 } from 'docx'
 
-const SRC = 'docs/sia101/01-system-concept.md'
-const OUT = process.argv[2] ?? 'docs/sia101/01-system-concept.docx'
+const DIR = 'docs/sia101/'
+const NAME = process.argv[2] ?? '01-system-concept'
+const SRC = `${DIR}${NAME}.md`
+const OUT = process.argv[3] ?? `${DIR}${NAME}.docx`
 const FONT = 'Arial'
-const SIZE = 24 // 12pt, in half-points
+const SIZE = 24 // 12 pt, in half-points
 const DOUBLE = { line: 480, lineRule: LineRuleType.AUTO, before: 0, after: 0 }
 const SINGLE = { line: 240, lineRule: LineRuleType.AUTO, before: 0, after: 0 }
-const CONTENT_WIDTH = 9026 // A4 (11906) minus 1-inch margins, in twips
+const WIDTH = { portrait: 9026, landscape: 13958 } // A4 minus 1-inch margins, in twips
+
+const readPng = (path) => {
+  const buf = readFileSync(path)
+  return { buf, w: buf.readUInt32BE(16), h: buf.readUInt32BE(20) }
+}
 
 function runs(text, extra = {}) {
   const out = []
@@ -35,91 +45,192 @@ function para(text, opts = {}) {
   return new Paragraph({ children: runs(text, opts.run), spacing: opts.spacing ?? DOUBLE, alignment: opts.alignment, ...opts.extra })
 }
 
+// ![alt](path){w=3.2}  -> centered picture paragraph (width in inches; default: full text width)
+function imagePara(md, orient, { keepNext = false, maxIn } = {}) {
+  const m = md.match(/^!\[([^\]]*)\]\(([^)]+)\)(?:\{w=([\d.]+)\})?$/)
+  if (!m) return null
+  const [, alt, path, w] = m
+  const { buf, w: pw, h: ph } = readPng(DIR + path)
+  const fullIn = WIDTH[orient] / 1440
+  const inches = Math.min(Number(w ?? maxIn ?? fullIn), maxIn ?? fullIn)
+  const width = Math.round(inches * 96)
+  const height = Math.round((width * ph) / pw)
+  return new Paragraph({
+    alignment: AlignmentType.CENTER,
+    keepNext,
+    spacing: SINGLE,
+    children: [new ImageRun({ type: 'png', data: buf, transformation: { width, height }, altText: { title: alt, description: alt, name: path } })],
+  })
+}
+
 const border = { style: BorderStyle.SINGLE, size: 4, color: '808080' }
 const borders = { top: border, bottom: border, left: border, right: border }
 
-function table(rows, { header = true, borderless = false } = {}) {
+function cellParagraphs(text, size, bold, widthIn) {
+  return text.split('<br>').map((part) => {
+    const img = part.trim().startsWith('![') ? imagePara(part.trim(), 'portrait', { maxIn: widthIn }) : null
+    return img ?? new Paragraph({ children: runs(part.trim(), { size, bold }), spacing: SINGLE })
+  })
+}
+
+function table(rows, orient, { header = true, size = SIZE, widths: given } = {}) {
+  const total = WIDTH[orient]
   const cols = rows[0].length
-  const widths = cols === 2 ? [2200, CONTENT_WIDTH - 2200] : Array(cols).fill(Math.floor(CONTENT_WIDTH / cols))
-  const noBorder = { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' }
+  let widths = given
+  if (!widths) {
+    const weight = Array.from({ length: cols }, (_, j) => {
+      const len = rows.reduce((a, r) => a + Math.min(70, r[j].replace(/<br>/g, ' ').length), 0) / rows.length
+      return Math.max(5, len) ** 0.85
+    })
+    const sum = weight.reduce((a, b) => a + b, 0)
+    widths = weight.map((w) => Math.round((w / sum) * total))
+  }
   return new Table({
-    width: { size: CONTENT_WIDTH, type: WidthType.DXA },
+    width: { size: total, type: WidthType.DXA },
     columnWidths: widths,
     rows: rows.map((cells, r) => new TableRow({
       tableHeader: header && r === 0,
       cantSplit: true,
       children: cells.map((c, i) => new TableCell({
         width: { size: widths[i], type: WidthType.DXA },
-        borders: borderless ? { top: noBorder, bottom: noBorder, left: noBorder, right: noBorder } : borders,
+        borders,
         margins: { top: 40, bottom: 40, left: 100, right: 100 },
-        shading: header && r === 0 && !borderless ? { fill: 'E7ECF4' } : undefined,
-        children: [new Paragraph({ children: runs(c, { size: SIZE, bold: header && r === 0 && !borderless }), spacing: SINGLE })],
+        shading: header && r === 0 ? { fill: 'E7ECF4' } : undefined,
+        children: cellParagraphs(c, size, header && r === 0, (widths[i] - 200) / 1440),
       })),
     })),
   })
 }
 
-const cells = (line) => line.trim().replace(/^\||\|$/g, '').split('|').map((c) => c.trim())
+const cells = (line) => line.trim().replace(/^\||\|$/g, '').split(/(?<!\\)\|/).map((c) => c.trim().replace(/\\\|/g, '|'))
+const spacer = () => new Paragraph({ children: [], spacing: { line: 240, after: 120 } })
 
+// ── parse ──
 const lines = readFileSync(SRC, 'utf8').split(/\r?\n/)
 const cover = []
-const body = []
-let target = cover
+const sections = [{ orient: 'portrait', children: [] }]
+let cur = sections[0]
+let inCover = true
 let inRefs = false
+let small = false
+let col1 = null
+let coverLine = 0
 let i = 0
+const startSection = (orient) => { cur = { orient, children: [] }; sections.push(cur) }
+
 while (i < lines.length) {
   const line = lines[i]
-  if (line.trim() === '\\newpage') { target = body; i++; continue }
-  if (!line.trim()) { i++; continue }
+  const t = line.trim()
+  if (t === '\\newpage') { inCover = false; i++; continue }
+  if (t === '\\landscape') { startSection('landscape'); i++; continue }
+  if (t === '\\portrait') { startSection('portrait'); i++; continue }
+  if (t === '\\small') { small = true; i++; continue }
+  if (t.startsWith('\\col1 ')) { col1 = Number(t.slice(6)); i++; continue }
+  if (!t) { i++; continue }
+  const out = inCover ? cover : cur.children
+  const orient = inCover ? 'portrait' : cur.orient
 
   if (line.startsWith('|')) {
     const block = []
     while (i < lines.length && lines[i].startsWith('|')) block.push(lines[i++])
     const rows = block.filter((l) => !/^\|[\s|:-]+\|$/.test(l)).map(cells)
-    const emptyHeader = rows[0].every((c) => c === '')
-    const data = emptyHeader ? rows.slice(1) : rows
-    if (target === cover) {
-      // cover info table: bold left column, no header row
-      target.push(table(data.map((r) => [`**${r[0]}**`, r[1]]), { header: false }))
+    const headless = rows[0].every((c) => c === '')
+    if (headless) {
+      // two-column field table: bold left column, no header row
+      const data = rows.slice(1).map((r) => [r[0].startsWith('![') ? r[0] : `**${r[0]}**`, ...r.slice(1)])
+      out.push(table(data, orient, { header: false, widths: data[0].length === 2 ? [col1 ?? 2200, WIDTH[orient] - (col1 ?? 2200)] : undefined }))
     } else {
-      target.push(table(data))
-      target.push(new Paragraph({ children: [], spacing: { line: 240, after: 120 } }))
+      out.push(table(rows, orient, { size: small ? 22 : SIZE }))
     }
+    small = false
+    col1 = null
+    out.push(spacer())
     continue
   }
 
-  if (target === cover) {
-    const t = line.replace(/\*\*/g, '')
-    const big = t === 'PALABA'
-    target.push(new Paragraph({
-      alignment: AlignmentType.CENTER,
-      spacing: { before: big ? 2400 : 120, after: big ? 120 : 240, line: 240 },
-      children: [new TextRun({ font: FONT, size: big ? 56 : t === 'System Concept Document' ? 36 : SIZE, bold: big || t === 'System Concept Document', text: t })],
-    }))
+  if (line.startsWith('```')) {
+    i++
+    const code = []
+    while (i < lines.length && !lines[i].startsWith('```')) code.push(lines[i++])
+    i++
+    code.forEach((l, k) => out.push(new Paragraph({
+      spacing: SINGLE,
+      keepLines: true,
+      keepNext: k < code.length - 1,
+      shading: { fill: 'F3F5F9' },
+      children: [new TextRun({ font: 'Courier New', size: 16, text: l.length ? l : ' ' })],
+    })))
+    out.push(spacer())
+    continue
+  }
+
+  if (t.startsWith('![')) {
+    const img = imagePara(t, orient, { keepNext: true })
+    out.push(img)
+    i++
+    continue
+  }
+  if (/^Figure \d+\./.test(t)) {
+    out.push(new Paragraph({ alignment: AlignmentType.CENTER, spacing: { ...SINGLE, after: 200 }, children: runs(t, { size: 22, italics: false }) }))
     i++
     continue
   }
 
-  if (line.startsWith('## ')) {
+  if (inCover) {
+    const text = t.replace(/\*\*/g, '')
+    const first = coverLine === 0
+    const second = coverLine === 1
+    out.push(new Paragraph({
+      alignment: AlignmentType.CENTER,
+      spacing: { before: first ? 2400 : 120, after: first ? 120 : 240, line: 240 },
+      children: [new TextRun({ font: FONT, size: first ? 56 : second ? 36 : SIZE, bold: first || second, text })],
+    }))
+    coverLine++
+    i++
+    continue
+  }
+
+  if (line.startsWith('### ')) {
+    out.push(new Paragraph({ children: runs(line.slice(4), { bold: true }), spacing: DOUBLE, keepNext: true }))
+  } else if (line.startsWith('## ')) {
     inRefs = /References/.test(line)
-    target.push(new Paragraph({ children: runs(line.slice(3), { bold: true }), spacing: { ...DOUBLE, before: 120 }, keepNext: true }))
+    out.push(new Paragraph({ children: runs(line.slice(3), { bold: true }), spacing: { ...DOUBLE, before: 120 }, keepNext: true }))
   } else if (/^- /.test(line)) {
-    target.push(para(line.slice(2), { extra: { numbering: { reference: 'bullets', level: 0 } } }))
+    out.push(para(line.slice(2), { extra: { numbering: { reference: 'bullets', level: 0 } } }))
   } else if (/^\d+\. /.test(line)) {
-    target.push(para(line.replace(/^\d+\. /, ''), { extra: { numbering: { reference: 'numbers', level: 0 } } }))
+    out.push(para(line.replace(/^\d+\. /, ''), { extra: { numbering: { reference: 'numbers', level: 0 } } }))
   } else if (inRefs) {
-    target.push(para(line, { extra: { indent: { left: 720, hanging: 720 } } }))
+    out.push(para(line, { extra: { indent: { left: 720, hanging: 720 } } }))
   } else {
-    target.push(para(line))
+    out.push(para(line))
   }
   i++
 }
 
-const page = {
-  size: { width: 11906, height: 16838 }, // A4
-  margin: { top: 1440, bottom: 1440, left: 1440, right: 1440, header: 720, footer: 720 },
-}
+const pageProps = (orient, start) => ({
+  page: {
+    size: orient === 'landscape'
+      ? { width: 11906, height: 16838, orientation: PageOrientation.LANDSCAPE }
+      : { width: 11906, height: 16838 },
+    margin: { top: 1440, bottom: 1440, left: 1440, right: 1440, header: 720, footer: 720 },
+    ...(start ? { pageNumbers: { start } } : {}),
+  },
+})
 
+const headerFor = (orient) => new Header({
+  children: [new Paragraph({
+    tabStops: [{ type: TabStopType.RIGHT, position: WIDTH[orient] }],
+    children: [
+      new TextRun({ font: FONT, size: 20, text: 'Palaba' }),
+      new TextRun({ font: FONT, size: 20, children: ['\t', PageNumber.CURRENT] }),
+    ],
+  })],
+})
+const footer = () => new Footer({
+  children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ font: FONT, size: 20, children: [PageNumber.CURRENT] })] })],
+})
+
+const bodySections = sections.filter((s) => s.children.length)
 const doc = new Document({
   numbering: {
     config: [
@@ -129,27 +240,13 @@ const doc = new Document({
   },
   styles: { default: { document: { run: { font: FONT, size: SIZE } } } },
   sections: [
-    { properties: { page }, children: cover },
-    {
-      properties: { page: { ...page, pageNumbers: { start: 1 } } },
-      headers: {
-        default: new Header({
-          children: [new Paragraph({
-            tabStops: [{ type: TabStopType.RIGHT, position: CONTENT_WIDTH }],
-            children: [
-              new TextRun({ font: FONT, size: 20, text: 'Palaba' }),
-              new TextRun({ font: FONT, size: 20, children: ['\t', PageNumber.CURRENT] }),
-            ],
-          })],
-        }),
-      },
-      footers: {
-        default: new Footer({
-          children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ font: FONT, size: 20, children: [PageNumber.CURRENT] })] })],
-        }),
-      },
-      children: body,
-    },
+    { properties: pageProps('portrait'), children: cover },
+    ...bodySections.map((s, k) => ({
+      properties: pageProps(s.orient, k === 0 ? 1 : undefined),
+      headers: { default: headerFor(s.orient) },
+      footers: { default: footer() },
+      children: s.children,
+    })),
   ],
 })
 
