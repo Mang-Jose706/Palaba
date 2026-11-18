@@ -1,10 +1,11 @@
 // SMS stub (CLAUDE.md rule 5). In the front end a text is only logged to the
 // console. The real back end will send it through Semaphore.
 //
-// Texts go out only when the customer must act. Each kind can be switched off
-// in Settings; "order_received" and "washing_started" are OFF by default.
+// Texts go out only when the customer must act. The system always sends the four
+// kinds in SYSTEM_TEXTS; "order_received" and "washing_started" are never sent.
 
 import { formatPeso, orderTotal, roundKg } from '../utils/pricing.js'
+import { formatLongDay, fromDateKey } from '../utils/format.js'
 import { getData, mutate } from './store.js'
 
 export const TEXT_KINDS = {
@@ -36,7 +37,7 @@ function messageFor(kind, order, shopName, shopPhone = '', ebankInfo = '') {
         ? `${shopName}: Your laundry ${order.id} is ready for pickup. It's paid. Track: ${link}`
         : `${shopName}: Your laundry ${order.id} is ready for pickup. Amount due: ${due}. Track: ${link}`
     case 'pickup_scheduled':
-      return `${shopName}: Pickup for ${order.id} is set on ${order.pickup?.date}. Track: ${link}`
+      return `${shopName}: Pickup for ${order.id} is set on ${order.pickup?.date ? formatLongDay(fromDateKey(order.pickup.date)) : 'the scheduled day'}. Track: ${link}`
     case 'out_for_delivery':
       return order.payment
         ? `${shopName}: Your laundry ${order.id} is on the way. Track: ${link}`

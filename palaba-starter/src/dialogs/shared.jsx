@@ -33,8 +33,3 @@ export function ErrorNotice({ error }) {
     </Notice>
   )
 }
-
-/** Gray caption under the dialog buttons. */
-export function Caption({ children }) {
-  return <p className="text-center text-[13px] text-muted">{children}</p>
-}
