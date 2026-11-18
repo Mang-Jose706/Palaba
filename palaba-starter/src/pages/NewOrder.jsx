@@ -362,6 +362,12 @@ export default function NewOrder() {
             </SectionCard>
           )}
 
+          {!isPickup && (
+            <SectionCard title="After washing">
+              <SegmentedControl label="After washing" options={RETURN_METHODS} value={returnMethod} onChange={setReturnMethod} size="lg" />
+            </SectionCard>
+          )}
+
           {!isPickup && deliveredHome && (
             <SectionCard title="Delivery address">
               <Input label="Address" value={address} onChange={(e) => setAddress(e.target.value)} error={errors.address} placeholder="House no., street, barangay" />
@@ -404,7 +410,6 @@ export default function NewOrder() {
             </SectionCard>
           ) : (
             <SectionCard title={deliveredHome ? 'Promised delivery' : 'Promised pickup'}>
-              <SegmentedControl label="After washing" options={RETURN_METHODS} value={returnMethod} onChange={setReturnMethod} size="lg" />
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <Select label="Date" value={promiseDay} onChange={(e) => setPromiseDay(e.target.value)} options={days} />
                 <Select label="Time" value={promiseTime} onChange={(e) => setPromiseTime(e.target.value)} options={PROMISE_TIMES} />
