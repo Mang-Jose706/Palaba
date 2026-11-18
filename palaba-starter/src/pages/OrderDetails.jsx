@@ -248,6 +248,22 @@ export default function OrderDetails() {
             )}
           </SectionCard>
 
+          {o.type === 'drop_off' && o.deliveryTo && (
+            <SectionCard title="Delivery">
+              {tripIssue && (
+                <Notice tone="warning">
+                  Delivery not done: {tripIssue.reason}.{' '}
+                  {tripIssue.nextStep === 'try_later' ? 'Rider will try again later today.' : 'Call the customer, then try again.'}
+                </Notice>
+              )}
+              <dl className="flex flex-col gap-2.5">
+                <Row label="Address">{o.deliveryTo.address}</Row>
+                {o.deliveryTo.landmark && <Row label="Landmark">{o.deliveryTo.landmark}</Row>}
+                <Row label="Rider">{o.rider?.name ?? 'Not assigned'}</Row>
+              </dl>
+            </SectionCard>
+          )}
+
           {o.type === 'home_pickup' && (
             <SectionCard
               title="Pickup and delivery"

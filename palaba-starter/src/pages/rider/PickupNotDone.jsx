@@ -78,7 +78,7 @@ export default function PickupNotDone({ trip: tripType = 'pickup' }) {
       <Card className="p-4">
         <p className="font-semibold text-navy">{o.customer?.name}</p>
         <p className="text-[13px] text-muted">
-          {[o.pickup?.address ?? o.customer?.address, o.pickup?.landmark ?? o.customer?.landmark].filter(Boolean).join(' · ')}
+          {[o.deliveryTo?.address ?? o.pickup?.address ?? o.customer?.address, o.deliveryTo?.landmark ?? o.pickup?.landmark ?? o.customer?.landmark].filter(Boolean).join(' · ')}
         </p>
       </Card>
 

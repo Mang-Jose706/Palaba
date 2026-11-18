@@ -138,9 +138,9 @@ class Diagram {
   d.box('d', 60, 308, 340, 36, 'Start washing (In progress)')
   d.box('r', 60, 368, 340, 52, 'Mark ready (Ready;\ntext if switched on)')
   d.box('p', 90, 444, 280, 84, 'Paid in full?', { kind: 'diamond' })
-  d.box('q', 500, 460, 180, 52, 'Staff records\nfull payment')
-  d.box('l', 60, 552, 340, 52, 'Release laundry\n(status: Claimed)')
-  d.box('e2', 100, 628, 260, 34, 'End: Claimed', { kind: 'oval' })
+  d.box('q', 500, 452, 180, 68, 'Staff or rider\nrecords full\npayment')
+  d.box('l', 60, 552, 340, 52, 'Release at the shop (Claimed), or\nthe rider delivers it (Delivered)')
+  d.box('e2', 100, 628, 260, 34, 'End: Claimed or Delivered', { kind: 'oval' })
   const B = d.b
   d.arrow([[230, 40], [230, 64]]); d.arrow([[230, 116], [230, 140]]); d.arrow([[230, 176], [230, 200]])
   d.arrow([[370, 242], [500, 242]], 'Yes, before\nwashing starts', 435, 214)
@@ -149,7 +149,7 @@ class Diagram {
   d.arrow([[230, 344], [230, 368]]); d.arrow([[230, 420], [230, 444]])
   d.arrow([[370, 486], [500, 486]], 'No', 435, 474)
   d.arrow([[230, 528], [230, 552]], 'Yes', 254, 540)
-  d.arrow([[590, 512], [590, 578], [400, 578]])
+  d.arrow([[590, 520], [590, 578], [400, 578]])
   d.arrow([[230, 604], [230, 628]])
   d.save('flow-dropoff.svg')
 }

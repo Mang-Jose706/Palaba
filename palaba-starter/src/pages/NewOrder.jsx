@@ -89,7 +89,8 @@ export default function NewOrder() {
   const [landmark, setLandmark] = useState('')
   const [pickupDay, setPickupDay] = useState(days[0].value)
   const [pickupWindow, setPickupWindow] = useState('')
-  const [returnMethod, setReturnMethod] = useState('home_delivery')
+  const [returnMethod, setReturnMethod] = useState(params.get('type') === 'pickup' ? 'home_delivery' : 'shop_pickup')
+  const deliveredHome = returnMethod === 'home_delivery'
   const [riderId, setRiderId] = useState('')
   // Payment
   const [paymentOption, setPaymentOption] = useState('pay_now')
@@ -162,7 +163,7 @@ export default function NewOrder() {
     kg: isPickup ? null : kg,
     sessionPrice,
     pickup: isPickup,
-    delivery: isPickup && returnMethod === 'home_delivery',
+    delivery: deliveredHome,
     pickupFee: s?.pickupFee ?? 0,
     deliveryFee: s?.deliveryFee ?? 0,
   })
@@ -170,6 +171,7 @@ export default function NewOrder() {
 
   function switchType(next) {
     setParams(next === 'home_pickup' ? { type: 'pickup' } : {}, { replace: true })
+    setReturnMethod(next === 'home_pickup' ? 'home_delivery' : 'shop_pickup')
     setErrors({})
     setFormError('')
   }
@@ -179,8 +181,8 @@ export default function NewOrder() {
     if (!isValidMobile(mobile)) e.mobile = 'Enter an 11-digit mobile number starting with 09.'
     if (!name.trim()) e.name = 'Enter the customer name.'
     if (!isPickup && !billableKg) e.kg = 'Enter the weight.'
-    if (isPickup && !address.trim()) e.address = 'Enter the pickup address.'
-    if (isPickup && !riderId) e.riderId = 'Choose a rider.'
+    if ((isPickup || deliveredHome) && !address.trim()) e.address = isPickup ? 'Enter the pickup address.' : 'Enter the delivery address.'
+    if ((isPickup || deliveredHome) && !riderId) e.riderId = 'Choose a rider.'
     if (!isPickup && paymentOption === 'pay_now' && method !== 'cash' && !reference.trim()) {
       e.reference = 'Enter the reference number.'
     }
@@ -269,7 +271,9 @@ export default function NewOrder() {
         order = await createOrder({
           ...base,
           kg: Number(kg),
-          returnMethod: 'shop_pickup',
+          returnMethod,
+          riderId: deliveredHome ? riderId : undefined,
+          deliveryTo: deliveredHome ? { address: address.trim(), landmark: landmark.trim() } : undefined,
           promisedAt: promised.toISOString(),
           payment: paymentOption === 'pay_now' ? { method, reference: reference.trim() } : undefined,
         })
@@ -368,6 +372,21 @@ export default function NewOrder() {
             </SectionCard>
           )}
 
+          {!isPickup && deliveredHome && (
+            <SectionCard title="Delivery address">
+              <Input label="Address" value={address} onChange={(e) => setAddress(e.target.value)} error={errors.address} placeholder="House no., street, barangay" />
+              <Input label="Landmark" value={landmark} onChange={(e) => setLandmark(e.target.value)} placeholder="Near the chapel, blue gate" />
+              <Select
+                label="Rider for the delivery"
+                value={riderId}
+                onChange={(e) => setRiderId(e.target.value)}
+                error={errors.riderId}
+                placeholder={riders.data?.length ? undefined : 'No active riders'}
+                options={(riders.data ?? []).map((r) => ({ value: r.id, label: r.name }))}
+              />
+            </SectionCard>
+          )}
+
           <SectionCard title="Service requested">
             <ChoiceCards label="Service" options={serviceOptions} value={service} onChange={setService} />
             {!isPickup && (
@@ -399,7 +418,8 @@ export default function NewOrder() {
               <Input label="Notes for staff (optional)" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Handle the white shirts separately" />
             </SectionCard>
           ) : (
-            <SectionCard title="Promised pickup">
+            <SectionCard title={deliveredHome ? 'Promised delivery' : 'Promised pickup'}>
+              <SegmentedControl label="After washing" options={RETURN_METHODS} value={returnMethod} onChange={setReturnMethod} size="lg" />
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <Select label="Date" value={promiseDay} onChange={(e) => setPromiseDay(e.target.value)} options={days} />
                 <Select label="Time" value={promiseTime} onChange={(e) => setPromiseTime(e.target.value)} options={PROMISE_TIMES} />
@@ -452,7 +472,7 @@ export default function NewOrder() {
                   </>
                 )}
                 <div className="mt-2 flex justify-between border-t border-line pt-3 font-semibold">
-                  <span>{paymentOption === 'pay_now' ? 'Collect now' : 'Due at pickup'}</span>
+                  <span>{paymentOption === 'pay_now' ? 'Collect now' : deliveredHome ? 'Due on delivery' : 'Due at pickup'}</span>
                   <span>{price.total == null ? '—' : formatPeso(price.total)}</span>
                 </div>
               </>

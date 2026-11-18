@@ -39,7 +39,7 @@ export default function TripCard({ order, highlight = false, done = false }) {
         {order.customer?.name} · {order.id}
       </p>
       <p className="text-[13px] text-muted">
-        {[order.pickup?.address ?? order.customer?.address, order.pickup?.landmark ?? order.customer?.landmark].filter(Boolean).join(' · ')}
+        {[order.deliveryTo?.address ?? order.pickup?.address ?? order.customer?.address, order.deliveryTo?.landmark ?? order.pickup?.landmark ?? order.customer?.landmark].filter(Boolean).join(' · ')}
       </p>
       {!done && (
         <div className="mt-3 flex items-center justify-between gap-3 text-sm">

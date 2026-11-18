@@ -164,6 +164,7 @@ export async function getDashboardSummary(now = new Date()) {
  * @param {{ method, reference? }} [input.payment]  required when paymentOption is "pay_now"
  * @param {{ date, window, address, landmark? }} [input.pickup]  required for home pickup
  * @param {string} [input.riderId]
+ * @param {{ address, landmark? }} [input.deliveryTo]  required for a drop-off delivered back home
  * @param {string} [input.notes]
  * @param {string} [input.promisedAt]  drop-off: when the customer was told to come back (ISO)
  */
@@ -175,6 +176,9 @@ export async function createOrder(input) {
     throw new Error('Choose when the customer will pay')
   }
   if (type === 'drop_off' && !roundKg(input.kg)) throw new Error('Enter the weight')
+  const deliveredDropOff = type === 'drop_off' && input.returnMethod === 'home_delivery'
+  if (deliveredDropOff && !input.deliveryTo?.address?.trim()) throw new Error('Enter the delivery address')
+  if (deliveredDropOff && !input.riderId) throw new Error('Choose a rider for the delivery')
   if (type === 'home_pickup' && (!input.pickup?.date || !input.pickup?.window || !input.pickup?.address)) {
     throw new Error('Enter the pickup date, time window and address')
   }
@@ -221,7 +225,8 @@ export async function createOrder(input) {
       paymentOption,
       payment: null,
       status,
-      riderId: type === 'home_pickup' ? input.riderId ?? null : null,
+      riderId: type === 'home_pickup' || deliveredDropOff ? input.riderId ?? null : null,
+      deliveryTo: deliveredDropOff ? { address: input.deliveryTo.address.trim(), landmark: input.deliveryTo.landmark?.trim() ?? '' } : null,
       pickup: type === 'home_pickup' ? { landmark: '', ...input.pickup } : null,
       notes: input.notes ?? '',
       promisedAt: type === 'drop_off' ? input.promisedAt ?? null : null,

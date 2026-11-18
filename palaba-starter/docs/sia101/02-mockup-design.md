@@ -82,7 +82,7 @@ Figure 2. Level 1 data flow diagram of Palaba.
 
 Figure 3. Drop-off order flow.
 
-A drop-off order starts as Received because staff weigh the laundry at the counter. It can be cancelled only before washing starts, and it is released only when fully paid.
+A drop-off order starts as Received because staff weigh the laundry at the counter. The customer can choose to collect it at the shop or have it delivered home; a delivered order needs an address and a rider and adds the delivery fee, and the rider collects payment on arrival. It can be cancelled only before washing starts, and it is released or delivered only when fully paid.
 
 ![Home pickup and delivery flow](diagrams/flow-pickup.png){w=5.75}
 

@@ -62,8 +62,8 @@ export default function Delivery() {
 
       <ContactCard
         customer={o.customer}
-        address={o.pickup?.address ?? o.customer?.address}
-        landmark={o.pickup?.landmark ?? o.customer?.landmark}
+        address={o.deliveryTo?.address ?? o.pickup?.address ?? o.customer?.address}
+        landmark={o.deliveryTo?.landmark ?? o.pickup?.landmark ?? o.customer?.landmark}
         onCall={() => logRiderCall(o.id, user.id)}
       />
 

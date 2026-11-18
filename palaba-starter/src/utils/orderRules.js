@@ -34,8 +34,13 @@ const LEGACY_OPTION_LABELS = { at_the_door: 'At the door', on_delivery: 'On deli
 /**
  * Payment options allowed for a new order (rule 2).
  */
-export function paymentOptionsFor(type) {
-  return PAYMENT_OPTIONS[type] ?? []
+export function paymentOptionsFor(type, returnMethod = 'shop_pickup') {
+  const options = PAYMENT_OPTIONS[type] ?? []
+  // A delivered drop-off pays the rider on arrival instead of at the counter.
+  if (type === 'drop_off' && returnMethod === 'home_delivery') {
+    return options.map((o) => (o.id === 'pay_at_pickup' ? { ...o, label: 'Pay on delivery' } : o))
+  }
+  return options
 }
 
 export function paymentOptionLabel(option) {

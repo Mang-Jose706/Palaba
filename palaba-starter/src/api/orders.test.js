@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { cancelOrder, createOrder, getOrder, getDashboardSummary, getOrderByTrackingCode, markReady, startWashing, weighOrder } from './orders.js'
+import { cancelOrder, changeStatus, createOrder, getOrder, getDashboardSummary, getOrderByTrackingCode, markReady, startWashing, weighOrder } from './orders.js'
 import { resetData } from './store.js'
 import sampleData from '../test/sampleData.js'
 
@@ -121,5 +121,22 @@ describe('createOrder', () => {
     expect(after.tabs.to_weigh).toBe(0)
     expect(after.tabs.to_start).toBe(before.tabs.to_start + 1)
     await startWashing('LT-1049')
+  })
+
+  it('drop-off delivered home: needs an address and a rider, adds the delivery fee, goes out and is delivered only when paid', async () => {
+    const base = { type: 'drop_off', customer, service: 'wash_dry_fold', kg: 6, returnMethod: 'home_delivery', paymentOption: 'pay_at_pickup' }
+    await expect(createOrder(base)).rejects.toThrow(/address/)
+    await expect(createOrder({ ...base, deliveryTo: { address: '12 Mabini St.' } })).rejects.toThrow(/rider/)
+    const o = await createOrder({ ...base, riderId: 'r-01', deliveryTo: { address: '12 Mabini St.', landmark: 'green gate' } })
+    expect(o.status).toBe('received')
+    expect(o.deliveryTo.address).toBe('12 Mabini St.')
+    expect(o.riderId).toBe('r-01')
+    expect(o.price.deliveryFee).toBe(50)
+    expect(o.price.pickupFee).toBe(0)
+    await startWashing(o.id)
+    await markReady(o.id)
+    await expect(changeStatus(o.id, 'claimed')).rejects.toThrow()
+    await changeStatus(o.id, 'out_for_delivery')
+    await expect(changeStatus(o.id, 'delivered')).rejects.toThrow(/paid/)
   })
 })
