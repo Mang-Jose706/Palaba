@@ -76,7 +76,6 @@ export default function WeighPickupOrderDialog({ order, onClose, onDone }) {
             suffix="kg"
             value={kg}
             onChange={(e) => setKg(e.target.value)}
-            hint={roundKg(kg) && roundKg(kg) !== Number(kg) ? `Billed as ${roundKg(kg)} kg (rounded up)` : undefined}
             className="[&_input]:text-lg [&_input]:font-semibold"
             data-autofocus
           />

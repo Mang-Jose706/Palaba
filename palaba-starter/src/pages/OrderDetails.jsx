@@ -208,7 +208,7 @@ export default function OrderDetails() {
             {kg && (
               <p className="-mt-1 text-xs text-muted">
                 {kg} kg · {sessionsFor(o.kg)} {sessionsFor(o.kg) === 1 ? 'session' : 'sessions'}
-                {o.kg !== kg && ` · scale read ${o.kg} kg, rounded up`}
+                {o.kg !== kg && ` · scale read ${o.kg} kg`}
               </p>
             )}
           </SectionCard>

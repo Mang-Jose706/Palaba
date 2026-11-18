@@ -14,7 +14,7 @@ import useApiData from '../components/useApiData.js'
 import AddStaffOrRiderDialog from '../dialogs/AddStaffOrRiderDialog.jsx'
 import { useConfirm } from '../components/ConfirmProvider.jsx'
 import { approveUser, deleteUser, rejectSignUp, getSettings, listRiders, listStaff, updateSettings } from '../api/index.js'
-import { SERVICES, SESSION_KG, computePrice, extraKgPrice, formatPeso, serviceLabel } from '../utils/pricing.js'
+import { SERVICES, SESSION_KG, extraKgPrice, formatPeso, serviceLabel } from '../utils/pricing.js'
 import { formatMobile, isValidMobile } from '../utils/format.js'
 
 
@@ -93,13 +93,13 @@ function Fees({ settings }) {
     }
     const ok = await confirm({
       title: 'Change the pickup and delivery fees?',
-      message: `New home pickups will use ${formatPeso(pickupFee)} pickup and ${formatPeso(deliveryFee)} delivery. Existing orders keep their fees.`,
+      message: `New home pickups will use ${formatPeso(pickupFee)} pickup and ${formatPeso(deliveryFee)} delivery.`,
       confirmLabel: 'Save fees',
       tone: 'warning',
     })
     if (!ok) return
     await updateSettings({ pickupFee, deliveryFee })
-    setMsg({ tone: 'success', text: 'Fees saved. They apply to new orders.' })
+    setMsg({ tone: 'success', text: 'Fees saved.' })
   }
   return (
     <SectionCard title="Pickup and delivery fees">
@@ -149,22 +149,20 @@ function Prices({ settings }) {
   const [editing, setEditing] = useState(null) // service id
   const [draft, setDraft] = useState('')
   const [msg, setMsg] = useFlash()
-  const fold = settings.prices.wash_dry_fold
-  const example = computePrice({ kg: 10, sessionPrice: fold })
 
   async function save(id) {
     const value = Number(draft)
     if (!(value > 0)) return setMsg({ tone: 'danger', text: 'Enter a price more than 0.' })
     const ok = await confirm({
       title: `Change the ${serviceLabel(id)} price?`,
-      message: `${formatPeso(settings.prices[id])} → ${formatPeso(value)} per session (${formatPeso(extraKgPrice(value))} per extra kg). New orders use the new price; existing orders keep theirs.`,
+      message: `${formatPeso(settings.prices[id])} → ${formatPeso(value)} per session.`,
       confirmLabel: 'Save price',
       tone: 'warning',
     })
     if (!ok) return
     await updateSettings({ prices: { [id]: value } })
     setEditing(null)
-    setMsg({ tone: 'success', text: `${serviceLabel(id)} price saved. It applies to new orders.` })
+    setMsg({ tone: 'success', text: `${serviceLabel(id)} price saved.` })
   }
 
   return (
@@ -235,16 +233,6 @@ function Prices({ settings }) {
         </tbody>
       </Table>
       <Flash msg={msg} />
-      <div className="rounded-card bg-[#EEF2F4] p-4 text-sm text-muted">
-        <p>
-          One session holds up to {SESSION_KG} kg. Each kg over {SESSION_KG} adds 1/{SESSION_KG} of the session price. Weights are
-          rounded up to the next kg. Price changes apply to new orders only.
-        </p>
-        <p className="mt-1 font-semibold text-navy">
-          Example: 10 kg wash, dry &amp; fold = {formatPeso(fold)} + ({example.extraKg} × {formatPeso(example.perExtraKg)}) ={' '}
-          {formatPeso(example.total)}
-        </p>
-      </div>
     </section>
   )
 }
@@ -321,7 +309,7 @@ function Accounts() {
                     onClick={async () => {
                       const ok = await confirm({
                         title: `Reject ${p.name}’s sign-up?`,
-                        message: `The request from @${p.username} will be deleted. They can sign up again later.`,
+                        message: `The request from @${p.username} will be deleted.`,
                         confirmLabel: 'Reject and delete',
                         tone: 'danger',
                       })
