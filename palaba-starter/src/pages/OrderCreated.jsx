@@ -20,7 +20,7 @@ function subtitle(order) {
     return `${order.id} is scheduled for pickup on ${day}, ${order.pickup?.window}.`
   }
   if (isPaid(order)) return `${order.id} is saved and paid. Print the slip for the customer.`
-  return `${order.id} is saved. ${formatPeso(orderTotal(order))} is due at pickup. Print the slip for the customer.`
+  return `${order.id} is saved. ${formatPeso(orderTotal(order))} is due ${order.returnMethod === 'home_delivery' ? 'on delivery' : 'at pickup'}. Print the slip for the customer.`
 }
 
 export default function OrderCreated() {

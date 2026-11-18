@@ -15,6 +15,7 @@ import {
   canEditOrder,
   canReschedulePickup,
   canUndoPayment,
+  isClosed,
   isUnclaimed,
   isWeighed,
   undoInfo,
@@ -395,6 +396,11 @@ export async function updateOrder(id, patch) {
       const p = { ...order.pickup, ...patch.pickup }
       if (!p.date || !p.window || !p.address?.trim()) throw new Error('Enter the pickup date, time window and address')
       order.pickup = p
+    }
+    if ('deliveryTo' in patch) {
+      if (!order.deliveryTo || isClosed(order)) throw new Error("This order's delivery address can't be changed now.")
+      if (!patch.deliveryTo?.address?.trim()) throw new Error('Enter the delivery address')
+      order.deliveryTo = { address: patch.deliveryTo.address.trim(), landmark: patch.deliveryTo.landmark?.trim() ?? '' }
     }
     if ('riderId' in patch) {
       if (!canChangeRider(order)) throw new Error("This order's rider can't be changed now.")

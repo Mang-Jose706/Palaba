@@ -24,6 +24,10 @@ export default function EditPickupDialog({ order, onClose, onDone }) {
   const [address, setAddress] = useState(order.pickup?.address ?? '')
   const [landmark, setLandmark] = useState(order.pickup?.landmark ?? '')
   const [riderId, setRiderId] = useState(order.riderId ?? '')
+  // A drop-off delivered back home keeps its address in deliveryTo.
+  const editDelivery = Boolean(order.deliveryTo) && !reschedule
+  const [dAddress, setDAddress] = useState(order.deliveryTo?.address ?? '')
+  const [dLandmark, setDLandmark] = useState(order.deliveryTo?.landmark ?? '')
   const { busy, error, run } = useSubmit()
   const issue = openTripIssue(order)
   const windows = settings.data?.pickupWindows ?? []
@@ -32,9 +36,10 @@ export default function EditPickupDialog({ order, onClose, onDone }) {
     run(async () => {
       const patch = {}
       if (reschedule) patch.pickup = { date, window: window || windows[0], address, landmark }
+      if (editDelivery) patch.deliveryTo = { address: dAddress, landmark: dLandmark }
       if (canChangeRider(order) && riderId && riderId !== order.riderId) patch.riderId = riderId
       await updateOrder(order.id, patch)
-      onDone(reschedule ? `${order.id} pickup updated.` : `${order.id} rider changed.`)
+      onDone(reschedule ? `${order.id} pickup updated.` : editDelivery ? `${order.id} delivery updated.` : `${order.id} rider changed.`)
     })
   }
 
@@ -42,13 +47,13 @@ export default function EditPickupDialog({ order, onClose, onDone }) {
     <Modal
       open
       onClose={onClose}
-      title={reschedule ? `Reschedule pickup ${order.id}` : `Change rider for ${order.id}`}
+      title={reschedule ? `Reschedule pickup ${order.id}` : editDelivery ? `Edit delivery for ${order.id}` : `Change rider for ${order.id}`}
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>
             Cancel
           </Button>
-          <Button onClick={submit} disabled={busy || (reschedule && !address.trim())}>
+          <Button onClick={submit} disabled={busy || (reschedule && !address.trim()) || (editDelivery && !dAddress.trim())}>
             Save
           </Button>
         </>
@@ -73,6 +78,12 @@ export default function EditPickupDialog({ order, onClose, onDone }) {
           </div>
           <Input label="Address" value={address} onChange={(e) => setAddress(e.target.value)} />
           <Input label="Landmark (optional)" value={landmark} onChange={(e) => setLandmark(e.target.value)} />
+        </>
+      )}
+      {editDelivery && (
+        <>
+          <Input label="Delivery address" value={dAddress} onChange={(e) => setDAddress(e.target.value)} />
+          <Input label="Landmark (optional)" value={dLandmark} onChange={(e) => setDLandmark(e.target.value)} />
         </>
       )}
       {canChangeRider(order) && (

@@ -249,7 +249,10 @@ export default function OrderDetails() {
           </SectionCard>
 
           {o.type === 'drop_off' && o.deliveryTo && (
-            <SectionCard title="Delivery">
+            <SectionCard
+              title="Delivery"
+              action={!isClosed(o) && <LinkButton onClick={() => setDialog({ name: 'edit-pickup', order: o })}>Edit delivery</LinkButton>}
+            >
               {tripIssue && (
                 <Notice tone="warning">
                   Delivery not done: {tripIssue.reason}.{' '}

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { cancelOrder, changeStatus, createOrder, getOrder, getDashboardSummary, getOrderByTrackingCode, markReady, startWashing, weighOrder } from './orders.js'
+import { cancelOrder, changeStatus, updateOrder, createOrder, getOrder, getDashboardSummary, getOrderByTrackingCode, markReady, startWashing, weighOrder } from './orders.js'
 import { resetData } from './store.js'
 import sampleData from '../test/sampleData.js'
 
@@ -138,5 +138,16 @@ describe('createOrder', () => {
     await expect(changeStatus(o.id, 'claimed')).rejects.toThrow()
     await changeStatus(o.id, 'out_for_delivery')
     await expect(changeStatus(o.id, 'delivered')).rejects.toThrow(/paid/)
+  })
+
+  it('a delivered drop-off can change its rider and delivery address; a shop pickup cannot', async () => {
+    const o = await createOrder({ type: 'drop_off', customer, service: 'wash_dry', kg: 5, returnMethod: 'home_delivery', paymentOption: 'pay_now', payment: { method: 'cash' }, riderId: 'r-01', deliveryTo: { address: '1 Old Rd.' } })
+    const changed = await updateOrder(o.id, { riderId: 'r-02', deliveryTo: { address: '9 New Rd.', landmark: 'blue gate' } })
+    expect(changed.riderId).toBe('r-02')
+    expect(changed.deliveryTo).toEqual({ address: '9 New Rd.', landmark: 'blue gate' })
+    await expect(updateOrder(o.id, { deliveryTo: { address: ' ' } })).rejects.toThrow(/address/)
+    const shop = await createOrder({ type: 'drop_off', customer, service: 'wash_dry', kg: 5, paymentOption: 'pay_at_pickup' })
+    await expect(updateOrder(shop.id, { deliveryTo: { address: 'x' } })).rejects.toThrow()
+    await expect(updateOrder(shop.id, { riderId: 'r-01' })).rejects.toThrow()
   })
 })

@@ -51,7 +51,15 @@ export default function ClaimSlip({ order, settings, trackingUrl, className }) {
         ) : (
           <>
             <Row label="Received">{formatDateTime(order.createdAt)}</Row>
-            {order.promisedAt && <Row label="Pickup at the shop">{formatDateTime(order.promisedAt)}</Row>}
+            {order.returnMethod === 'home_delivery' ? (
+              <>
+                <Row label="After washing">Delivered home</Row>
+                {order.deliveryTo?.address && <Row label="Deliver to">{order.deliveryTo.address}</Row>}
+                {order.promisedAt && <Row label="Delivery">{formatDateTime(order.promisedAt)}</Row>}
+              </>
+            ) : (
+              order.promisedAt && <Row label="Pickup at the shop">{formatDateTime(order.promisedAt)}</Row>
+            )}
           </>
         )}
       </dl>

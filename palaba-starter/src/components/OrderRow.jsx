@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 import Button from './Button.jsx'
 import Badge, { PaymentBadge, StatusBadge, UnclaimedBadge } from './Badge.jsx'
 import { cx, focusRing } from './cx.js'
-import { nextAction, openTripIssue } from '../utils/orderRules.js'
+import { isHomeDelivery, nextAction, openTripIssue } from '../utils/orderRules.js'
 import { formatShortDate, fromDateKey, toDateKey } from '../utils/format.js'
 import { roundKg, serviceLabel } from '../utils/pricing.js'
 import { useFromHere } from './backTo.js'
@@ -64,6 +64,9 @@ export default function OrderRow({ order, settings, onAction, showStatus = false
       <div className="flex flex-wrap items-center gap-2">
         {showStatus && <StatusBadge status={order.status} />}
         <PaymentBadge order={order} />
+        {isHomeDelivery(order) && ['received', 'in_progress', 'ready'].includes(order.status) && (
+          <Badge tone="info">Delivery{order.rider?.name ? ` · ${order.rider.name.split(' ')[0]}` : ''}</Badge>
+        )}
         <UnclaimedBadge order={order} settings={settings} />
         {openTripIssue(order) && (
           <Badge tone="danger">{openTripIssue(order).trip === 'pickup' ? 'Pickup' : 'Delivery'} not done</Badge>
