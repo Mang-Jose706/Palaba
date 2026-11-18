@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1700 1100" width="1700" height="1100" font-family="Arial, Helvetica, sans-serif">
+<defs><marker id="m1B2A5E" viewBox="0 0 12 12" refX="10.5" refY="6" markerUnits="userSpaceOnUse" markerWidth="15" markerHeight="15" orient="auto-start-reverse"><path d="M1,1 L11,6 L1,11 z" fill="#1B2A5E"/></marker><marker id="m7C3AED" viewBox="0 0 12 12" refX="10.5" refY="6" markerUnits="userSpaceOnUse" markerWidth="15" markerHeight="15" orient="auto-start-reverse"><path d="M1,1 L11,6 L1,11 z" fill="#7C3AED"/></marker><marker id="m0F766E" viewBox="0 0 12 12" refX="10.5" refY="6" markerUnits="userSpaceOnUse" markerWidth="15" markerHeight="15" orient="auto-start-reverse"><path d="M1,1 L11,6 L1,11 z" fill="#0F766E"/></marker><marker id="mC2410C" viewBox="0 0 12 12" refX="10.5" refY="6" markerUnits="userSpaceOnUse" markerWidth="15" markerHeight="15" orient="auto-start-reverse"><path d="M1,1 L11,6 L1,11 z" fill="#C2410C"/></marker><marker id="m2563EB" viewBox="0 0 12 12" refX="10.5" refY="6" markerUnits="userSpaceOnUse" markerWidth="15" markerHeight="15" orient="auto-start-reverse"><path d="M1,1 L11,6 L1,11 z" fill="#2563EB"/></marker><marker id="m5B6475" viewBox="0 0 12 12" refX="10.5" refY="6" markerUnits="userSpaceOnUse" markerWidth="15" markerHeight="15" orient="auto-start-reverse"><path d="M1,1 L11,6 L1,11 z" fill="#5B6475"/></marker><marker id="mB45309" viewBox="0 0 12 12" refX="10.5" refY="6" markerUnits="userSpaceOnUse" markerWidth="15" markerHeight="15" orient="auto-start-reverse"><path d="M1,1 L11,6 L1,11 z" fill="#B45309"/></marker></defs>
+<rect width="1700" height="1100" fill="#FFFFFF"/>
+<text text-anchor="middle" font-size="30" font-weight="700" fill="#1B2A5E"><tspan x="850" y="39.5">Palaba architecture</tspan></text>
+<g transform="translate(0 50)">
+<rect x="250" y="62" width="1420" height="140" rx="18" fill="#F4F7FB" stroke="#DCE3EE" stroke-width="1.5"/>
+<rect x="250" y="262" width="1420" height="96" rx="18" fill="#F4F7FB" stroke="#DCE3EE" stroke-width="1.5"/>
+<rect x="250" y="410" width="1420" height="235" rx="18" fill="#F4F7FB" stroke="#DCE3EE" stroke-width="1.5"/>
+<rect x="250" y="690" width="1420" height="320" rx="18" fill="#F4F7FB" stroke="#DCE3EE" stroke-width="1.5"/>
+<rect x="310" y="80" width="380" height="105" rx="10" fill="#E8F0FE" stroke="#2563EB" stroke-width="2.5"/>
+<rect x="750" y="80" width="380" height="105" rx="10" fill="#E8F0FE" stroke="#2563EB" stroke-width="2.5"/>
+<rect x="1190" y="80" width="380" height="105" rx="10" fill="#E8F0FE" stroke="#2563EB" stroke-width="2.5"/>
+<rect x="300" y="272" width="1320" height="76" rx="10" fill="#1B2A5E" stroke="#1B2A5E" stroke-width="2.5"/>
+<rect x="270" y="466" width="250" height="150" rx="10" fill="#FFFFFF" stroke="#1B2A5E" stroke-width="2.5"/>
+<rect x="550" y="466" width="250" height="150" rx="10" fill="#FFFFFF" stroke="#1B2A5E" stroke-width="2.5"/>
+<rect x="830" y="466" width="250" height="150" rx="10" fill="#FFFFFF" stroke="#1B2A5E" stroke-width="2.5"/>
+<rect x="1110" y="466" width="250" height="150" rx="10" fill="#FFFFFF" stroke="#1B2A5E" stroke-width="2.5"/>
+<rect x="1390" y="466" width="250" height="150" rx="10" fill="#FFFFFF" stroke="#1B2A5E" stroke-width="2.5"/>
+<path d="M290 738 V836 A260 16 0 0 0 810 836 V738 A260 16 0 0 0 290 738 Z" fill="#E6F4F1" stroke="#0F766E" stroke-width="2.5"/>
+<path d="M290 738 A260 16 0 0 0 810 738" fill="none" stroke="#0F766E" stroke-width="2.5"/>
+<rect x="900" y="722" width="540" height="78" rx="10" fill="#F1EBFF" stroke="#7C3AED" stroke-width="2.5" stroke-dasharray="10 6"/>
+<rect x="1430" y="846" width="230" height="110" rx="10" fill="#FFF0E5" stroke="#C2410C" stroke-width="2.5" stroke-dasharray="10 6"/>
+<rect x="900" y="846" width="330" height="110" rx="10" fill="#FFF7E0" stroke="#B45309" stroke-width="2.5" stroke-dasharray="10 6"/>
+<rect x="270" y="880" width="580" height="130" rx="18" fill="#FFFFFF" stroke="#C9D2E3" stroke-width="1.5"/>
+<rect x="290" y="920" width="64" height="30" rx="10" fill="#FFFFFF" stroke="#1B2A5E" stroke-width="2.5"/>
+<rect x="590" y="920" width="64" height="30" rx="10" fill="#FFFFFF" stroke="#1B2A5E" stroke-width="2.5" stroke-dasharray="10 6"/>
+<path d="M500 185 L500 272" fill="none" stroke="#2563EB" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#m2563EB)" marker-start="url(#m2563EB)"/>
+<path d="M940 185 L940 272" fill="none" stroke="#2563EB" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#m2563EB)" marker-start="url(#m2563EB)"/>
+<path d="M1380 185 L1380 272" fill="none" stroke="#2563EB" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#m2563EB)" marker-start="url(#m2563EB)"/>
+<path d="M395 348 L395 466" fill="none" stroke="#0F766E" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#m0F766E)"/>
+<path d="M675 348 L675 466" fill="none" stroke="#0F766E" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#m0F766E)"/>
+<path d="M955 348 L955 466" fill="none" stroke="#0F766E" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#m0F766E)"/>
+<path d="M1235 348 L1235 466" fill="none" stroke="#0F766E" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#m0F766E)"/>
+<path d="M1515 348 L1515 466" fill="none" stroke="#0F766E" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#m0F766E)"/>
+<path d="M550 640 L550 722" fill="none" stroke="#0F766E" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#m0F766E)" marker-start="url(#m0F766E)"/>
+<path d="M955 616 L955 722" fill="none" stroke="#7C3AED" stroke-width="2.6" stroke-linejoin="round" stroke-dasharray="11 7" marker-end="url(#m7C3AED)"/>
+<path d="M1235 616 L1235 722" fill="none" stroke="#7C3AED" stroke-width="2.6" stroke-linejoin="round" stroke-dasharray="11 7" marker-end="url(#m7C3AED)"/>
+<path d="M1420 722 L1420 616" fill="none" stroke="#7C3AED" stroke-width="2.6" stroke-linejoin="round" stroke-dasharray="11 7" marker-end="url(#m7C3AED)"/>
+<path d="M1590 616 L1590 846" fill="none" stroke="#C2410C" stroke-width="2.6" stroke-linejoin="round" stroke-dasharray="11 7" marker-end="url(#mC2410C)"/>
+<path d="M1430 884 L1230 884" fill="none" stroke="#C2410C" stroke-width="2.6" stroke-linejoin="round" stroke-dasharray="11 7" marker-end="url(#mC2410C)"/>
+<path d="M1230 924 L1430 924" fill="none" stroke="#C2410C" stroke-width="2.6" stroke-linejoin="round" stroke-dasharray="11 7" marker-end="url(#mC2410C)"/>
+<path d="M290 980 L354 980" fill="none" stroke="#1B2A5E" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#m1B2A5E)" marker-start="url(#m1B2A5E)"/>
+<text text-anchor="start" font-size="21" font-weight="700" fill="#1B2A5E"><tspan x="30" y="123.3">CLIENTS</tspan></text>
+<text text-anchor="start" font-size="18" font-weight="400" fill="#5B6475"><tspan x="30" y="168.3">React web app</tspan></text>
+<text text-anchor="start" font-size="21" font-weight="700" fill="#1B2A5E"><tspan x="30" y="301.4">API HUB</tspan></text>
+<text text-anchor="start" font-size="18" font-weight="400" fill="#5B6475"><tspan x="30" y="346.3">one entry point</tspan></text>
+<text text-anchor="start" font-size="21" font-weight="700" fill="#1B2A5E"><tspan x="30" y="518.9">SERVICES</tspan></text>
+<text text-anchor="start" font-size="18" font-weight="400" fill="#5B6475"><tspan x="30" y="552.8">five modules,</tspan><tspan x="30" y="574.8">one shared database</tspan></text>
+<text text-anchor="start" font-size="21" font-weight="700" fill="#1B2A5E"><tspan x="30" y="844.5">DATA AND</tspan><tspan x="30" y="870.2">MESSAGING</tspan></text>
+<text text-anchor="middle" font-size="22" font-weight="700" fill="#1B2A5E"><tspan x="500" y="114.7">Owner / Staff web app</tspan></text>
+<text text-anchor="middle" font-size="18" font-weight="400" fill="#5B6475"><tspan x="500" y="144.0">create orders, weigh,</tspan><tspan x="500" y="166.5">record payment, release</tspan></text>
+<text text-anchor="middle" font-size="22" font-weight="700" fill="#1B2A5E"><tspan x="940" y="114.7">Rider mobile web</tspan></text>
+<text text-anchor="middle" font-size="18" font-weight="400" fill="#5B6475"><tspan x="940" y="144.0">pickups and deliveries,</tspan><tspan x="940" y="166.5">collect payment</tspan></text>
+<text text-anchor="middle" font-size="22" font-weight="700" fill="#1B2A5E"><tspan x="1380" y="114.7">Customer tracking page</tspan></text>
+<text text-anchor="middle" font-size="18" font-weight="400" fill="#5B6475"><tspan x="1380" y="144.0">public link on the claim slip,</tspan><tspan x="1380" y="166.5">no login</tspan></text>
+<rect x="624.4" y="213" width="191.2" height="30" rx="15" fill="#2563EB"/>
+<text text-anchor="middle" font-size="17" font-weight="700" fill="#FFFFFF"><tspan x="720" y="233.9">Request-Response</tspan></text>
+<rect x="1071.3" y="212.6" width="177.5" height="30.8" rx="6" fill="#FFFFFF" fill-opacity="0.96"/>
+<text text-anchor="middle" font-size="19" font-weight="400" fill="#2563EB"><tspan x="1160" y="234.7">HTTPS REST (JSON)</tspan></text>
+<text text-anchor="middle" font-size="22" font-weight="700" fill="#FFFFFF"><tspan x="960" y="303.4">REST API hub: login, business rules (price, full payment, cancel), routing</tspan></text>
+<text text-anchor="middle" font-size="18" font-weight="400" fill="#DCE6FF"><tspan x="960" y="332.7">Now: mock API in the browser (src/api)   ·   Planned: Node.js + Express</tspan></text>
+<text text-anchor="middle" font-size="22" font-weight="700" fill="#1B2A5E"><tspan x="395" y="511.9">Pricing &amp; Payment</tspan></text>
+<text text-anchor="middle" font-size="18" font-weight="400" fill="#5B6475"><tspan x="395" y="541.2">computes the price from</tspan><tspan x="395" y="563.7">the weight, records full</tspan><tspan x="395" y="586.2">payment (cash or e-wallet)</tspan></text>
+<text text-anchor="middle" font-size="22" font-weight="700" fill="#1B2A5E"><tspan x="675" y="523.2">Customer Tracking</tspan></text>
+<text text-anchor="middle" font-size="18" font-weight="400" fill="#5B6475"><tspan x="675" y="552.5">read-only order status</tspan><tspan x="675" y="575.0">for the public link</tspan></text>
+<text text-anchor="middle" font-size="22" font-weight="700" fill="#1B2A5E"><tspan x="955" y="523.2">Order Management</tspan></text>
+<text text-anchor="middle" font-size="18" font-weight="400" fill="#5B6475"><tspan x="955" y="552.5">creates orders and</tspan><tspan x="955" y="575.0">changes their status</tspan></text>
+<text text-anchor="middle" font-size="22" font-weight="700" fill="#1B2A5E"><tspan x="1235" y="509.8">Rider Pickup</tspan><tspan x="1235" y="536.6">&amp; Delivery</tspan></text>
+<text text-anchor="middle" font-size="18" font-weight="400" fill="#5B6475"><tspan x="1235" y="565.9">trips, pickups, and</tspan><tspan x="1235" y="588.4">payment on delivery</tspan></text>
+<text text-anchor="middle" font-size="22" font-weight="700" fill="#1B2A5E"><tspan x="1515" y="523.2">SMS Notification</tspan></text>
+<text text-anchor="middle" font-size="18" font-weight="400" fill="#5B6475"><tspan x="1515" y="552.5">builds the text for</tspan><tspan x="1515" y="575.0">each status change</tspan></text>
+<rect x="734.7" y="393" width="160.6" height="30" rx="15" fill="#0F766E"/>
+<text text-anchor="middle" font-size="17" font-weight="700" fill="#FFFFFF"><tspan x="815" y="413.9">Hub-and-Spoke</tspan></text>
+<rect x="996.8" y="392.6" width="196.5" height="30.8" rx="6" fill="#FFFFFF" fill-opacity="0.96"/>
+<text text-anchor="middle" font-size="19" font-weight="400" fill="#0F766E"><tspan x="1095" y="414.6">routes each request</tspan></text>
+<text text-anchor="middle" font-size="23" font-weight="700" fill="#0F766E"><tspan x="550" y="776.0">Central database</tspan></text>
+<text text-anchor="middle" font-size="18" font-weight="700" fill="#0F766E"><tspan x="550" y="806.3">Now: browser localStorage   ·   Planned: MySQL</tspan></text>
+<text text-anchor="middle" font-size="17" font-weight="400" fill="#5B6475"><tspan x="550" y="834.0">orders, customers, payments, users, settings</tspan></text>
+<rect x="485.0" y="669.6" width="130.0" height="30.8" rx="6" fill="#FFFFFF" fill-opacity="0.96"/>
+<text text-anchor="middle" font-size="19" font-weight="400" fill="#0F766E"><tspan x="550" y="691.6">read / write</tspan></text>
+<text text-anchor="middle" font-size="22" font-weight="700" fill="#7C3AED"><tspan x="1170" y="755.1">Event bus (planned)</tspan></text>
+<text text-anchor="middle" font-size="17" font-weight="400" fill="#5B6475"><tspan x="1170" y="783.4">Publish-Subscribe: status changes are published, SMS subscribes</tspan></text>
+<rect x="890.0" y="645.2" width="130.0" height="53.6" rx="6" fill="#FFFFFF" fill-opacity="0.96"/>
+<text text-anchor="middle" font-size="19" font-weight="400" fill="#7C3AED"><tspan x="955" y="667.3">publish</tspan><tspan x="955" y="690.0">status event</tspan></text>
+<rect x="1170.0" y="645.2" width="130.0" height="53.6" rx="6" fill="#FFFFFF" fill-opacity="0.96"/>
+<text text-anchor="middle" font-size="19" font-weight="400" fill="#7C3AED"><tspan x="1235" y="667.3">publish</tspan><tspan x="1235" y="690.0">status event</tspan></text>
+<rect x="1369.3" y="656.6" width="101.5" height="30.8" rx="6" fill="#FFFFFF" fill-opacity="0.96"/>
+<text text-anchor="middle" font-size="19" font-weight="400" fill="#7C3AED"><tspan x="1420" y="678.6">subscribe</tspan></text>
+<text text-anchor="middle" font-size="20" font-weight="700" fill="#C2410C"><tspan x="1545" y="871.5">SMS outbox queue</tspan><tspan x="1545" y="895.9">(planned)</tspan></text>
+<text text-anchor="middle" font-size="17" font-weight="400" fill="#5B6475"><tspan x="1545" y="923.7">Message Queuing:</tspan><tspan x="1545" y="945.0">retry if a send fails</tspan></text>
+<rect x="1548.8" y="713.2" width="82.5" height="53.6" rx="6" fill="#FFFFFF" fill-opacity="0.96"/>
+<text text-anchor="middle" font-size="19" font-weight="400" fill="#C2410C"><tspan x="1590" y="735.3">add</tspan><tspan x="1590" y="758.0">SMS job</tspan></text>
+<text text-anchor="middle" font-size="22" font-weight="700" fill="#B45309"><tspan x="1065" y="884.5">Semaphore SMS API</tspan></text>
+<text text-anchor="middle" font-size="17" font-weight="400" fill="#5B6475"><tspan x="1065" y="912.7">external service (planned)</tspan><tspan x="1065" y="934.0">delivers the text</tspan></text>
+<rect x="1271.0" y="847.8" width="118.0" height="28.4" rx="6" fill="#FFFFFF" fill-opacity="0.96"/>
+<text text-anchor="middle" font-size="17" font-weight="400" fill="#C2410C"><tspan x="1330" y="868.0">send (HTTPS)</tspan></text>
+<rect x="1258.3" y="931.8" width="143.5" height="28.4" rx="6" fill="#FFFFFF" fill-opacity="0.96"/>
+<text text-anchor="middle" font-size="17" font-weight="400" fill="#C2410C"><tspan x="1330" y="952.0">delivery result</tspan></text>
+<text text-anchor="start" font-size="18" font-weight="700" fill="#5B6475"><tspan x="290" y="908.3">How to read this</tspan></text>
+<text text-anchor="middle" font-size="22" font-weight="400" fill="#1B2A5E"><tspan x="322" y="942.7"></tspan></text>
+<text text-anchor="start" font-size="18" font-weight="400" fill="#1B2A5E"><tspan x="368" y="941.3">Built in the prototype</tspan></text>
+<text text-anchor="middle" font-size="22" font-weight="400" fill="#1B2A5E"><tspan x="622" y="942.7"></tspan></text>
+<text text-anchor="start" font-size="18" font-weight="400" fill="#1B2A5E"><tspan x="668" y="941.3">Planned, not built yet</tspan></text>
+<text text-anchor="start" font-size="18" font-weight="400" fill="#1B2A5E"><tspan x="368" y="986.3">Request and response, or read / write</tspan></text>
+</g>
+</svg>
