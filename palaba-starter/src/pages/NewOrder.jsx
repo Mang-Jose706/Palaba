@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { MessageSquareText } from 'lucide-react'
 import { MobileTopBar } from '../components/MobileHeader.jsx'
 import Notice from '../components/Notice.jsx'
 import Badge from '../components/Badge.jsx'
@@ -231,7 +230,6 @@ export default function NewOrder() {
             <dt>{!isPickup && paymentOption === 'pay_now' ? `Collect now · ${methodLabel}` : 'Total'}</dt>
             <dd>{price.total == null ? 'After weighing' : formatPeso(price.total)}</dd>
           </div>
-          {isPickup && s?.texts?.pickup_scheduled && <p className="mt-1 text-muted">The customer gets a text now confirming the pickup.</p>}
         </dl>
       ),
       confirmLabel: isPickup ? 'Schedule pickup' : paymentOption === 'pay_now' ? `Collect ${formatPeso(price.total)} and create` : 'Create order',
@@ -402,11 +400,6 @@ export default function NewOrder() {
                   value={kg}
                   onChange={(e) => setKg(e.target.value)}
                   error={errors.kg}
-                  hint={
-                    billableKg
-                      ? `${price.sessions > 1 || price.extraKg ? `1 session (up to 7 kg) + ${price.extraKg} extra kg at ${formatPeso(price.perExtraKg)} each` : '1 session (up to 7 kg)'}. Weights round up to the next kg.`
-                      : ''
-                  }
                 />
               </div>
             )}
@@ -446,9 +439,6 @@ export default function NewOrder() {
                   <span className="text-sm font-semibold text-navy">Status</span>
                   <Badge tone="warning">Unpaid</Badge>
                 </div>
-                <p className="text-sm text-muted">
-                  The rider only picks up the laundry. Staff weigh it at the shop and set the price, and the customer is texted the amount. The order shows Paid once the full amount is recorded.
-                </p>
               </div>
             ) : (
               <>
@@ -479,17 +469,6 @@ export default function NewOrder() {
             )}
           </SectionCard>
 
-          {isPickup && s?.texts?.pickup_scheduled && (
-            <div className="flex gap-3 rounded-card bg-info-bg p-4 text-[13px] leading-5 text-navy">
-              <MessageSquareText className="mt-0.5 size-4 shrink-0 text-info-fg" aria-hidden="true" />
-              <div>
-                <p className="font-semibold text-info-fg">Automatic SMS</p>
-                <p>The customer gets a text now confirming the pickup time.</p>
-              </div>
-            </div>
-          )}
-
-          
           {formError && (
             <p role="alert" className="rounded-control bg-danger-bg px-3 py-2 text-sm text-danger-fg">
               {formError}

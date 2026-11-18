@@ -113,7 +113,7 @@ export function useMarkReady() {
         ? `${order.customer?.name ?? 'The customer'} gets a text now that the laundry is ready, with the amount due and the tracking link.`
         : delivery
           ? 'No text is sent now. The customer gets a text when it is out for delivery.'
-          : 'No text is sent (Ready texts are off in Settings).',
+          : 'No text is sent.',
       confirmLabel: 'Mark ready',
       tone: 'primary',
     })

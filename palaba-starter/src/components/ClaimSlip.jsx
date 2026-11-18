@@ -36,7 +36,6 @@ export default function ClaimSlip({ order, settings, trackingUrl, className }) {
       </div>
 
       <p className="mt-3 text-center text-[32px] leading-10 font-bold tracking-tight text-navy">{order.id}</p>
-      <p className="text-center text-[13px] text-muted">Scan to check your order</p>
 
       <dl className="mt-5 flex flex-col gap-2.5 text-sm">
         <Row label="Customer">{order.customer?.name}</Row>
@@ -81,9 +80,6 @@ export default function ClaimSlip({ order, settings, trackingUrl, className }) {
         </div>
       </dl>
 
-      <p className="mt-5 text-center text-[13px] text-muted">
-        {order.returnMethod === 'home_delivery' ? 'Keep this slip to track your order.' : 'Bring this slip to claim your laundry.'}
-      </p>
     </article>
   )
 }

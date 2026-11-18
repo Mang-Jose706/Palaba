@@ -127,8 +127,6 @@ export default function PickupNotDone({ trip: tripType = 'pickup' }) {
         onChange={(e) => setNote(e.target.value)}
       />
 
-      <Notice tone="info">The shop sees this right away and will contact the customer. No text is sent from here.</Notice>
-
       {error && (
         <Notice tone="danger" role="alert">
           {error}

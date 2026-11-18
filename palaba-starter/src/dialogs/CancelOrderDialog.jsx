@@ -9,7 +9,7 @@ import { cx } from '../components/cx.js'
 import { cancelOrder } from '../api/index.js'
 import { CANNOT_CANCEL_MESSAGE, PAYMENT_METHODS, canCancel } from '../utils/orderRules.js'
 import { formatPeso } from '../utils/pricing.js'
-import { Caption, ErrorNotice, orderLine, useSubmit } from './shared.jsx'
+import { ErrorNotice, orderLine, useSubmit } from './shared.jsx'
 
 const REASONS = ['Customer changed their mind', 'Entered by mistake', 'Duplicate order', 'Other']
 
@@ -113,7 +113,6 @@ export default function CancelOrderDialog({ order, user, onClose, onDone }) {
       )}
 
       <ErrorNotice error={error} />
-      <Caption>Orders can be cancelled only before washing starts.</Caption>
     </Modal>
   )
 }

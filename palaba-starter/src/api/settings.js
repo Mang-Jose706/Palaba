@@ -14,7 +14,6 @@ export async function updateSettings(patch) {
   const settings = mutate((data) => {
     const s = data.settings
     if (patch.prices) s.prices = { ...s.prices, ...patch.prices }
-    if (patch.texts) s.texts = { ...s.texts, ...patch.texts }
     for (const key of ['shopName', 'shopPhone', 'shopAddress', 'ebankInfo', 'pickupFee', 'deliveryFee', 'unclaimedAfterDays', 'pickupWindows']) {
       if (key in patch) s[key] = patch[key]
     }

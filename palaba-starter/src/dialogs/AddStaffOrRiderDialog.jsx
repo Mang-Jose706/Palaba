@@ -9,11 +9,6 @@ import { formatMobile, isValidMobile } from '../utils/format.js'
 import { ErrorNotice, useSubmit } from './shared.jsx'
 import { useConfirm } from '../components/ConfirmProvider.jsx'
 
-const ROLE_HELP = {
-  staff: 'Staff can take orders, record payments, and edit customers.',
-  rider: 'Riders only see their own trips. Staff can take orders, record payments, and edit customers.',
-}
-
 function suggestPassword() {
   return `palaba-${Math.floor(1000 + Math.random() * 9000)}`
 }
@@ -98,7 +93,6 @@ export default function AddStaffOrRiderDialog({ account, defaultRole = 'staff', 
               onChange={setRole}
               size="lg"
             />
-            <p className="text-[13px] text-muted">{ROLE_HELP[role]}</p>
           </div>
         )}
 
@@ -120,7 +114,6 @@ export default function AddStaffOrRiderDialog({ account, defaultRole = 'staff', 
           onChange={set('password')}
           error={errors.password}
           autoComplete="new-password"
-          hint="They'll set a new password the first time they sign in."
         />
         <Checkbox checked={form.active} onChange={(v) => setForm((f) => ({ ...f, active: v }))} disabled={isOwner}>
           Active (can sign in)

@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { previewOrderText, textKindFor, textToSend } from './sms.js'
-import { updateSettings } from './settings.js'
 import { resetData } from './store.js'
 import sampleData from '../test/sampleData.js'
 
@@ -30,9 +29,10 @@ describe('rule 5: texts only when the customer must act', () => {
     expect(textKindFor(home, 'ready')).toBeNull()
   })
 
-  it('respects the Settings switches', async () => {
-    await updateSettings({ texts: { ready_for_pickup: false } })
-    expect(textToSend(shop, 'ready')).toBeNull()
+  it('the system always sends the four texts and never the two optional ones', () => {
+    expect(textToSend(shop, 'ready')).toBe('ready_for_pickup')
+    expect(textToSend(shop, 'created')).toBeNull()
+    expect(textToSend(shop, 'in_progress')).toBeNull()
   })
 })
 

@@ -11,11 +11,6 @@ import { getSetupState, signUp } from '../api/index.js'
 import useApiData from '../components/useApiData.js'
 import { formatMobile, isValidMobile } from '../utils/format.js'
 
-const ROLE_HELP = {
-  staff: 'Staff take orders, record payments, and edit customers.',
-  rider: 'Riders do home pickups and deliveries and only see their own trips.',
-}
-
 /**
  * Sign up (same layout as Log in). New accounts wait for the owner's approval
  * before they can sign in; the very first account of a new shop becomes the
@@ -116,7 +111,6 @@ export default function SignUp() {
               onChange={setRole}
               size="lg"
             />
-            <p className="text-[13px] text-muted">{ROLE_HELP[role]}</p>
           </div>
         )}
 
@@ -163,11 +157,6 @@ export default function SignUp() {
         <Button type="submit" fullWidth disabled={busy} className="mt-2 min-h-12">
           {busy ? 'Creating account…' : firstOwner ? 'Create owner account' : 'Create account'}
         </Button>
-        <p className="text-center text-[13px] text-muted">
-          {firstOwner
-            ? 'Next, add your shop details, staff and riders in Settings.'
-            : 'The shop owner approves new accounts before they can log in.'}
-        </p>
       </form>
     </AuthCard>
   )

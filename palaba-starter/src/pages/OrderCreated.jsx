@@ -110,7 +110,6 @@ export default function OrderCreated() {
               Back to board
             </Button>
           </div>
-          <p className="text-[13px] text-muted">The QR code on the slip opens the same link.</p>
         </Card>
       </div>
     </main>

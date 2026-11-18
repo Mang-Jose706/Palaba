@@ -8,28 +8,15 @@ import Input from '../components/Input.jsx'
 import Notice from '../components/Notice.jsx'
 import PageHeader from '../components/PageHeader.jsx'
 import Select from '../components/Select.jsx'
-import Switch from '../components/Switch.jsx'
 import Table, { Td, Th } from '../components/Table.jsx'
 import { cx, focusRing, pageShell } from '../components/cx.js'
 import useApiData from '../components/useApiData.js'
 import AddStaffOrRiderDialog from '../dialogs/AddStaffOrRiderDialog.jsx'
 import { useConfirm } from '../components/ConfirmProvider.jsx'
-import { approveUser, deleteUser, rejectSignUp, getSettings, listRiders, listStaff, previewOrderText, updateSettings } from '../api/index.js'
+import { approveUser, deleteUser, rejectSignUp, getSettings, listRiders, listStaff, updateSettings } from '../api/index.js'
 import { SERVICES, SESSION_KG, computePrice, extraKgPrice, formatPeso, serviceLabel } from '../utils/pricing.js'
 import { formatMobile, isValidMobile } from '../utils/format.js'
 
-// Rule 5: texts only when the customer must act. The two optional ones are OFF
-// by default. No SMS costs are shown anywhere.
-const TEXTS_NEEDED = [
-  { key: 'ready_for_pickup', label: 'Ready for pickup', description: 'Includes the amount due, if any, and the tracking link' },
-  { key: 'pickup_scheduled', label: 'Pickup scheduled', description: 'Confirms the pickup date and time window' },
-  { key: 'out_for_delivery', label: 'Out for delivery', description: 'Tells the customer the rider is on the way' },
-  { key: 'amount_after_weighing', label: 'Amount after weighing', description: 'Home pickup orders: the weight and amount due, with how to pay' },
-]
-const TEXTS_OPTIONAL = [
-  { key: 'order_received', label: 'Order received', description: 'Off by default. The customer already has the claim slip.' },
-  { key: 'washing_started', label: 'Washing started', description: 'Off by default. The customer does not need to act.' },
-]
 
 function SectionCard({ title, subtitle, action, children, className }) {
   return (
@@ -81,9 +68,9 @@ function ShopDetails({ settings }) {
     <SectionCard title="Shop details">
       <form onSubmit={save} noValidate className="flex flex-col gap-4">
         <Input label="Shop name" value={form.shopName} onChange={set('shopName')} />
-        <Input label="Mobile number" type="tel" value={form.shopPhone} onChange={set('shopPhone')} hint="Shown on claim slips and the tracking page." />
+        <Input label="Mobile number" type="tel" value={form.shopPhone} onChange={set('shopPhone')} />
         <Input label="Address" value={form.shopAddress} onChange={set('shopAddress')} />
-        <Input label="E-wallet / bank details" value={form.ebankInfo} onChange={set('ebankInfo')} placeholder="GCash 09XX XXX XXXX, Maya 09XX XXX XXXX" hint="Sent in the amount text and shown on the tracking page so customers can pay digitally." />
+        <Input label="E-wallet / bank details" value={form.ebankInfo} onChange={set('ebankInfo')} placeholder="GCash 09XX XXX XXXX, Maya 09XX XXX XXXX" />
         <Button type="submit" variant="secondary" fullWidth>
           Save changes
         </Button>
@@ -115,7 +102,7 @@ function Fees({ settings }) {
     setMsg({ tone: 'success', text: 'Fees saved. They apply to new orders.' })
   }
   return (
-    <SectionCard title="Pickup and delivery fees" subtitle="Flat amounts added to home pickup orders">
+    <SectionCard title="Pickup and delivery fees">
       <form onSubmit={save} noValidate className="flex flex-col gap-4">
         <div className="grid grid-cols-2 gap-4">
           <Input label="Pickup fee" type="number" inputMode="numeric" min="0" icon={PesoIcon} value={form.pickupFee} onChange={(e) => setForm((f) => ({ ...f, pickupFee: e.target.value }))} />
@@ -166,7 +153,7 @@ function PickupWindows({ settings }) {
     }
   }
   return (
-    <SectionCard title="Pickup time windows" subtitle="Choices on New order and Reschedule pickup">
+    <SectionCard title="Pickup time windows">
       <div className="flex flex-col gap-2">
         {windows.map((w, i) => (
           <div key={i} className="flex items-center gap-2">
@@ -202,7 +189,6 @@ function Unclaimed({ settings }) {
           setMsg({ tone: 'success', text: 'Saved.' })
         }}
         options={[1, 2, 3, 4, 5, 7, 10, 14].map((d) => ({ value: String(d), label: `${d} ${d === 1 ? 'day' : 'days'}` }))}
-        hint="Ready orders waiting at the shop longer than this get an “Unclaimed” badge."
       />
       <Flash msg={msg} />
     </SectionCard>
@@ -314,66 +300,6 @@ function Prices({ settings }) {
   )
 }
 
-function Texts({ settings }) {
-  const sample = {
-    id: 'LT-1042',
-    trackingCode: 'k7m2qx',
-    kg: 6,
-    type: 'drop_off',
-    returnMethod: 'shop_pickup',
-    rates: { sessionPrice: settings.prices.wash_dry_fold, pickupFee: 0, deliveryFee: 0 },
-    payment: null,
-  }
-  const confirm = useConfirm()
-  const toggle = (key) => async (value) => {
-    const needed = TEXTS_NEEDED.find((t) => t.key === key)
-    const label = (needed ?? TEXTS_OPTIONAL.find((t) => t.key === key)).label
-    const ok = await confirm(
-      value
-        ? {
-            title: `Turn on “${label}” texts?`,
-            message: needed ? 'Customers will get this text again.' : 'This text is optional: customers don’t need to act on it.',
-            confirmLabel: 'Turn on',
-            tone: 'primary',
-          }
-        : {
-            title: `Turn off “${label}” texts?`,
-            message: needed
-              ? 'Customers need this text to know what to do. Without it, staff must call them.'
-              : 'Customers will stop getting this text.',
-            confirmLabel: 'Turn off',
-            tone: needed ? 'danger' : 'warning',
-          },
-    )
-    if (ok) await updateSettings({ texts: { [key]: value } })
-  }
-  const on = Object.values(settings.texts).filter(Boolean).length
-
-  return (
-    <SectionCard
-      title="Automatic SMS"
-      subtitle="Texts go out only when the customer needs to do something."
-      action={<Badge tone={on ? 'info' : 'neutral'}>{on ? 'On' : 'Off'}</Badge>}
-    >
-      <div className="flex flex-col gap-3">
-        {TEXTS_NEEDED.map((t) => (
-          <Switch key={t.key} label={t.label} description={t.description} checked={Boolean(settings.texts[t.key])} onChange={toggle(t.key)} />
-        ))}
-      </div>
-      <h3 className="mt-2 text-sm font-semibold text-navy">Optional texts</h3>
-      <div className="flex flex-col gap-3">
-        {TEXTS_OPTIONAL.map((t) => (
-          <Switch key={t.key} label={t.label} description={t.description} checked={Boolean(settings.texts[t.key])} onChange={toggle(t.key)} />
-        ))}
-      </div>
-      <div className="rounded-control border border-line p-3">
-        <p className="text-[13px] font-semibold text-navy">Ready message preview</p>
-        <p className="mt-1 text-sm text-navy">{previewOrderText('ready_for_pickup', sample)}</p>
-      </div>
-    </SectionCard>
-  )
-}
-
 function Accounts() {
   const confirm = useConfirm()
   const staff = useApiData(() => listStaff(), [])
@@ -477,7 +403,6 @@ function Accounts() {
                               @{p.username} will be removed and can’t log in anymore. Past orders keep their history. This can’t be
                               undone.
                             </p>
-                            <p className="mt-2 text-muted">To pause access instead, use Edit and turn off “Active”.</p>
                           </>
                         ),
                         confirmLabel: 'Delete account',
@@ -535,7 +460,6 @@ export default function Settings() {
           </div>
           <div className="flex flex-col gap-6">
             <Prices settings={s} />
-            <Texts settings={s} />
             <Accounts />
           </div>
         </div>

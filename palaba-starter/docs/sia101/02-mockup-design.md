@@ -67,11 +67,11 @@ Figure 2. Level 1 data flow diagram of Palaba.
 | 4 | Manage Orders (1.0) | Price & Payment (2.0) | Weight, service, rates; returns price total | Function call inside the API | Each order or weighing |
 | 5 | Staff, Rider | API (2.0) | Payment method and reference (required for GCash and Maya); full amount only | REST: POST /api/orders/{id}/payments | Once per order |
 | 6 | Manage Orders, Rider | SMS Notification (5.0) | Status event: order id, from, to (JSON) | Publish-subscribe (planned) | Each status change |
-| 7 | SMS Notification | SMS Outbox (D6), then Semaphore | SMS job: number, message | Message queue, then HTTPS POST (planned) | Each text that is needed and switched on |
+| 7 | SMS Notification | SMS Outbox (D6), then Semaphore | SMS job: number, message | Message queue, then HTTPS POST (planned) | Each text the system sends |
 | 8 | Semaphore | SMS Notification | Delivery result: Queued, Pending, Sent, Failed | HTTPS response, retry if failed (planned) | Each text |
 | 9 | Customer | API (4.0) | Tracking code | REST: GET /api/track/{code} | When the customer opens the link |
 | 10 | API (4.0) | Customer | Public order view (JSON, no phone numbers) | REST response | Same request |
-| 11 | Owner | API (6.0) | Prices, fees, text switches (JSON) | REST: PATCH /api/settings | Occasionally |
+| 11 | Owner | API (6.0) | Prices, fees, shop and e-wallet details (JSON) | REST: PATCH /api/settings | Occasionally |
 | 12 | Service modules | Database (D1 to D6) | Order, customer, payment, user, settings, and SMS job records | SQL (planned); today localStorage | Every change |
 
 \portrait
@@ -94,7 +94,7 @@ The rider only picks up the laundry and never weighs. Staff weigh it at the shop
 
 Figure 5. Notification flow. Dashed boxes are planned.
 
-A status change sends a text only if that event needs one and its text is switched on in Settings. The job goes through the outbox to Semaphore and is retried if the send fails. Today the app only logs the text.
+A status change sends a text only if that event needs one. The system always sends the four texts that need the customer to act. The job goes through the outbox to Semaphore and is retried if the send fails. Today the app only logs the text.
 
 ## 6. Wireframes
 
@@ -125,7 +125,7 @@ These endpoints are planned (Express). Each one maps to a function that exists t
 | 4 | PATCH | /api/orders/{id}/status | Move an order to a new status | JSON: to | 200 order |
 | 5 | POST | /api/orders/{id}/payments | Record the full payment | JSON: method, reference | 201 order with payment |
 | 6 | GET | /api/track/{code} | Public tracking view, no login | Path: code | 200 limited order view |
-| 7 | PATCH | /api/settings | Owner changes prices, fees, text switches | JSON: fields to change | 200 settings |
+| 7 | PATCH | /api/settings | Owner changes prices, fees, shop and e-wallet details | JSON: fields to change | 200 settings |
 
 > Code mapping (`src/api`): 1 signIn, 2 listOrders, 3 createOrder, 4 changeStatus, 5 recordPayment, 6 getOrderByTrackingCode, 7 updateSettings.
 

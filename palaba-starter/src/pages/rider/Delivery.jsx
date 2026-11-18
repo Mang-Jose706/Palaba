@@ -89,10 +89,10 @@ export default function Delivery() {
             onChange={setMethod}
           />
           {method !== 'cash' && (
-            <Input label="Reference number" value={reference} onChange={(e) => setReference(e.target.value)} error={refError} hint="From the customer's GCash or Maya receipt." />
+            <Input label="Reference number" value={reference} onChange={(e) => setReference(e.target.value)} error={refError} />
           )}
           {/* Rule 2: full payment only — the amount can't be changed. */}
-          <Input label="Amount received" value={formatPeso(price.total)} readOnly hint="Full amount only. No partial payments." />
+          <Input label="Amount received" value={formatPeso(price.total)} readOnly />
           <Button
             variant="secondary"
             fullWidth
@@ -145,7 +145,6 @@ export default function Delivery() {
           >
             Mark delivered
           </Button>
-          {!paid && <p className="-mt-2 text-center text-[13px] text-muted">Unlocks after the full amount is recorded.</p>}
           <Link
             to={`/rider/delivery/${o.id}/not-done`}
             className={cx('flex min-h-control-mobile items-center justify-center rounded-control text-[15px] font-semibold text-muted hover:text-navy', focusRing)}

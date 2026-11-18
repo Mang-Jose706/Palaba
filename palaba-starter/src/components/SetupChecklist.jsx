@@ -21,19 +21,16 @@ export default function SetupChecklist() {
     {
       done: Boolean(s.shopName && s.shopPhone && s.shopAddress),
       label: 'Add your shop name, mobile number and address',
-      hint: 'They appear on claim slips, texts and the tracking page.',
       to: '/settings',
     },
     {
       done: staff.data.length > 1 || riders.data.length > 0,
       label: 'Add your staff and riders',
-      hint: 'Settings → Staff and riders. They can also sign up and you approve them.',
       to: '/settings',
     },
     {
       done: orders.data.length > 0,
       label: 'Create your first order',
-      hint: 'Prices and fees use the defaults until you change them in Settings.',
       to: '/orders/new',
     },
   ]

@@ -24,7 +24,6 @@ const TABS = [
     shortLabel: 'Weigh',
     statuses: ['received'],
     test: (o) => !isWeighed(o),
-    hint: 'Received but not weighed yet. Weigh it first; it can’t be started until then.',
   },
   {
     id: 'to_start',
@@ -32,28 +31,24 @@ const TABS = [
     shortLabel: 'Start',
     statuses: ['received'],
     test: (o) => isWeighed(o),
-    hint: 'Weighed and waiting to be washed. Starting a wash locks cancelling.',
   },
   {
     id: 'processing',
     label: 'Processing',
     shortLabel: 'Washing',
     statuses: ['in_progress'],
-    hint: 'Being washed. Mark ready when done; the customer gets a text.',
   },
   {
     id: 'ready',
     label: 'Ready',
     shortLabel: 'Ready',
     statuses: ['ready'],
-    hint: 'Waiting for the customer. Collect payment before releasing.',
   },
   {
     id: 'on_the_way',
     label: 'On the way',
     shortLabel: 'Trips',
     statuses: ['pickup_scheduled', 'out_for_delivery'],
-    hint: 'Home pickups and deliveries with a rider.',
   },
 ]
 
@@ -179,7 +174,6 @@ export default function Dashboard() {
           onChange={changeTab}
           tabs={TABS.map((t) => ({ id: t.id, label: t.label, shortLabel: t.shortLabel, count: counts[t.id] }))}
         />
-        <p className="text-[13px] text-muted md:hidden">{tab.hint}</p>
 
         <ActionNotice notice={notice} onChange={setNotice} />
 

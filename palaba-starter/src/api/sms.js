@@ -91,18 +91,20 @@ export function previewOrderText(kind, order) {
   return messageFor(kind, order, data.settings.shopName || 'Your laundry shop', data.settings.shopPhone, data.settings.ebankInfo)
 }
 
-/** Is this kind of text switched on in Settings? */
+/** Texts the system always sends (rule 5: only when the customer must act). Order received and Washing started are never sent. */
+export const SYSTEM_TEXTS = ['ready_for_pickup', 'pickup_scheduled', 'out_for_delivery', 'amount_after_weighing']
+
 export function isTextEnabled(kind) {
-  return Boolean(getData().settings.texts?.[kind])
+  return SYSTEM_TEXTS.includes(kind)
 }
 
 /**
- * Send a text about an order if that text kind is switched on in Settings.
+ * Send a text about an order. The system decides which kinds go out (SYSTEM_TEXTS).
  * @returns {Promise<{ sent: boolean, to?: string, message?: string }>}
  */
 export async function sendOrderText(kind, order) {
   const data = getData()
-  if (!data.settings.texts?.[kind]) return { sent: false }
+  if (!isTextEnabled(kind)) return { sent: false }
   const customer = data.customers.find((c) => c.id === order.customerId)
   if (!customer?.mobile) return { sent: false }
   const message = messageFor(kind, order, data.settings.shopName || 'Your laundry shop', data.settings.shopPhone, data.settings.ebankInfo)

@@ -6,9 +6,9 @@ import Notice from '../components/Notice.jsx'
 import SegmentedControl from '../components/SegmentedControl.jsx'
 import { serviceSummary } from '../components/OrderRow.jsx'
 import { recordPayment } from '../api/index.js'
-import { PAYMENT_METHODS, canRecordPayment, isHomeDelivery } from '../utils/orderRules.js'
+import { PAYMENT_METHODS, canRecordPayment } from '../utils/orderRules.js'
 import { formatPeso, orderTotal } from '../utils/pricing.js'
-import { Caption, ErrorNotice, useSubmit } from './shared.jsx'
+import { ErrorNotice, useSubmit } from './shared.jsx'
 
 /** Rule 2: record the FULL amount. The amount can't be edited. */
 export default function RecordPaymentDialog({ order, user, onClose, onDone }) {
@@ -91,11 +91,6 @@ export default function RecordPaymentDialog({ order, user, onClose, onDone }) {
       )}
 
       <ErrorNotice error={error} />
-      <Caption>
-        {isHomeDelivery(order)
-          ? 'After recording, the order can be marked delivered.'
-          : 'After recording, the order can be marked claimed.'}
-      </Caption>
     </Modal>
   )
 }

@@ -9,7 +9,7 @@ import useApiData from '../components/useApiData.js'
 import { editOrder, getSettings } from '../api/index.js'
 import { canWeigh } from '../utils/orderRules.js'
 import { SERVICES, formatPeso, orderPrice, ratesFromSettings, roundKg } from '../utils/pricing.js'
-import { Caption, ErrorNotice, useSubmit } from './shared.jsx'
+import { ErrorNotice, useSubmit } from './shared.jsx'
 
 /**
  * Fix a mistake on a received, unpaid order: service, weight, bags.
@@ -69,7 +69,6 @@ export default function EditOrderDialog({ order, onClose, onDone }) {
       </div>
       <PriceLines price={preview} service={service} sessionPrice={rates?.sessionPrice ?? 0} />
       <ErrorNotice error={error} />
-      <Caption>Only received, unpaid orders can be edited. A new service uses today’s price.</Caption>
     </Modal>
   )
 }

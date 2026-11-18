@@ -226,7 +226,6 @@ export default function OrderDetails() {
               </Notice>
             ) : canCancel(o) ? (
               <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
-                <p className="text-[13px] text-muted">Orders can only be cancelled before washing starts.</p>
                 <Button variant="danger" onClick={() => setDialog({ name: 'cancel-order', order: o })}>
                   Cancel order
                 </Button>

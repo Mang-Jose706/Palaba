@@ -94,7 +94,6 @@ export default function EditPickupDialog({ order, onClose, onDone }) {
           options={(riders.data ?? []).map((r) => ({ value: r.id, label: r.name }))}
         />
       )}
-      <p className="text-[13px] text-muted">No text is sent from here. Call the customer to confirm the new time.</p>
       <ErrorNotice error={error} />
     </Modal>
   )

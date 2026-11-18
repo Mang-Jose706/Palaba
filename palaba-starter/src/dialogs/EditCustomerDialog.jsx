@@ -5,7 +5,7 @@ import Input from '../components/Input.jsx'
 import { createCustomer, deleteCustomer, updateCustomer } from '../api/index.js'
 import { useConfirm } from '../components/ConfirmProvider.jsx'
 import { formatMobile, isValidMobile } from '../utils/format.js'
-import { Caption, ErrorNotice, useSubmit } from './shared.jsx'
+import { ErrorNotice, useSubmit } from './shared.jsx'
 
 /** Edit a customer, or add a new one when `customer` has no id. */
 export default function EditCustomerDialog({ customer = {}, user, onClose, onDone }) {
@@ -65,7 +65,6 @@ export default function EditCustomerDialog({ customer = {}, user, onClose, onDon
           value={form.mobile}
           onChange={set('mobile')}
           error={errors.mobile}
-          hint="Order texts go to this number."
         />
         <Input label="Address for pickups (optional)" placeholder="House no., street, barangay" value={form.address} onChange={set('address')} />
         <Input label="Landmark (optional)" placeholder="Near a store, gate color" value={form.landmark} onChange={set('landmark')} />
@@ -74,7 +73,6 @@ export default function EditCustomerDialog({ customer = {}, user, onClose, onDon
         <button type="submit" hidden />
       </form>
       <ErrorNotice error={error} />
-      {!isNew && <Caption>Changes are saved with your name and the time.</Caption>}
       {!isNew && customer.orderCount === 0 && (
         <Button
           variant="danger"

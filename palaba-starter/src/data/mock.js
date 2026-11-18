@@ -20,15 +20,6 @@ export const settings = {
   deliveryFee: 50,
   unclaimedAfterDays: 3,
   pickupWindows: ['9:00–11:00 AM', '1:00–3:00 PM', '3:00–5:00 PM'],
-  // Rule 5: texts only when the customer must act. The last two are OFF by default.
-  texts: {
-    ready_for_pickup: true,
-    pickup_scheduled: true,
-    out_for_delivery: true,
-    amount_after_weighing: true,
-    order_received: false,
-    washing_started: false,
-  },
 }
 
 export const mockData = { settings, customers: [], staff: [], riders: [], orders: [] }

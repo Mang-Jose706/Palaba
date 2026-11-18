@@ -66,7 +66,6 @@ export default function Pickup() {
     setError('')
     const ok = await confirm({
       title: `Mark ${o.id} picked up?`,
-      message: <p>Don’t weigh it here. Staff weigh it at the shop and set the price.</p>,
       confirmLabel: 'Mark picked up',
       tone: 'primary',
     })
@@ -114,8 +113,6 @@ export default function Pickup() {
         </Notice>
       ) : (
         <>
-          <Notice tone="info">Don’t weigh the laundry. Staff weigh it at the shop and set the price.</Notice>
-
           <Section title="Bags">
             <Input
               label="Number of bags"
