@@ -5,22 +5,20 @@ import Input from '../components/Input.jsx'
 import Notice from '../components/Notice.jsx'
 import Select from '../components/Select.jsx'
 import useApiData from '../components/useApiData.js'
-import { getSettings, listRiders, updateOrder } from '../api/index.js'
+import { listRiders, updateOrder } from '../api/index.js'
 import { canChangeRider, canReschedulePickup, openTripIssue } from '../utils/orderRules.js'
 import { upcomingDays } from '../utils/format.js'
 import { ErrorNotice, useSubmit } from './shared.jsx'
 
 /**
- * Reschedule a home pickup (date, window, address) and/or change the rider.
+ * Reschedule a home pickup (date, address) and/or change the rider.
  * Used after a rider reports "Pickup not done", or to reassign a delivery.
  */
 export default function EditPickupDialog({ order, onClose, onDone }) {
-  const settings = useApiData(() => getSettings(), [])
   const riders = useApiData(() => listRiders({ activeOnly: true }), [])
   const days = useMemo(() => upcomingDays(7), [])
   const reschedule = canReschedulePickup(order)
   const [date, setDate] = useState(order.pickup?.date && order.pickup.date >= days[0].value ? order.pickup.date : days[0].value)
-  const [window, setWindow] = useState(order.pickup?.window ?? '')
   const [address, setAddress] = useState(order.pickup?.address ?? '')
   const [landmark, setLandmark] = useState(order.pickup?.landmark ?? '')
   const [riderId, setRiderId] = useState(order.riderId ?? '')
@@ -30,12 +28,11 @@ export default function EditPickupDialog({ order, onClose, onDone }) {
   const [dLandmark, setDLandmark] = useState(order.deliveryTo?.landmark ?? '')
   const { busy, error, run } = useSubmit()
   const issue = openTripIssue(order)
-  const windows = settings.data?.pickupWindows ?? []
 
   function submit() {
     run(async () => {
       const patch = {}
-      if (reschedule) patch.pickup = { date, window: window || windows[0], address, landmark }
+      if (reschedule) patch.pickup = { date, address, landmark }
       if (editDelivery) patch.deliveryTo = { address: dAddress, landmark: dLandmark }
       if (canChangeRider(order) && riderId && riderId !== order.riderId) patch.riderId = riderId
       await updateOrder(order.id, patch)
@@ -67,15 +64,7 @@ export default function EditPickupDialog({ order, onClose, onDone }) {
       )}
       {reschedule && (
         <>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <Select label="Pickup date" value={date} onChange={(e) => setDate(e.target.value)} options={days} />
-            <Select
-              label="Time window"
-              value={window || windows[0] || ''}
-              onChange={(e) => setWindow(e.target.value)}
-              options={windows.includes(window) || !window ? windows : [window, ...windows]}
-            />
-          </div>
+          <Select label="Pickup date" value={date} onChange={(e) => setDate(e.target.value)} options={days} />
           <Input label="Address" value={address} onChange={(e) => setAddress(e.target.value)} />
           <Input label="Landmark (optional)" value={landmark} onChange={(e) => setLandmark(e.target.value)} />
         </>

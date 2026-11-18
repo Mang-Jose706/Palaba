@@ -87,7 +87,6 @@ export default function NewOrder() {
   const [address, setAddress] = useState('')
   const [landmark, setLandmark] = useState('')
   const [pickupDay, setPickupDay] = useState(days[0].value)
-  const [pickupWindow, setPickupWindow] = useState('')
   const [returnMethod, setReturnMethod] = useState(params.get('type') === 'pickup' ? 'home_delivery' : 'shop_pickup')
   const deliveredHome = returnMethod === 'home_delivery'
   const [riderId, setRiderId] = useState('')
@@ -102,13 +101,9 @@ export default function NewOrder() {
   const confirm = useConfirm()
 
   const s = settings.data
-  const windows = s?.pickupWindows ?? []
   const options = useMemo(() => paymentOptionsFor(type, returnMethod), [type, returnMethod])
 
   // Defaults that depend on loaded data / the chosen tab.
-  useEffect(() => {
-    if (!pickupWindow && windows.length) setPickupWindow(windows[0])
-  }, [windows, pickupWindow])
   useEffect(() => {
     if (!riderId && riders.data?.length) setRiderId(riders.data[0].id)
   }, [riders.data, riderId])
@@ -217,7 +212,7 @@ export default function NewOrder() {
               <div className="flex justify-between gap-4">
                 <dt className="text-muted">Pickup</dt>
                 <dd className="text-right">
-                  {dayLabel}, {pickupWindow}
+                  {dayLabel}
                 </dd>
               </div>
               <div className="flex justify-between gap-4">
@@ -261,7 +256,7 @@ export default function NewOrder() {
           ...base,
           returnMethod,
           riderId,
-          pickup: { date: pickupDay, window: pickupWindow, address: address.trim(), landmark: landmark.trim() },
+          pickup: { date: pickupDay, address: address.trim(), landmark: landmark.trim() },
         })
       } else {
         const promised = fromDateKey(promiseDay)
@@ -355,10 +350,7 @@ export default function NewOrder() {
             <SectionCard title="Pickup address">
               <Input label="Address" value={address} onChange={(e) => setAddress(e.target.value)} error={errors.address} placeholder="House no., street, barangay" />
               <Input label="Landmark" value={landmark} onChange={(e) => setLandmark(e.target.value)} placeholder="Near the chapel, blue gate" />
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <Select label="Pickup date" value={pickupDay} onChange={(e) => setPickupDay(e.target.value)} options={days} />
-                <Select label="Time window" value={pickupWindow} onChange={(e) => setPickupWindow(e.target.value)} options={windows} />
-              </div>
+              <Select label="Pickup date" value={pickupDay} onChange={(e) => setPickupDay(e.target.value)} options={days} />
               <Select
                 label="Rider for the pickup"
                 value={riderId}

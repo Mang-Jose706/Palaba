@@ -29,10 +29,10 @@ export default function TripCard({ order, highlight = false, done = false }) {
           <Badge tone="info">On the way</Badge>
         ) : order.overdue ? (
           <Badge tone="danger">
-            From {formatShortDate(fromDateKey(order.pickup.date))} · {order.pickup?.window}
+            From {formatShortDate(fromDateKey(order.pickup.date))}
           </Badge>
         ) : (
-          <span className="text-sm text-muted">{order.pickup?.window}</span>
+          <span className="text-sm text-muted">Today</span>
         )}
       </div>
       <p className="mt-3 font-semibold text-navy">

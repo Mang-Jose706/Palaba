@@ -6,7 +6,6 @@ import {
   getRiderTrip,
   recordDeliveryPayment,
   reportTripProblem,
-  windowStart,
 } from './rider.js'
 import { changeStatus, getOrder } from './orders.js'
 import { resetData } from './store.js'
@@ -63,16 +62,11 @@ describe('trip problems', () => {
 })
 
 describe("today's trips", () => {
-  it('sorts pickups by time window and totals what to collect', async () => {
+  it('sorts pickups by date, then booking order, and totals what to collect', async () => {
     const day = await getRiderDay('r-01')
-    expect(day.later.map((o) => o.id)).toEqual(['LT-1052', 'LT-1053']) // 1:00–3:00 before 3:00–5:00
+    expect(day.later.map((o) => o.id)).toEqual(['LT-1052', 'LT-1053']) // booked earlier first
     expect(day.now.map((o) => o.id)).toEqual(['LT-1043'])
     expect(day.toCollectOnDelivery).toBe(0) // LT-1043 was paid at the door
   })
 
-  it('windowStart understands AM/PM windows', () => {
-    expect(windowStart('9:00–11:00 AM')).toBe(9 * 60)
-    expect(windowStart('1:00–3:00 PM')).toBe(13 * 60)
-    expect(windowStart('11:00–1:00 PM')).toBe(11 * 60)
-  })
 })

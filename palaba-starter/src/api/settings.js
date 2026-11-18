@@ -14,13 +14,8 @@ export async function updateSettings(patch) {
   const settings = mutate((data) => {
     const s = data.settings
     if (patch.prices) s.prices = { ...s.prices, ...patch.prices }
-    for (const key of ['shopName', 'shopPhone', 'shopAddress', 'ebankInfo', 'pickupFee', 'deliveryFee', 'unclaimedAfterDays', 'pickupWindows']) {
+    for (const key of ['shopName', 'shopPhone', 'shopAddress', 'ebankInfo', 'pickupFee', 'deliveryFee', 'unclaimedAfterDays']) {
       if (key in patch) s[key] = patch[key]
-    }
-    if ('pickupWindows' in patch) {
-      const windows = (patch.pickupWindows ?? []).map((w) => String(w).trim()).filter(Boolean)
-      if (!windows.length) throw new Error('Keep at least one pickup time window')
-      s.pickupWindows = windows
     }
     for (const key of ['pickupFee', 'deliveryFee', 'unclaimedAfterDays']) {
       s[key] = Number(s[key])

@@ -17,7 +17,7 @@ import { cx, pageShell } from '../components/cx.js'
 function subtitle(order) {
   if (order.type === 'home_pickup') {
     const day = order.pickup?.date ? formatLongDay(fromDateKey(order.pickup.date)) : ''
-    return `${order.id} is scheduled for pickup on ${day}, ${order.pickup?.window}.`
+    return `${order.id} is scheduled for pickup on ${day}.`
   }
   if (isPaid(order)) return `${order.id} is saved and paid. Print the slip for the customer.`
   return `${order.id} is saved. ${formatPeso(orderTotal(order))} is due ${order.returnMethod === 'home_delivery' ? 'on delivery' : 'at pickup'}. Print the slip for the customer.`

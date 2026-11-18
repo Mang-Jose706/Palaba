@@ -163,7 +163,7 @@ export async function getDashboardSummary(now = new Date()) {
  * @param {'shop_pickup'|'home_delivery'} [input.returnMethod]
  * @param {string} input.paymentOption
  * @param {{ method, reference? }} [input.payment]  required when paymentOption is "pay_now"
- * @param {{ date, window, address, landmark? }} [input.pickup]  required for home pickup
+ * @param {{ date, address, landmark? }} [input.pickup]  required for home pickup
  * @param {string} [input.riderId]
  * @param {{ address, landmark? }} [input.deliveryTo]  required for a drop-off delivered back home
  * @param {string} [input.notes]
@@ -180,8 +180,8 @@ export async function createOrder(input) {
   const deliveredDropOff = type === 'drop_off' && input.returnMethod === 'home_delivery'
   if (deliveredDropOff && !input.deliveryTo?.address?.trim()) throw new Error('Enter the delivery address')
   if (deliveredDropOff && !input.riderId) throw new Error('Choose a rider for the delivery')
-  if (type === 'home_pickup' && (!input.pickup?.date || !input.pickup?.window || !input.pickup?.address)) {
-    throw new Error('Enter the pickup date, time window and address')
+  if (type === 'home_pickup' && (!input.pickup?.date || !input.pickup?.address)) {
+    throw new Error('Enter the pickup date and address')
   }
   if (paymentOption === 'pay_now' && !PAYMENT_METHODS.some((m) => m.id === input.payment?.method)) {
     throw new Error('Choose a payment method')
@@ -384,7 +384,7 @@ export async function weighOrder(id, kg, { by = 'staff', bags } = {}) {
 }
 
 /**
- * Edit notes, bags, pickup date/window or rider. Status, price and payment have
+ * Edit notes, bags, pickup date or rider. Status, price and payment have
  * their own functions. Pickup changes only before the rider picks it up; rider
  * changes only while a trip is still ahead.
  */
@@ -394,7 +394,7 @@ export async function updateOrder(id, patch) {
     if ('pickup' in patch) {
       if (!canReschedulePickup(order)) throw new Error('This pickup is already done.')
       const p = { ...order.pickup, ...patch.pickup }
-      if (!p.date || !p.window || !p.address?.trim()) throw new Error('Enter the pickup date, time window and address')
+      if (!p.date || !p.address?.trim()) throw new Error('Enter the pickup date and address')
       order.pickup = p
     }
     if ('deliveryTo' in patch) {

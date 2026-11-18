@@ -38,7 +38,7 @@ export function timeLabel(order, now = new Date()) {
   const lastAt = (status) => [...(order.history ?? [])].reverse().find((h) => h.status === status)?.at
   switch (order.status) {
     case 'pickup_scheduled':
-      return order.pickup?.date ? `${dayWord(fromDateKey(order.pickup.date), now)}, ${order.pickup.window}` : 'Pickup scheduled'
+      return order.pickup?.date ? dayWord(fromDateKey(order.pickup.date), now) : 'Pickup scheduled'
     case 'received':
     case 'in_progress':
       return order.promisedAt ? `Due ${when(order.promisedAt, now)}` : `Received ${formatShortDate(order.createdAt)}`

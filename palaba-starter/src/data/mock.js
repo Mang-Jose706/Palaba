@@ -19,7 +19,6 @@ export const settings = {
   pickupFee: 50,
   deliveryFee: 50,
   unclaimedAfterDays: 3,
-  pickupWindows: ['9:00–11:00 AM', '1:00–3:00 PM', '3:00–5:00 PM'],
 }
 
 export const mockData = { settings, customers: [], staff: [], riders: [], orders: [] }

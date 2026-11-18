@@ -158,7 +158,7 @@ class Diagram {
 {
   const d = new Diagram(700, 700, 17, 16)
   d.box('s', 220, 6, 260, 34, 'Start: home pickup asked', { kind: 'oval' })
-  d.box('a', 40, 62, 620, 52, 'Staff books the pickup (date, window, address, rider). The customer\ngets a Pickup scheduled text. The order starts as Unpaid.')
+  d.box('a', 40, 62, 620, 52, 'Staff books the pickup (date, address, rider). The customer\ngets a Pickup scheduled text. The order starts as Unpaid.')
   d.box('b', 100, 138, 500, 52, 'The rider picks up the laundry only\n(the rider never weighs)')
   d.box('c', 40, 214, 620, 52, 'Staff weigh it at the shop and set the price. The customer\ngets the amount text with the shop e-wallet details.')
   d.box('r', 100, 290, 500, 52, 'Laundry washed (In progress, then Ready)')

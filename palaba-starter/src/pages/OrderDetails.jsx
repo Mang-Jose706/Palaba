@@ -287,7 +287,7 @@ export default function OrderDetails() {
                 <Row label="Address">{o.pickup?.address}</Row>
                 {o.pickup?.landmark && <Row label="Landmark">{o.pickup.landmark}</Row>}
                 <Row label="Pickup">
-                  {o.pickup?.date && formatLongDay(fromDateKey(o.pickup.date))}, {o.pickup?.window}
+                  {o.pickup?.date && formatLongDay(fromDateKey(o.pickup.date))}
                 </Row>
                 <Row label="Rider">{o.rider?.name ?? 'Not assigned'}</Row>
                 <Row label="After washing">{isHomeDelivery(o) ? 'Deliver back home' : 'Customer picks up at the shop'}</Row>

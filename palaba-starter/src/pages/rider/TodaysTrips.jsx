@@ -7,7 +7,6 @@ import { useAuth } from '../../components/AuthProvider.jsx'
 import TripCard from './TripCard.jsx'
 import { getRiderDay } from '../../api/index.js'
 import { formatPeso } from '../../utils/pricing.js'
-import { windowStartLabel } from '../../utils/format.js'
 
 function Section({ title, children }) {
   return (
@@ -56,7 +55,7 @@ export default function TodaysTrips() {
             <StatCard
               label="Pickups"
               value={d.pickups}
-              caption={d.nextPickupWindow ? `Next at ${windowStartLabel(d.nextPickupWindow)}` : 'None left today'}
+              caption={d.pickups ? 'Scheduled for today' : 'None left today'}
               className="min-h-0 p-4 [&>span:nth-child(2)]:text-2xl"
             />
           </div>

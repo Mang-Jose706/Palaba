@@ -46,7 +46,7 @@ describe('home pickups never get stuck', () => {
   })
 
   it('reschedule and reassign only while the trip is ahead', async () => {
-    const o = await updateOrder('LT-1052', { pickup: { date: '2030-01-02', window: '9:00–11:00 AM' }, riderId: 'r-02' })
+    const o = await updateOrder('LT-1052', { pickup: { date: '2030-01-02' }, riderId: 'r-02' })
     expect(o.pickup.date).toBe('2030-01-02')
     expect(o.rider.id).toBe('r-02')
     await expect(updateOrder('LT-1042', { pickup: { date: '2030-01-02' } })).rejects.toThrow(/already done/)

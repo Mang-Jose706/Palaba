@@ -133,7 +133,7 @@ export function canEditOrder(order) {
   return order.status === 'received' && !isPaid(order)
 }
 
-/** Pickup date/window can change until the rider picks it up; the rider can change until delivered. */
+/** Pickup date can change until the rider picks it up; the rider can change until delivered. */
 export function canReschedulePickup(order) {
   return order.status === 'pickup_scheduled'
 }

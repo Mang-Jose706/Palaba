@@ -30,19 +30,6 @@ function findRiderOrder(data, id, riderId) {
   return order
 }
 
-/** "1:00–3:00 PM" → minutes since midnight of the start, for sorting. */
-export function windowStart(window = '') {
-  const [start = '', end = ''] = window.split(/[–-]/)
-  const m = start.match(/(\d{1,2}):(\d{2})/)
-  if (!m) return 0
-  const startHour = Number(m[1]) % 12
-  const endHour = Number(end.match(/(\d{1,2})/)?.[1] ?? 0) % 12
-  let pm = /PM/i.test(start) || (!/AM/i.test(start) && /PM/i.test(end))
-  // "11:00–1:00 PM": the start is still in the morning.
-  if (!/AM|PM/i.test(start) && /PM/i.test(end) && startHour > endHour) pm = false
-  return (startHour + (pm ? 12 : 0)) * 60 + Number(m[2])
-}
-
 /**
  * Everything the rider's "Today's trips" page needs.
  * - now: deliveries on the way
@@ -59,7 +46,7 @@ export async function getRiderDay(riderId, now = new Date()) {
     // Today's pickups plus overdue ones (e.g. "try again" after a missed pickup).
     .filter((o) => o.status === 'pickup_scheduled' && o.pickup?.date && o.pickup.date <= today)
     .map((o) => ({ ...o, overdue: o.pickup.date < today }))
-    .sort((a, b) => a.pickup.date.localeCompare(b.pickup.date) || windowStart(a.pickup.window) - windowStart(b.pickup.window))
+    .sort((a, b) => a.pickup.date.localeCompare(b.pickup.date) || a.createdAt.localeCompare(b.createdAt))
   const done = mine.filter(
     (o) =>
       (o.status === 'delivered' && o.closedAt && toDateKey(o.closedAt) === today) ||
@@ -72,7 +59,6 @@ export async function getRiderDay(riderId, now = new Date()) {
     done,
     toCollectOnDelivery: nowTrips.filter((o) => !isPaid(o)).reduce((s, o) => s + (orderTotal(o) ?? 0), 0),
     pickups: later.length,
-    nextPickupWindow: later[0]?.pickup?.window ?? null,
     tripCount: nowTrips.length + later.length,
   })
 }

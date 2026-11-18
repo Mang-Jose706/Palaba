@@ -34,7 +34,7 @@ describe('createOrder', () => {
       returnMethod: 'home_delivery',
       paymentOption: 'after_weighing',
       riderId: 'r-01',
-      pickup: { date: '2026-11-09', window: '1:00–3:00 PM', address: 'Purok 1' },
+      pickup: { date: '2026-11-09', address: 'Purok 1' },
     })
     expect(o.status).toBe('pickup_scheduled')
     expect(o.price.total).toBeNull() // not weighed yet
@@ -49,7 +49,7 @@ describe('createOrder', () => {
         service: 'wash_dry',
         returnMethod: 'shop_pickup',
         paymentOption: 'at_the_door',
-        pickup: { date: '2026-11-09', window: '1:00–3:00 PM', address: 'Purok 1' },
+        pickup: { date: '2026-11-09', address: 'Purok 1' },
       }),
     ).rejects.toThrow()
   })

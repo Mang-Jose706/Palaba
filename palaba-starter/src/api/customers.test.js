@@ -43,7 +43,7 @@ describe('name search for the New order box', () => {
 describe('editing the synced number', () => {
   it('a changed number is saved to the same customer, and the order texts the new number', async () => {
     await updateCustomer('c-01', { mobile: '0917 999 0001' })
-    const o = await createOrder({ type: 'home_pickup', customerId: 'c-01', service: 'wash_dry', returnMethod: 'shop_pickup', paymentOption: 'after_weighing', riderId: 'r-01', pickup: { date: '2030-01-02', window: '9:00–11:00 AM', address: '8 Luna St.' } })
+    const o = await createOrder({ type: 'home_pickup', customerId: 'c-01', service: 'wash_dry', returnMethod: 'shop_pickup', paymentOption: 'after_weighing', riderId: 'r-01', pickup: { date: '2030-01-02', address: '8 Luna St.' } })
     expect((await findCustomerByMobile('09179990001')).id).toBe('c-01')
     expect((await getOrder(o.id)).texts[0].to).toBe('09179990001')
   })

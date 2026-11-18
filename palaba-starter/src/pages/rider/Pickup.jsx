@@ -88,7 +88,6 @@ export default function Pickup() {
     <RiderShell title={`Pickup · ${o.id}`}>
       <div className="flex flex-wrap gap-2">
         <StatusBadge status={o.status} />
-        <Badge tone="neutral">{o.pickup?.window}</Badge>
       </div>
 
       <ContactCard
