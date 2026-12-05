@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import TextButton from '../components/TextButton.jsx'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { Plus, Search } from 'lucide-react'
 import Badge from '../components/Badge.jsx'
 import Button from '../components/Button.jsx'
@@ -15,9 +15,11 @@ import EditCustomerDialog from '../dialogs/EditCustomerDialog.jsx'
 import { listCustomers } from '../api/index.js'
 import { formatPeso } from '../utils/pricing.js'
 import { formatMobile, formatShortDate } from '../utils/format.js'
+import { rebookLink } from '../utils/rebook.js'
 
 export default function Customers() {
   const { user } = useAuth()
+  const navigate = useNavigate()
   const [query, setQuery] = useState('')
   const [editing, setEditing] = useState(null) // customer object, or {} for a new one
   const [notice, setNotice] = useState('')
@@ -74,6 +76,11 @@ export default function Customers() {
             </div>
             <div className="flex shrink-0 flex-col items-end gap-1">
               {c.unpaidDue > 0 && <Badge tone="warning">{formatPeso(c.unpaidDue)} due</Badge>}
+              {c.lastOrder && (
+                <TextButton onClick={() => navigate(rebookLink(c.lastOrder))} aria-label={`Rebook ${c.name}`}>
+                  Rebook
+                </TextButton>
+              )}
               <TextButton
                 onClick={() => setEditing(c)}
                 aria-label={`Edit ${c.name}`}
@@ -136,7 +143,12 @@ export default function Customers() {
                   <span className="text-muted">{formatPeso(0)}</span>
                 )}
               </Td>
-              <Td align="right">
+              <Td align="right" className="whitespace-nowrap">
+                {c.lastOrder && (
+                  <TextButton onClick={() => navigate(rebookLink(c.lastOrder))} aria-label={`Rebook ${c.name}`}>
+                    Rebook
+                  </TextButton>
+                )}
                 <TextButton
                   onClick={() => setEditing(c)}
                   aria-label={`Edit ${c.name}`}

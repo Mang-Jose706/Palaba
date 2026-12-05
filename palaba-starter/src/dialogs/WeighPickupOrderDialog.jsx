@@ -15,7 +15,7 @@ import { ErrorNotice, useSubmit } from './shared.jsx'
  * Staff weigh a home-pickup order at the shop. Price comes from computePrice
  * (via orderPrice). The rider never weighs; staff weigh at the shop.
  */
-export default function WeighPickupOrderDialog({ order, onClose, onDone }) {
+export default function WeighPickupOrderDialog({ order, user, onClose, onDone }) {
   const [kg, setKg] = useState('')
   const { busy, error, run } = useSubmit()
   const allowed = canWeigh(order)
@@ -26,7 +26,7 @@ export default function WeighPickupOrderDialog({ order, onClose, onDone }) {
 
   function submit() {
     run(async () => {
-      await weighOrder(order.id, Number(kg), { by: 'staff' })
+      await weighOrder(order.id, Number(kg), { by: 'staff', userId: user?.id })
       onDone(`${order.id} weighed at ${roundKg(kg)} kg.${sendsText ? ' The customer was sent the amount due.' : ''}`)
     })
   }

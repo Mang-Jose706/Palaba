@@ -10,13 +10,15 @@ import Button from '../components/Button.jsx'
 import Card from '../components/Card.jsx'
 import ChoiceCards from '../components/ChoiceCards.jsx'
 import Input from '../components/Input.jsx'
+import Checkbox from '../components/Checkbox.jsx'
+import ClothesInput from '../components/ClothesInput.jsx'
 import Select from '../components/Select.jsx'
 import SegmentedControl from '../components/SegmentedControl.jsx'
 import PriceLines from '../components/PriceLines.jsx'
 import useApiData from '../components/useApiData.js'
 import { useAuth } from '../components/AuthProvider.jsx'
 import { useConfirm } from '../components/ConfirmProvider.jsx'
-import { createOrder, findCustomerByMobile, getSettings, listRiders, updateCustomer } from '../api/index.js'
+import { createOrder, findCustomerByMobile, getCustomer, getOrder, getSettings, listRiders, updateCustomer } from '../api/index.js'
 import { SERVICES, computePrice, formatPeso, roundKg } from '../utils/pricing.js'
 import { PAYMENT_METHODS, paymentOptionsFor } from '../utils/orderRules.js'
 import { formatMobile, fromDateKey, isValidMobile, normalizeMobile, upcomingDays } from '../utils/format.js'
@@ -79,6 +81,13 @@ export default function NewOrder() {
   // Service
   const [service, setService] = useState('wash_dry_fold')
   const [kg, setKg] = useState('')
+  const [rush, setRush] = useState(false)
+  const [items, setItems] = useState([])
+  // Rebook: /orders/new?from=LT-1001 starts from that order.
+  const fromId = params.get('from')
+  const [rebookedFrom, setRebookedFrom] = useState('')
+  const [preferredRider, setPreferredRider] = useState('')
+  const prefilled = useRef(false)
   // Drop-off
   const [promiseDay, setPromiseDay] = useState(days[1].value)
   const [promiseTime, setPromiseTime] = useState('16')
@@ -111,6 +120,40 @@ export default function NewOrder() {
     // Keep the payment choice valid for the tab and the return method.
     if (!options.some((o) => o.id === paymentOption)) setPaymentOption(options[0].id)
   }, [options, paymentOption])
+
+  useEffect(() => {
+    if (!preferredRider || !riders.data?.some((r) => r.id === preferredRider)) return
+    setRiderId(preferredRider)
+    setPreferredRider('')
+  }, [preferredRider, riders.data])
+
+  // Copy the customer, service, address and clothes. Weight, dates, payment and rush start fresh.
+  useEffect(() => {
+    if (!fromId || prefilled.current) return
+    prefilled.current = true
+    getOrder(fromId)
+      .then(async (old) => {
+        const c = await getCustomer(old.customerId)
+        selectCustomer(c)
+        setService(old.service)
+        setReturnMethod(old.returnMethod)
+        const place = old.pickup ?? old.deliveryTo
+        if (place) {
+          setAddress(place.address ?? '')
+          setLandmark(place.landmark ?? '')
+        }
+        setItems(old.items ?? [])
+        setPreferredRider(old.riderId ?? '')
+        setRebookedFrom(old.id)
+      })
+      .catch(() => setFormError(`Order ${fromId} could not be copied.`))
+  }, [fromId])
+
+  function toggleRush(on) {
+    setRush(on)
+    // A rush order is promised for today unless staff pick another day.
+    setPromiseDay(days[on ? 0 : 1].value)
+  }
 
   // A saved customer, picked from the name suggestions or found by number.
   function selectCustomer(c) {
@@ -160,6 +203,8 @@ export default function NewOrder() {
     delivery: deliveredHome,
     pickupFee: s?.pickupFee ?? 0,
     deliveryFee: s?.deliveryFee ?? 0,
+    rush,
+    rushFee: s?.rushFee ?? 0,
   })
   const billableKg = roundKg(kg)
 
@@ -207,6 +252,12 @@ export default function NewOrder() {
               {!isPickup && ` · ${billableKg} kg`}
             </dd>
           </div>
+          {rush && (
+            <div className="flex justify-between gap-4">
+              <dt className="text-muted">Rush</dt>
+              <dd className="text-right">{formatPeso(price.rushFee)} fee</dd>
+            </div>
+          )}
           {isPickup ? (
             <>
               <div className="flex justify-between gap-4">
@@ -248,6 +299,8 @@ export default function NewOrder() {
         service,
         paymentOption,
         notes: notes.trim(),
+        rush,
+        items,
         by: user?.id,
       }
       let order
@@ -299,6 +352,12 @@ export default function NewOrder() {
         size="lg"
         className="mt-0 md:mt-5 md:max-w-[420px]"
       />
+
+      {rebookedFrom && (
+        <Notice tone="neutral" className="mt-4">
+          Rebooking from {rebookedFrom}. Check the details, then enter the weight and date.
+        </Notice>
+      )}
 
       <form onSubmit={handleSubmit} noValidate className="mt-6 grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
         {/* ── Left: details ─────────────────────────────── */}
@@ -401,6 +460,13 @@ export default function NewOrder() {
                 />
               </div>
             )}
+            <Checkbox checked={rush} onChange={toggleRush}>
+              Rush laundry (+{formatPeso(s?.rushFee ?? 0)})
+            </Checkbox>
+          </SectionCard>
+
+          <SectionCard title="List of clothes (optional)">
+            <ClothesInput value={items} onChange={setItems} />
           </SectionCard>
 
           {isPickup ? (

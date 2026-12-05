@@ -6,7 +6,7 @@ import Select from '../components/Select.jsx'
 import Tabs from '../components/Tabs.jsx'
 import PageHeader from '../components/PageHeader.jsx'
 import Table, { Td, Th } from '../components/Table.jsx'
-import { PaymentBadge, StatusBadge, UnclaimedBadge } from '../components/Badge.jsx'
+import Badge, { PaymentBadge, StatusBadge, UnclaimedBadge } from '../components/Badge.jsx'
 import { serviceSummary } from '../components/OrderRow.jsx'
 import { cx, focusRing, pageShell } from '../components/cx.js'
 import useApiData from '../components/useApiData.js'
@@ -119,6 +119,7 @@ export default function Orders() {
                 </p>
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   <StatusBadge status={o.status} />
+                  {o.rush && <Badge tone="danger">Rush</Badge>}
                   {o.status !== 'cancelled' && <PaymentBadge order={o} />}
                   <UnclaimedBadge order={o} settings={settings.data} />
                 </div>
@@ -183,6 +184,7 @@ export default function Orders() {
                 <Td>
                   <div className="flex flex-wrap gap-1.5">
                     <StatusBadge status={o.status} />
+                    {o.rush && <Badge tone="danger">Rush</Badge>}
                     <UnclaimedBadge order={o} settings={settings.data} />
                   </div>
                 </Td>

@@ -22,6 +22,7 @@ export function priceLines(price, { service, sessionPrice }) {
   }
   if (price.pickupFee) lines.push({ label: 'Pickup fee', amount: price.pickupFee })
   if (price.deliveryFee) lines.push({ label: 'Delivery fee', amount: price.deliveryFee })
+  if (price.rushFee) lines.push({ label: 'Rush fee', amount: price.rushFee })
   return lines
 }
 

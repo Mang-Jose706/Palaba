@@ -27,6 +27,8 @@ export function getData() {
     const saved = ls?.getItem(KEY)
     if (saved) {
       memory = JSON.parse(saved)
+      // Settings added in later versions start at their defaults.
+      memory.settings = { ...clone(mockData.settings), ...memory.settings }
       return memory
     }
   } catch {

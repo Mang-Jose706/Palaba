@@ -89,8 +89,8 @@ export default function Dashboard() {
   const rows = all
     .filter((o) => inTab(tab, o))
     .filter((o) => matches(o, query.trim()))
-    // oldest first: the order waiting longest is at the top
-    .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+    // rush orders first, then oldest first: the order waiting longest is at the top
+    .sort((a, b) => Number(Boolean(b.rush)) - Number(Boolean(a.rush)) || a.createdAt.localeCompare(b.createdAt))
 
   // Search matches in the other tabs, so a search never looks empty by mistake.
   const elsewhere = query.trim()

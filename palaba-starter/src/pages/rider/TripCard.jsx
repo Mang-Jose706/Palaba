@@ -20,7 +20,10 @@ export default function TripCard({ order, highlight = false, done = false }) {
   const body = (
     <>
       <div className="flex items-center justify-between gap-3">
-        <Badge tone={delivery ? 'success' : 'info'}>{delivery ? 'Delivery' : 'Pickup'}</Badge>
+        <span className="flex gap-2">
+          <Badge tone={delivery ? 'success' : 'info'}>{delivery ? 'Delivery' : 'Pickup'}</Badge>
+          {order.rush && <Badge tone="danger">Rush</Badge>}
+        </span>
         {done ? (
           <span className="text-[13px] text-muted">
             {order.status === 'delivered' ? 'Delivered' : 'Picked up'} {formatTime(order.status === 'delivered' ? order.closedAt : order.pickedUpAt)}

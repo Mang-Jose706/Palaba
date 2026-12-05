@@ -7,7 +7,7 @@ import { isValidMobile, normalizeMobile } from '../utils/format.js'
 
 function withStats(data, customer) {
   const orders = data.orders.filter((o) => o.customerId === customer.id && o.status !== 'cancelled')
-  const last = orders.map((o) => o.createdAt).sort().at(-1) ?? null
+  const lastOrder = [...orders].sort((a, b) => a.createdAt.localeCompare(b.createdAt)).at(-1) ?? null
   return {
     ...customer,
     orderCount: orders.length,
@@ -15,7 +15,8 @@ function withStats(data, customer) {
     unpaidDue: orders
       .filter((o) => !isPaid(o) && !['claimed', 'delivered'].includes(o.status))
       .reduce((sum, o) => sum + (orderTotal(o) ?? 0), 0),
-    lastOrderAt: last,
+    lastOrderAt: lastOrder?.createdAt ?? null,
+    lastOrder: lastOrder ? { id: lastOrder.id, type: lastOrder.type } : null,
   }
 }
 

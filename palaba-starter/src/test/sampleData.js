@@ -30,7 +30,7 @@ export const settings = {
     wash_dry_fold: 175,
   },
   pickupFee: 50,
-  deliveryFee: 50,
+  deliveryFee: 50, rushFee: 50,
   unclaimedAfterDays: 3,
 }
 

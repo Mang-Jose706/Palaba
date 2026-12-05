@@ -1,5 +1,6 @@
 import { QRCodeSVG } from 'qrcode.react'
 import PriceLines from './PriceLines.jsx'
+import ClothesList from './ClothesList.jsx'
 import { cx } from './cx.js'
 import { isPaid, paymentLabel, paymentOptionLabel, PAYMENT_METHODS } from '../utils/orderRules.js'
 import { orderPrice } from '../utils/pricing.js'
@@ -38,6 +39,7 @@ export default function ClaimSlip({ order, settings, trackingUrl, className }) {
       <p className="mt-3 text-center text-[32px] leading-10 font-bold tracking-tight text-navy">{order.id}</p>
 
       <dl className="mt-5 flex flex-col gap-2.5 text-sm">
+        {order.rush && <Row label="Priority"><strong>RUSH</strong></Row>}
         <Row label="Customer">{order.customer?.name}</Row>
         <Row label="Mobile">{formatMobile(order.customer?.mobile)}</Row>
         {isPickup ? (
@@ -64,6 +66,14 @@ export default function ClaimSlip({ order, settings, trackingUrl, className }) {
       </dl>
 
       <div className="my-4 border-t border-dashed border-line" />
+
+      {order.items?.length > 0 && (
+        <>
+          <p className="mb-1 text-sm font-semibold text-navy">List of clothes</p>
+          <ClothesList items={order.items} />
+          <div className="my-4 border-t border-dashed border-line" />
+        </>
+      )}
 
       <PriceLines price={price} service={order.service} sessionPrice={order.rates?.sessionPrice ?? 0} />
 

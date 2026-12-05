@@ -6,11 +6,14 @@ import { useParams } from 'react-router-dom'
 import { Check, Phone } from 'lucide-react'
 import Card from '../../components/Card.jsx'
 import Logo from '../../components/Logo.jsx'
+import Badge from '../../components/Badge.jsx'
+import ClothesList from '../../components/ClothesList.jsx'
 import { cx, focusRing } from '../../components/cx.js'
 import useApiData from '../../components/useApiData.js'
 import { getOrderByTrackingCode, getShopContact } from '../../api/index.js'
 import { formatPeso, roundKg, serviceLabel, sessionsFor } from '../../utils/pricing.js'
 import { formatLongDay, fromDateKey, toDateKey } from '../../utils/format.js'
+import { paymentTimingNote, weighingNote } from '../../utils/orderRules.js'
 
 const delivery = (o) => o.returnMethod === 'home_delivery'
 
@@ -165,8 +168,10 @@ export default function Tracking() {
   return (
     <Shell shopName={o.shop.name}>
       <div>
-        <p className="text-sm text-muted">
-          Hi {o.customerFirstName} · {o.id}
+        <p className="text-sm text-muted">Hi {o.customerFirstName}</p>
+        <p className="flex flex-wrap items-center gap-2 text-sm text-muted">
+          Tracking number <span className="font-semibold text-navy">{o.id}</span>
+          {o.rush && <Badge tone="danger">Rush</Badge>}
         </p>
         <h1 className="text-[28px] leading-9 font-bold tracking-tight text-navy">{title}</h1>
         {sub && <p className="text-sm text-muted">{sub}</p>}
@@ -218,6 +223,12 @@ export default function Tracking() {
             </span>
             <span className="text-navy">{o.price.laundry == null ? `${formatPeso(o.rates?.sessionPrice)} per session` : formatPeso(o.price.laundry)}</span>
           </div>
+          {o.price.rushFee > 0 && (
+            <div className="flex justify-between gap-4">
+              <span className="text-muted">Rush fee</span>
+              <span className="text-navy">{formatPeso(o.price.rushFee)}</span>
+            </div>
+          )}
           {fees > 0 && (
             <div className="flex justify-between gap-4">
               <span className="text-muted">{feeLabel}</span>
@@ -229,6 +240,28 @@ export default function Tracking() {
             <span>{o.price.total == null ? 'After weighing' : formatPeso(o.price.total)}</span>
           </div>
           <p className={cx('text-[13px]', o.paid ? 'text-success-fg' : 'text-muted')}>{amountNote(o)}</p>
+        </Card>
+      )}
+
+      {o.status !== 'cancelled' && (
+        <Card className="p-4">
+          <dl className="flex flex-col gap-3 text-sm">
+            <div>
+              <dt className="font-semibold text-navy">Weighing</dt>
+              <dd className="text-muted">{weighingNote(o)}</dd>
+            </div>
+            <div>
+              <dt className="font-semibold text-navy">Payment collection</dt>
+              <dd className="text-muted">{paymentTimingNote(o, o.collectedBy)}</dd>
+            </div>
+          </dl>
+        </Card>
+      )}
+
+      {o.items.length > 0 && (
+        <Card className="flex flex-col gap-2 p-4">
+          <p className="font-semibold text-navy">List of clothes</p>
+          <ClothesList items={o.items} />
         </Card>
       )}
 

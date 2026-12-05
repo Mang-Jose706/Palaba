@@ -14,10 +14,10 @@ export async function updateSettings(patch) {
   const settings = mutate((data) => {
     const s = data.settings
     if (patch.prices) s.prices = { ...s.prices, ...patch.prices }
-    for (const key of ['shopName', 'shopPhone', 'shopAddress', 'ebankInfo', 'pickupFee', 'deliveryFee', 'unclaimedAfterDays']) {
+    for (const key of ['shopName', 'shopPhone', 'shopAddress', 'ebankInfo', 'pickupFee', 'deliveryFee', 'rushFee', 'unclaimedAfterDays']) {
       if (key in patch) s[key] = patch[key]
     }
-    for (const key of ['pickupFee', 'deliveryFee', 'unclaimedAfterDays']) {
+    for (const key of ['pickupFee', 'deliveryFee', 'rushFee', 'unclaimedAfterDays']) {
       s[key] = Number(s[key])
       if (!(s[key] >= 0)) throw new Error('Amounts must be 0 or more')
     }

@@ -18,6 +18,7 @@ export const settings = {
   },
   pickupFee: 50,
   deliveryFee: 50,
+  rushFee: 50,
   unclaimedAfterDays: 3,
 }
 

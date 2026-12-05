@@ -63,6 +63,7 @@ export default function OrderRow({ order, settings, onAction, showStatus = false
 
       <div className="flex flex-wrap items-center gap-2">
         {showStatus && <StatusBadge status={order.status} />}
+        {order.rush && <Badge tone="danger">Rush</Badge>}
         <PaymentBadge order={order} />
         {isHomeDelivery(order) && ['received', 'in_progress', 'ready'].includes(order.status) && (
           <Badge tone="info">Delivery{order.rider?.name ? ` · ${order.rider.name.split(' ')[0]}` : ''}</Badge>

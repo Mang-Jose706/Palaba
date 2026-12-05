@@ -82,31 +82,33 @@ function ShopDetails({ settings }) {
 
 function Fees({ settings }) {
   const confirm = useConfirm()
-  const [form, setForm] = useState({ pickupFee: String(settings.pickupFee), deliveryFee: String(settings.deliveryFee) })
+  const [form, setForm] = useState({ pickupFee: String(settings.pickupFee), deliveryFee: String(settings.deliveryFee), rushFee: String(settings.rushFee ?? 0) })
   const [msg, setMsg] = useFlash()
   async function save(e) {
     e.preventDefault()
     const pickupFee = Number(form.pickupFee)
     const deliveryFee = Number(form.deliveryFee)
-    if (!(pickupFee >= 0) || !(deliveryFee >= 0) || form.pickupFee === '' || form.deliveryFee === '') {
-      return setMsg({ tone: 'danger', text: 'Enter 0 or more for both fees.' })
+    const rushFee = Number(form.rushFee)
+    if (![pickupFee, deliveryFee, rushFee].every((n) => n >= 0) || Object.values(form).includes('')) {
+      return setMsg({ tone: 'danger', text: 'Enter 0 or more for every fee.' })
     }
     const ok = await confirm({
-      title: 'Change the pickup and delivery fees?',
-      message: `New home pickups will use ${formatPeso(pickupFee)} pickup and ${formatPeso(deliveryFee)} delivery.`,
+      title: 'Change the fees?',
+      message: `New orders will use ${formatPeso(pickupFee)} pickup, ${formatPeso(deliveryFee)} delivery and ${formatPeso(rushFee)} rush.`,
       confirmLabel: 'Save fees',
       tone: 'warning',
     })
     if (!ok) return
-    await updateSettings({ pickupFee, deliveryFee })
+    await updateSettings({ pickupFee, deliveryFee, rushFee })
     setMsg({ tone: 'success', text: 'Fees saved.' })
   }
   return (
-    <SectionCard title="Pickup and delivery fees">
+    <SectionCard title="Pickup, delivery and rush fees">
       <form onSubmit={save} noValidate className="flex flex-col gap-4">
         <div className="grid grid-cols-2 gap-4">
           <Input label="Pickup fee" type="number" inputMode="numeric" min="0" icon={PesoIcon} value={form.pickupFee} onChange={(e) => setForm((f) => ({ ...f, pickupFee: e.target.value }))} />
           <Input label="Delivery fee" type="number" inputMode="numeric" min="0" icon={PesoIcon} value={form.deliveryFee} onChange={(e) => setForm((f) => ({ ...f, deliveryFee: e.target.value }))} />
+          <Input label="Rush fee" type="number" inputMode="numeric" min="0" icon={PesoIcon} value={form.rushFee} onChange={(e) => setForm((f) => ({ ...f, rushFee: e.target.value }))} />
         </div>
         <Button type="submit" variant="secondary" fullWidth>
           Save fees

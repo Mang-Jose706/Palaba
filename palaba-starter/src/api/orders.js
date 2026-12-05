@@ -24,13 +24,22 @@ import {
 import { getData, mutate, newId, respond, snapshot } from './store.js'
 import { isValidMobile, normalizeMobile } from '../utils/format.js'
 import { sendOrderText, textKindFor, textToSend } from './sms.js'
+import { cleanClothes } from '../utils/clothes.js'
 
 // ── helpers ───────────────────────────────────────────────────────────
 
 function withCustomer(data, order) {
   const customer = data.customers.find((c) => c.id === order.customerId) ?? null
   const rider = order.riderId ? data.riders.find((r) => r.id === order.riderId) ?? null : null
-  return { ...order, customer, rider, price: orderPrice(order) }
+  const nameOf = (id) => [...data.staff, ...data.riders].find((u) => u.id === id)?.name ?? null
+  return {
+    ...order,
+    customer,
+    rider,
+    price: orderPrice(order),
+    weighedByName: nameOf(order.weighedById),
+    collectedByName: nameOf(order.payment?.recordedBy),
+  }
 }
 
 function findOrder(data, id) {
@@ -54,6 +63,12 @@ function newTrackingCode() {
   return Math.random().toString(36).slice(2, 8).padEnd(6, '0')
 }
 
+
+/** Who took the money: 'rider', 'shop', or null while unpaid. */
+function collectorRole(order) {
+  if (!order.payment || order.payment.refundedAt) return null
+  return String(order.payment.recordedBy ?? '').startsWith('r-') ? 'rider' : 'shop'
+}
 
 // ── reads ─────────────────────────────────────────────────────────────
 
@@ -108,6 +123,10 @@ export async function getOrderByTrackingCode(code) {
     paymentOption: order.paymentOption,
     paid: Boolean(order.payment) && !order.payment.refundedAt,
     paymentMethod: order.payment?.method ?? null,
+    weighedBy: order.weighedBy ?? null,
+    collectedBy: collectorRole(order),
+    rush: Boolean(order.rush),
+    items: order.items ?? [],
     rates: order.rates,
     price: orderPrice(order),
     steps: statusSteps(order).map(({ status, state }) => ({ status, state })),
@@ -167,6 +186,8 @@ export async function getDashboardSummary(now = new Date()) {
  * @param {string} [input.riderId]
  * @param {{ address, landmark? }} [input.deliveryTo]  required for a drop-off delivered back home
  * @param {string} [input.notes]
+ * @param {boolean} [input.rush]      rush laundry: adds the rush fee
+ * @param {{ name, qty }[]} [input.items]  list of clothes
  * @param {string} [input.promisedAt]  drop-off: when the customer was told to come back (ISO)
  */
 export async function createOrder(input) {
@@ -222,6 +243,10 @@ export async function createOrder(input) {
       rates: ratesFromSettings(service, data.settings),
       kg: type === 'drop_off' ? Number(input.kg) : null,
       weighedBy: type === 'drop_off' ? 'staff' : null,
+      weighedById: type === 'drop_off' ? input.by ?? null : null,
+      weighedAt: type === 'drop_off' ? now : null,
+      rush: Boolean(input.rush),
+      items: cleanClothes(input.items),
       bags: Number(input.bags ?? 1),
       paymentOption,
       payment: null,
@@ -367,13 +392,14 @@ export async function recordPayment(id, { method, reference = '', amount, by = n
  * Set the weight of a home-pickup order. The rider never weighs: staff weigh at the shop.
  * @param {{ by?: 'staff' }} opts
  */
-export async function weighOrder(id, kg, { by = 'staff', bags } = {}) {
+export async function weighOrder(id, kg, { by = 'staff', userId = null, bags } = {}) {
   if (!roundKg(kg)) throw new Error('Enter the weight')
   const updated = mutate((data) => {
     const order = findOrder(data, id)
     if (!canWeigh(order)) throw new Error("This order's weight can no longer be changed.")
     order.kg = Number(kg)
     order.weighedBy = by
+    order.weighedById = userId
     order.weighedAt = new Date().toISOString()
     if (bags != null) order.bags = Number(bags)
     return snapshot(order)
@@ -417,11 +443,21 @@ export async function updateOrder(id, patch) {
   return getOrder(id)
 }
 
+/** Save the list of clothes. Allowed until the order is closed; it never changes the price. */
+export async function setClothes(id, items) {
+  mutate((data) => {
+    const order = findOrder(data, id)
+    if (isClosed(order)) throw new Error("This order's list of clothes can no longer be changed.")
+    order.items = cleanClothes(items)
+  })
+  return getOrder(id)
+}
+
 /**
  * Correct a received, unpaid order: service (re-priced from today's Settings),
  * bags, and the weight when it can still change (rule 8: not a rider's weight).
  */
-export async function editOrder(id, { service, kg, bags }) {
+export async function editOrder(id, { service, kg, bags, rush, userId = null }) {
   mutate((data) => {
     const order = findOrder(data, id)
     if (!canEditOrder(order)) throw new Error('Only received, unpaid orders can be edited.')
@@ -435,7 +471,12 @@ export async function editOrder(id, { service, kg, bags }) {
       if (!roundKg(kg)) throw new Error('Enter the weight')
       order.kg = Number(kg)
       order.weighedBy = 'staff'
+      order.weighedById = userId
       order.weighedAt = new Date().toISOString()
+    }
+    if (rush != null && rush !== Boolean(order.rush)) {
+      order.rush = rush
+      if (rush) order.rates = { ...order.rates, rushFee: Number(data.settings.rushFee ?? 0) }
     }
     if (bags != null && bags !== '') {
       if (!(Number(bags) >= 1)) throw new Error('Enter the number of bags')

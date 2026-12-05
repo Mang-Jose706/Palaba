@@ -4,7 +4,7 @@
 // - Weight is rounded UP to the whole kg.
 // - Each kg over 7 adds 1/7 of the session price.
 //   Example: 10 kg wash, dry & fold = 175 + 3 × 25 = ₱250.
-// - Pickup fee and delivery fee are flat amounts from Settings.
+// - Pickup fee, delivery fee and rush fee are flat amounts from Settings.
 
 export const SESSION_KG = 7
 
@@ -73,10 +73,13 @@ export function computePrice({
   delivery = false,
   pickupFee = 0,
   deliveryFee = 0,
+  rush = false,
+  rushFee = 0,
 }) {
   const billableKg = roundKg(kg)
   const laundry = laundryPrice(kg, sessionPrice)
   const f = fees({ pickup, delivery }, { pickupFee, deliveryFee })
+  const rushCharge = rush ? Number(rushFee ?? 0) : 0
   return {
     billableKg,
     sessions: sessionsFor(kg),
@@ -85,8 +88,9 @@ export function computePrice({
     laundry,
     pickupFee: f.pickupFee,
     deliveryFee: f.deliveryFee,
-    fees: f.total,
-    total: laundry == null ? null : laundry + f.total,
+    rushFee: rushCharge,
+    fees: f.total + rushCharge,
+    total: laundry == null ? null : laundry + f.total + rushCharge,
   }
 }
 
@@ -104,6 +108,8 @@ export function orderPrice(order) {
     delivery: order.returnMethod === 'home_delivery',
     pickupFee: rates.pickupFee ?? 0,
     deliveryFee: rates.deliveryFee ?? 0,
+    rush: Boolean(order.rush),
+    rushFee: rates.rushFee ?? 0,
   })
 }
 
@@ -118,6 +124,7 @@ export function ratesFromSettings(service, settings) {
     sessionPrice: Number(settings.prices?.[service] ?? 0),
     pickupFee: Number(settings.pickupFee ?? 0),
     deliveryFee: Number(settings.deliveryFee ?? 0),
+    rushFee: Number(settings.rushFee ?? 0),
   }
 }
 

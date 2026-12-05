@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import TextButton from '../components/TextButton.jsx'
-import { useParams } from 'react-router-dom'
-import { Check, Copy, Printer, Undo2 } from 'lucide-react'
+import { useNavigate, useParams } from 'react-router-dom'
+import { Check, Copy, Printer, RotateCcw, Undo2 } from 'lucide-react'
 import BackLink from '../components/BackLink.jsx'
 import { MobileTopBar } from '../components/MobileHeader.jsx'
 import Badge, { UnclaimedBadge } from '../components/Badge.jsx'
@@ -10,6 +10,8 @@ import Card from '../components/Card.jsx'
 import ClaimSlip from '../components/ClaimSlip.jsx'
 import Notice from '../components/Notice.jsx'
 import PriceLines from '../components/PriceLines.jsx'
+import ClothesList from '../components/ClothesList.jsx'
+import EditClothesDialog from '../dialogs/EditClothesDialog.jsx'
 import StatusTracker from '../components/StatusTracker.jsx'
 import { cx, focusRing, pageShell } from '../components/cx.js'
 import useApiData from '../components/useApiData.js'
@@ -40,7 +42,9 @@ import {
   showCannotCancel,
   statusHeadline,
   statusSteps,
+  isWeighed,
 } from '../utils/orderRules.js'
+import { rebookLink } from '../utils/rebook.js'
 import { formatPeso, orderPrice, roundKg, sessionsFor } from '../utils/pricing.js'
 import { formatDateTime, formatLongDay, formatMobile, formatShortDate, fromDateKey } from '../utils/format.js'
 import { useBackTo } from '../components/backTo.js'
@@ -77,10 +81,12 @@ function Row({ label, children, strong }) {
 export default function OrderDetails() {
   const backTo = useBackTo()
   const { id } = useParams()
+  const navigate = useNavigate()
   const { user } = useAuth()
   const order = useApiData(() => getOrder(id), [id])
   const settings = useApiData(() => getSettings(), [])
   const [dialog, setDialog] = useState(null)
+  const [editingClothes, setEditingClothes] = useState(false)
   const [notice, setNotice] = useState(null)
   const [copied, setCopied] = useState(false)
   const [editingNote, setEditingNote] = useState(false)
@@ -168,6 +174,9 @@ export default function OrderDetails() {
       <Button variant="secondary" icon={Printer} onClick={() => window.print()}>
         Print slip
       </Button>
+      <Button variant="secondary" icon={RotateCcw} onClick={() => navigate(rebookLink(o))}>
+        Rebook
+      </Button>
     </>
   )
 
@@ -181,6 +190,7 @@ export default function OrderDetails() {
         <div className="flex flex-wrap items-center gap-2 md:gap-3">
           <h1 className="text-[28px] leading-9 font-bold tracking-tight text-navy max-md:sr-only">{o.id}</h1>
           <Badge tone={statusTone}>{statusHeadline(o)}</Badge>
+          {o.rush && <Badge tone="danger">Rush</Badge>}
           <UnclaimedBadge order={o} settings={settings.data} />
         </div>
         {/* Desktop: actions in the header (Figma). Phones: below Payment (staff-mobile-order-details.html). */}
@@ -211,6 +221,13 @@ export default function OrderDetails() {
                 {o.kg !== kg && ` · scale read ${o.kg} kg`}
               </p>
             )}
+            <dl className="border-t border-line pt-3">
+              <Row label="Weighed by">
+                {!isWeighed(o)
+                  ? 'Not weighed yet · staff weigh at the shop'
+                  : [o.weighedByName ?? (o.weighedBy === 'rider' ? 'Rider' : 'Shop staff'), o.weighedAt && formatDateTime(o.weighedAt)].filter(Boolean).join(' · ')}
+              </Row>
+            </dl>
           </SectionCard>
 
           <SectionCard
@@ -245,6 +262,13 @@ export default function OrderDetails() {
                 </TextButton>
               </div>
             )}
+          </SectionCard>
+
+          <SectionCard
+            title="List of clothes"
+            action={!isClosed(o) && <LinkButton onClick={() => setEditingClothes(true)}>{o.items?.length ? 'Edit list' : 'Add list'}</LinkButton>}
+          >
+            <ClothesList items={o.items} empty="No list yet." />
           </SectionCard>
 
           {o.type === 'drop_off' && o.deliveryTo && (
@@ -403,6 +427,9 @@ export default function OrderDetails() {
                     {method} · {formatShortDate(o.payment.paidAt)}
                   </Row>
                   {o.payment.reference && <Row label="Reference">{o.payment.reference}</Row>}
+                  <Row label="Collected by">
+                    {[o.collectedByName ?? 'Shop', formatDateTime(o.payment.paidAt)].join(' · ')}
+                  </Row>
                 </>
               ) : o.status === 'cancelled' ? (
                 <Row label="Amount due" strong>
@@ -454,6 +481,17 @@ export default function OrderDetails() {
       <div aria-hidden="true" className="pointer-events-none fixed top-0 -left-[10000px] w-[360px]">
         {settings.data && <ClaimSlip order={o} settings={settings.data} trackingUrl={trackingLink(o)} />}
       </div>
+
+      {editingClothes && (
+        <EditClothesDialog
+          order={o}
+          onClose={() => setEditingClothes(false)}
+          onDone={(text) => {
+            setEditingClothes(false)
+            setNotice({ tone: 'success', text })
+          }}
+        />
+      )}
 
       <OrderDialogs
         dialog={dialog}

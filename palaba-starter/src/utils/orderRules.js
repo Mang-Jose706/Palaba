@@ -316,6 +316,28 @@ export function unclaimedLabel(order, settings, now = new Date()) {
   return `Unclaimed ${days} ${days === 1 ? 'day' : 'days'}`
 }
 
+/** Customer wording: who weighs the laundry. Works on orders and on public tracking data. */
+export function weighingNote(order) {
+  if (!isWeighed(order)) return 'Our staff will weigh it at the shop. The rider never weighs.'
+  if (order.weighedBy === 'rider') return 'Weighed by our rider at your door.'
+  return 'Weighed by our staff at the shop.'
+}
+
+/**
+ * Customer wording: when payment is collected, or when and where it was.
+ * @param {object} order   needs paymentOption and returnMethod
+ * @param {'rider'|'shop'|null} collectedBy  null while unpaid
+ */
+export function paymentTimingNote(order, collectedBy = null) {
+  if (collectedBy === 'rider') return 'Collected by our rider on delivery.'
+  if (collectedBy === 'shop') {
+    return order.paymentOption === 'pay_now' ? 'Collected at the shop when the order was made.' : 'Collected by the shop.'
+  }
+  if (isHomeDelivery(order)) return 'After weighing: by e-wallet to the shop, or to the rider on delivery.'
+  if (order.type === 'home_pickup') return 'After weighing: by e-wallet, or at the shop before you take your laundry.'
+  return 'At the shop, when you pick up your laundry.'
+}
+
 /** Rule 6: "Paid" or "Unpaid · ₱175 due". */
 export function paymentLabel(order) {
   if (isPaid(order)) return 'Paid'

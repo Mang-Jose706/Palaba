@@ -3,6 +3,7 @@ import Modal from '../components/Modal.jsx'
 import Button from '../components/Button.jsx'
 import ChoiceCards from '../components/ChoiceCards.jsx'
 import Input from '../components/Input.jsx'
+import Checkbox from '../components/Checkbox.jsx'
 import Notice from '../components/Notice.jsx'
 import PriceLines from '../components/PriceLines.jsx'
 import useApiData from '../components/useApiData.js'
@@ -15,20 +16,22 @@ import { ErrorNotice, useSubmit } from './shared.jsx'
  * Fix a mistake on a received, unpaid order: service, weight, bags.
  * Price is recomputed with computePrice (via orderPrice).
  */
-export default function EditOrderDialog({ order, onClose, onDone }) {
+export default function EditOrderDialog({ order, user, onClose, onDone }) {
   const settings = useApiData(() => getSettings(), [])
   const [service, setService] = useState(order.service)
   const [kg, setKg] = useState(order.kg != null ? String(order.kg) : '')
   const [bags, setBags] = useState(String(order.bags ?? 1))
+  const [rush, setRush] = useState(Boolean(order.rush))
   const { busy, error, run } = useSubmit()
   const weighable = canWeigh(order)
 
   const rates = service === order.service || !settings.data ? order.rates : ratesFromSettings(service, settings.data)
-  const preview = orderPrice({ ...order, service, rates, kg: weighable ? roundKg(kg) : order.kg })
+  const rushFee = rush && !order.rush ? settings.data?.rushFee ?? 0 : rates?.rushFee ?? 0
+  const preview = orderPrice({ ...order, service, rush, rates: { ...rates, rushFee }, kg: weighable ? roundKg(kg) : order.kg })
 
   function submit() {
     run(async () => {
-      await editOrder(order.id, { service, kg: weighable ? kg : undefined, bags })
+      await editOrder(order.id, { service, kg: weighable ? kg : undefined, bags, rush, userId: user?.id })
       onDone(`Saved changes to ${order.id}.`)
     })
   }
@@ -67,6 +70,9 @@ export default function EditOrderDialog({ order, onClose, onDone }) {
         )}
         <Input label="Bags" type="number" inputMode="numeric" min="1" value={bags} onChange={(e) => setBags(e.target.value)} />
       </div>
+      <Checkbox checked={rush} onChange={setRush}>
+        Rush laundry
+      </Checkbox>
       <PriceLines price={preview} service={service} sessionPrice={rates?.sessionPrice ?? 0} />
       <ErrorNotice error={error} />
     </Modal>
