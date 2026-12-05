@@ -11,6 +11,7 @@ import ClaimSlip from '../components/ClaimSlip.jsx'
 import Notice from '../components/Notice.jsx'
 import PriceLines from '../components/PriceLines.jsx'
 import ClothesList from '../components/ClothesList.jsx'
+import LiveMap from '../components/LiveMap.jsx'
 import EditClothesDialog from '../dialogs/EditClothesDialog.jsx'
 import StatusTracker from '../components/StatusTracker.jsx'
 import { cx, focusRing, pageShell } from '../components/cx.js'
@@ -45,6 +46,7 @@ import {
   isWeighed,
 } from '../utils/orderRules.js'
 import { rebookLink } from '../utils/rebook.js'
+import { liveLocation } from '../utils/location.js'
 import { sessionsNeeded, washDay } from '../utils/capacity.js'
 import { formatPeso, orderPrice, roundKg, sessionsFor } from '../utils/pricing.js'
 import { formatDateTime, formatLongDay, formatMobile, formatShortDate, fromDateKey } from '../utils/format.js'
@@ -269,6 +271,12 @@ export default function OrderDetails() {
               </div>
             )}
           </SectionCard>
+
+          {liveLocation(o) && (
+            <SectionCard title="Rider location">
+              <LiveMap location={liveLocation(o)} />
+            </SectionCard>
+          )}
 
           <SectionCard
             title="List of clothes"

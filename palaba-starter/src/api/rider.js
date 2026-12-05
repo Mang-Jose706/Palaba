@@ -4,6 +4,7 @@
 import { orderPrice, orderTotal } from '../utils/pricing.js'
 import { isPaid } from '../utils/orderRules.js'
 import { toDateKey } from '../utils/format.js'
+import { TRIP_STATUSES, isValidCoords } from '../utils/location.js'
 import { getData, mutate, respond, snapshot } from './store.js'
 import { getOrder, changeStatus } from './orders.js'
 
@@ -99,6 +100,25 @@ export async function completePickup(id, { riderId, bags, note = '' }) {
   return changeStatus(id, 'received', { by: riderId })
 }
 
+/** The assigned rider's GPS position while on a pickup or delivery trip. */
+export async function shareLocation(id, { riderId, lat, lng, accuracy = null }) {
+  if (!isValidCoords(lat, lng)) throw new Error('That location is not valid.')
+  mutate((data) => {
+    const o = findRiderOrder(data, id, riderId)
+    if (!riderId || o.riderId !== riderId) throw new Error('This trip is not assigned to you.')
+    if (!TRIP_STATUSES.includes(o.status)) throw new Error('This trip is already done.')
+    o.live = { lat, lng, accuracy: Number.isFinite(accuracy) ? Math.round(accuracy) : null, at: new Date().toISOString() }
+  })
+  return respond(true)
+}
+
+export async function stopSharingLocation(id, { riderId }) {
+  mutate((data) => {
+    findRiderOrder(data, id, riderId).live = null
+  })
+  return respond(true)
+}
+
 /** Record the FULL payment at the door on delivery (rule 2). */
 export async function recordDeliveryPayment(id, { riderId, method, reference = '' }) {
   if (!RIDER_PAYMENT_METHODS.some((m) => m.id === method)) throw new Error('Choose how the customer paid')
@@ -129,6 +149,7 @@ export async function reportTripProblem(id, { riderId, reason, nextStep = 'shop_
   const updated = mutate((data) => {
     const o = findRiderOrder(data, id, riderId)
     if (!['pickup_scheduled', 'out_for_delivery'].includes(o.status)) throw new Error('This trip is already done.')
+    o.live = null
     o.tripIssues = [
       ...(o.tripIssues ?? []),
       {

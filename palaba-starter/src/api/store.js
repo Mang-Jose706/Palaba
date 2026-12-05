@@ -74,6 +74,15 @@ export function resetData(seed = mockData) {
   listeners.forEach((l) => l())
 }
 
+// Another tab saved: drop the cached copy and tell listeners to reload.
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (e) => {
+    if (e.key !== KEY) return
+    memory = null
+    listeners.forEach((l) => l())
+  })
+}
+
 /** Return a copy so callers can't mutate stored data by accident. */
 export function snapshot(value) {
   return value == null ? value : clone(value)

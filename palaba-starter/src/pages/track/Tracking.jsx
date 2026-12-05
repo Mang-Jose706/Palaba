@@ -1,13 +1,14 @@
 // Public customer tracking page /t/:code.
 // No login. Shows status steps (no times), the amount due and a Call the shop button.
 
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { Check, Phone } from 'lucide-react'
 import Card from '../../components/Card.jsx'
 import Logo from '../../components/Logo.jsx'
 import Badge from '../../components/Badge.jsx'
 import ClothesList from '../../components/ClothesList.jsx'
+import LiveMap from '../../components/LiveMap.jsx'
 import { cx, focusRing } from '../../components/cx.js'
 import useApiData from '../../components/useApiData.js'
 import { getOrderByTrackingCode, getShopContact } from '../../api/index.js'
@@ -135,7 +136,13 @@ function CallButton({ phone }) {
 
 export default function Tracking() {
   const { code } = useParams()
-  const track = useApiData(() => getOrderByTrackingCode(code), [code])
+  // Check again every 10 seconds, for the rider's position and its age.
+  const [tick, setTick] = useState(0)
+  useEffect(() => {
+    const t = setInterval(() => setTick((n) => n + 1), 10_000)
+    return () => clearInterval(t)
+  }, [])
+  const track = useApiData(() => getOrderByTrackingCode(code), [code, tick])
   const shop = useApiData(() => getShopContact(), [])
   const o = track.data
 
@@ -176,6 +183,13 @@ export default function Tracking() {
         <h1 className="text-[28px] leading-9 font-bold tracking-tight text-navy">{title}</h1>
         {sub && <p className="text-sm text-muted">{sub}</p>}
       </div>
+
+      {o.location && (
+        <Card className="flex flex-col gap-2 p-4">
+          <p className="font-semibold text-navy">{o.riderFirstName ? `Where ${o.riderFirstName} is` : 'Where your rider is'}</p>
+          <LiveMap location={o.location} />
+        </Card>
+      )}
 
       {/* Status steps — no times on purpose. */}
       <Card className="p-4">

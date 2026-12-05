@@ -25,6 +25,7 @@ import { getData, mutate, newId, respond, snapshot } from './store.js'
 import { formatShortDate, fromDateKey, isValidMobile, normalizeMobile, toDateKey } from '../utils/format.js'
 import { sendOrderText, textKindFor, textToSend } from './sms.js'
 import { cleanClothes } from '../utils/clothes.js'
+import { liveLocation } from '../utils/location.js'
 import { hasRoom, sessionsNeeded, slotsFor, slotsLabel } from '../utils/capacity.js'
 
 // ── helpers ───────────────────────────────────────────────────────────
@@ -137,6 +138,7 @@ export async function getOrderByTrackingCode(code) {
     paid: Boolean(order.payment) && !order.payment.refundedAt,
     paymentMethod: order.payment?.method ?? null,
     weighedBy: order.weighedBy ?? null,
+    location: liveLocation(order),
     collectedBy: collectorRole(order),
     rush: Boolean(order.rush),
     items: order.items ?? [],
@@ -322,6 +324,7 @@ export async function changeStatus(id, to, { by = null } = {}) {
     }
     const now = new Date().toISOString()
     order.status = to
+    order.live = null // a shared position belongs to one trip
     if (to === 'in_progress') order.startedAt = now
     if (to === 'ready') order.readyAt = now
     if (['claimed', 'delivered', 'cancelled'].includes(to)) order.closedAt = now
@@ -377,6 +380,7 @@ export async function undoLastStatus(id, { by = null } = {}) {
     if (!undo) throw new Error('This status change can’t be undone.')
     const now = new Date().toISOString()
     order.status = undo.to
+    order.live = null
     // Clear what the undone step set.
     if (undo.from === 'in_progress') order.startedAt = null
     if (undo.from === 'ready') order.readyAt = null
@@ -461,6 +465,7 @@ export async function updateOrder(id, patch) {
       if (!canChangeRider(order)) throw new Error("This order's rider can't be changed now.")
       const rider = data.riders.find((r) => r.id === patch.riderId)
       if (!rider || !rider.active) throw new Error('Choose an active rider')
+      if (order.riderId !== rider.id) order.live = null
       order.riderId = rider.id
     }
     if ('bags' in patch) {

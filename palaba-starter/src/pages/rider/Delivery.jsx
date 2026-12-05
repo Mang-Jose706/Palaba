@@ -7,6 +7,7 @@ import Card from '../../components/Card.jsx'
 import ContactCard from '../../components/ContactCard.jsx'
 import Input from '../../components/Input.jsx'
 import Notice from '../../components/Notice.jsx'
+import ShareLocation from '../../components/ShareLocation.jsx'
 import PriceLines from '../../components/PriceLines.jsx'
 import SegmentedControl from '../../components/SegmentedControl.jsx'
 import { cx, focusRing } from '../../components/cx.js'
@@ -78,6 +79,8 @@ export default function Delivery() {
           <Notice tone="warning">Collect the full {formatPeso(price.total)} before handing over the laundry.</Notice>
         )}
       </Card>
+
+      {o.status === 'out_for_delivery' && <ShareLocation order={o} riderId={user.id} />}
 
       {!paid && o.status === 'out_for_delivery' && (
         <Card as="section" className="flex flex-col gap-3 p-4">
