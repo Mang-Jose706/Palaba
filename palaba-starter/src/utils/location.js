@@ -28,3 +28,8 @@ export function ageLabel(seconds) {
   const minutes = Math.floor(seconds / 60)
   return minutes < 60 ? `${minutes} min ago` : 'over an hour ago'
 }
+
+/** Google Maps directions from where the rider is to an address (an ordinary link, no API key). */
+export function directionsUrl(address) {
+  return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(address ?? '')}`
+}

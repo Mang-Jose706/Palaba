@@ -1,7 +1,8 @@
-import { MapPin, Phone } from 'lucide-react'
+import { Navigation, Phone } from 'lucide-react'
 import Card from './Card.jsx'
 import { cx, focusRing } from './cx.js'
 import { formatMobile } from '../utils/format.js'
+import { directionsUrl } from '../utils/location.js'
 
 const action = cx(
   'flex min-h-control-mobile flex-1 items-center justify-center gap-2 rounded-control bg-tint text-[15px] font-semibold text-accent hover:bg-[#dce9fd]',
@@ -9,11 +10,11 @@ const action = cx(
 )
 
 /**
- * Customer name, number and address with big Call / Open map buttons (rider pages).
+ * Customer name, number and address with big Call / Navigate buttons (rider pages).
  * `onCall` lets the page log the call attempt.
  */
 export default function ContactCard({ customer, address, landmark, onCall }) {
-  const mapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address ?? '')}`
+  const mapUrl = directionsUrl(address)
   return (
     <Card className="flex flex-col gap-3 p-4">
       <div>
@@ -30,8 +31,8 @@ export default function ContactCard({ customer, address, landmark, onCall }) {
           Call
         </a>
         <a href={mapUrl} target="_blank" rel="noopener noreferrer" className={action}>
-          <MapPin className="size-4.5" aria-hidden="true" />
-          Open map
+          <Navigation className="size-4.5" aria-hidden="true" />
+          Navigate
         </a>
       </div>
     </Card>

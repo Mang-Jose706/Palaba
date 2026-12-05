@@ -3,7 +3,7 @@ import { shareLocation, stopSharingLocation, completePickup, createOrder } from 
 import { getOrder, getOrderByTrackingCode, updateOrder } from './orders.js'
 import { resetData } from './store.js'
 import sampleData from '../test/sampleData.js'
-import { liveLocation } from '../utils/location.js'
+import { directionsUrl, liveLocation } from '../utils/location.js'
 import { upcomingDays } from '../utils/format.js'
 
 const here = { riderId: 'r-01', lat: 14.5995, lng: 120.9842, accuracy: 12 }
@@ -50,6 +50,10 @@ describe('rider GPS location', () => {
     await completePickup(o.id, { riderId: 'r-02' })
     expect((await getOrder(o.id)).live).toBeNull()
     await expect(shareLocation(o.id, { ...here, riderId: 'r-02' })).rejects.toThrow(/trip/)
+  })
+
+  it('builds a Google Maps directions link for the rider', () => {
+    expect(directionsUrl('Purok 1, San Jose')).toBe('https://www.google.com/maps/dir/?api=1&destination=Purok%201%2C%20San%20Jose')
   })
 
   it('is marked paused when old', () => {
