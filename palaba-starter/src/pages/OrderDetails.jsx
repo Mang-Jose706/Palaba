@@ -45,6 +45,7 @@ import {
   isWeighed,
 } from '../utils/orderRules.js'
 import { rebookLink } from '../utils/rebook.js'
+import { sessionsNeeded, washDay } from '../utils/capacity.js'
 import { formatPeso, orderPrice, roundKg, sessionsFor } from '../utils/pricing.js'
 import { formatDateTime, formatLongDay, formatMobile, formatShortDate, fromDateKey } from '../utils/format.js'
 import { useBackTo } from '../components/backTo.js'
@@ -221,7 +222,12 @@ export default function OrderDetails() {
                 {o.kg !== kg && ` · scale read ${o.kg} kg`}
               </p>
             )}
-            <dl className="border-t border-line pt-3">
+            <dl className="flex flex-col gap-2.5 border-t border-line pt-3">
+              {['received', 'pickup_scheduled'].includes(o.status) && (
+                <Row label="Wash day">
+                  {formatLongDay(fromDateKey(washDay(o)))} · {sessionsNeeded(o)} {sessionsNeeded(o) === 1 ? 'slot' : 'slots'}
+                </Row>
+              )}
               <Row label="Weighed by">
                 {!isWeighed(o)
                   ? 'Not weighed yet · staff weigh at the shop'

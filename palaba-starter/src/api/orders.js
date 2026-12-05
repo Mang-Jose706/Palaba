@@ -22,9 +22,10 @@ import {
   statusSteps,
 } from '../utils/orderRules.js'
 import { getData, mutate, newId, respond, snapshot } from './store.js'
-import { isValidMobile, normalizeMobile } from '../utils/format.js'
+import { formatShortDate, fromDateKey, isValidMobile, normalizeMobile, toDateKey } from '../utils/format.js'
 import { sendOrderText, textKindFor, textToSend } from './sms.js'
 import { cleanClothes } from '../utils/clothes.js'
+import { hasRoom, sessionsNeeded, slotsFor, slotsLabel } from '../utils/capacity.js'
 
 // ── helpers ───────────────────────────────────────────────────────────
 
@@ -68,6 +69,18 @@ function newTrackingCode() {
 function collectorRole(order) {
   if (!order.payment || order.payment.refundedAt) return null
   return String(order.payment.recordedBy ?? '').startsWith('r-') ? 'rider' : 'shop'
+}
+
+/** Rule: a full washing day takes no more orders. */
+function checkSlots(data, date, order, excludeId) {
+  const today = toDateKey(new Date())
+  const day = date > today ? date : today
+  const slots = slotsFor(data.orders, data.settings.dailySessions, day, { today, excludeId })
+  const need = sessionsNeeded(order)
+  if (hasRoom(slots, need)) return
+  const when = formatShortDate(fromDateKey(day))
+  if (slots.left === 0) throw new Error(`${when} is full. Choose another day.`)
+  throw new Error(`${when} has only ${slotsLabel(slots)} and this order needs ${need}. Choose another day.`)
 }
 
 // ── reads ─────────────────────────────────────────────────────────────
@@ -145,6 +158,12 @@ export async function getShopContact() {
   return respond({ name: settings.shopName, phone: settings.shopPhone, address: settings.shopAddress })
 }
 
+/** Washing slots used and left for each date key. */
+export async function getSlots(dates, { excludeId } = {}) {
+  const { orders, settings } = getData()
+  return respond(dates.map((d) => slotsFor(orders, settings.dailySessions, d, { excludeId })))
+}
+
 /** Dashboard tab counts and summary cards. */
 export async function getDashboardSummary(now = new Date()) {
   const { orders, settings } = getData()
@@ -182,6 +201,7 @@ export async function getDashboardSummary(now = new Date()) {
  * @param {'shop_pickup'|'home_delivery'} [input.returnMethod]
  * @param {string} input.paymentOption
  * @param {{ method, reference? }} [input.payment]  required when paymentOption is "pay_now"
+ * @param {string} [input.washDate]   drop-off: the washing day ("2026-11-08", default today)
  * @param {{ date, address, landmark? }} [input.pickup]  required for home pickup
  * @param {string} [input.riderId]
  * @param {{ address, landmark? }} [input.deliveryTo]  required for a drop-off delivered back home
@@ -208,7 +228,14 @@ export async function createOrder(input) {
     throw new Error('Choose a payment method')
   }
 
+  const today = toDateKey(new Date())
+  const washDate = type === 'drop_off' ? (input.washDate > today ? input.washDate : today) : null
+  if (washDate && input.promisedAt && toDateKey(input.promisedAt) < washDate) {
+    throw new Error("The promised date can't be before the wash day")
+  }
+
   const created = mutate((data) => {
+    checkSlots(data, washDate ?? input.pickup.date, { kg: type === 'drop_off' ? input.kg : null })
     let customerId = input.customerId
     if (!customerId) {
       const c = input.customer
@@ -251,6 +278,7 @@ export async function createOrder(input) {
       paymentOption,
       payment: null,
       status,
+      washDate,
       riderId: type === 'home_pickup' || deliveredDropOff ? input.riderId ?? null : null,
       deliveryTo: deliveredDropOff ? { address: input.deliveryTo.address.trim(), landmark: input.deliveryTo.landmark?.trim() ?? '' } : null,
       pickup: type === 'home_pickup' ? { landmark: '', ...input.pickup } : null,
@@ -421,6 +449,7 @@ export async function updateOrder(id, patch) {
       if (!canReschedulePickup(order)) throw new Error('This pickup is already done.')
       const p = { ...order.pickup, ...patch.pickup }
       if (!p.date || !p.address?.trim()) throw new Error('Enter the pickup date and address')
+      if (p.date !== order.pickup?.date) checkSlots(data, p.date, order, order.id)
       order.pickup = p
     }
     if ('deliveryTo' in patch) {

@@ -146,6 +146,32 @@ function Unclaimed({ settings }) {
   )
 }
 
+function Slots({ settings }) {
+  const [value, setValue] = useState(String(settings.dailySessions ?? 0))
+  const [msg, setMsg] = useFlash()
+  async function save(e) {
+    e.preventDefault()
+    try {
+      if (value === '') throw new Error('Enter the number of washing slots.')
+      await updateSettings({ dailySessions: Number(value) })
+      setMsg({ tone: 'success', text: 'Washing slots saved.' })
+    } catch (err) {
+      setMsg({ tone: 'danger', text: err.message })
+    }
+  }
+  return (
+    <SectionCard title="Laundry slots" subtitle={`One slot is one washing session (up to ${SESSION_KG} kg). 0 means no limit.`}>
+      <form onSubmit={save} noValidate className="flex flex-col gap-4">
+        <Input label="Slots per day" type="number" inputMode="numeric" min="0" step="1" value={value} onChange={(e) => setValue(e.target.value)} />
+        <Button type="submit" variant="secondary" fullWidth>
+          Save slots
+        </Button>
+        <Flash msg={msg} />
+      </form>
+    </SectionCard>
+  )
+}
+
 function Prices({ settings }) {
   const confirm = useConfirm()
   const [editing, setEditing] = useState(null) // service id
@@ -394,6 +420,7 @@ export default function Settings() {
           <div className="flex flex-col gap-4">
             <ShopDetails settings={s} />
             <Fees settings={s} />
+            <Slots settings={s} />
             <Unclaimed settings={s} />
           </div>
           <div className="flex flex-col gap-6">

@@ -18,7 +18,8 @@ import PriceLines from '../components/PriceLines.jsx'
 import useApiData from '../components/useApiData.js'
 import { useAuth } from '../components/AuthProvider.jsx'
 import { useConfirm } from '../components/ConfirmProvider.jsx'
-import { createOrder, findCustomerByMobile, getCustomer, getOrder, getSettings, listRiders, updateCustomer } from '../api/index.js'
+import { createOrder, findCustomerByMobile, getCustomer, getOrder, getSettings, getSlots, listRiders, updateCustomer } from '../api/index.js'
+import { dayOptions, hasRoom, sessionsNeeded } from '../utils/capacity.js'
 import { SERVICES, computePrice, formatPeso, roundKg } from '../utils/pricing.js'
 import { PAYMENT_METHODS, paymentOptionsFor } from '../utils/orderRules.js'
 import { formatMobile, fromDateKey, isValidMobile, normalizeMobile, upcomingDays } from '../utils/format.js'
@@ -92,6 +93,7 @@ export default function NewOrder() {
   const [promiseDay, setPromiseDay] = useState(days[1].value)
   const [promiseTime, setPromiseTime] = useState('16')
   const [notes, setNotes] = useState('')
+  const [washDate, setWashDate] = useState(days[0].value)
   // Home pickup
   const [address, setAddress] = useState('')
   const [landmark, setLandmark] = useState('')
@@ -111,6 +113,23 @@ export default function NewOrder() {
 
   const s = settings.data
   const options = useMemo(() => paymentOptionsFor(type, returnMethod), [type, returnMethod])
+
+  // Laundry slots: full days can't be chosen.
+  const slots = useApiData(() => getSlots(days.map((d) => d.value)), [])
+  const need = sessionsNeeded({ kg: isPickup ? null : kg })
+  const dayChoices = dayOptions(days, slots.data, need)
+  const chosenDay = isPickup ? pickupDay : washDate
+  useEffect(() => {
+    const current = slots.data?.find((x) => x.date === chosenDay)
+    if (!current || hasRoom(current, need)) return
+    const free = slots.data.find((x) => hasRoom(x, need))
+    if (free) (isPickup ? setPickupDay : setWashDate)(free.date)
+  }, [slots.data, need, chosenDay, isPickup])
+  // Promise the day after washing; a rush order is promised on its wash day.
+  useEffect(() => {
+    const i = days.findIndex((d) => d.value === washDate)
+    setPromiseDay(days[Math.min(days.length - 1, i + (rush ? 0 : 1))].value)
+  }, [washDate, rush, days])
 
   // Defaults that depend on loaded data / the chosen tab.
   useEffect(() => {
@@ -148,12 +167,6 @@ export default function NewOrder() {
       })
       .catch(() => setFormError(`Order ${fromId} could not be copied.`))
   }, [fromId])
-
-  function toggleRush(on) {
-    setRush(on)
-    // A rush order is promised for today unless staff pick another day.
-    setPromiseDay(days[on ? 0 : 1].value)
-  }
 
   // A saved customer, picked from the name suggestions or found by number.
   function selectCustomer(c) {
@@ -220,6 +233,8 @@ export default function NewOrder() {
     if (!isValidMobile(mobile)) e.mobile = 'Enter an 11-digit mobile number starting with 09.'
     if (!name.trim()) e.name = 'Enter the customer name.'
     if (!isPickup && !billableKg) e.kg = 'Enter the weight.'
+    if (dayChoices.find((d) => d.value === chosenDay)?.disabled) e.day = 'Not enough washing slots on this day. Choose another.'
+    if (!isPickup && promiseDay < washDate) e.promise = "The promised date can't be before the wash day."
     if ((isPickup || deliveredHome) && !address.trim()) e.address = isPickup ? 'Enter the pickup address.' : 'Enter the delivery address.'
     if ((isPickup || deliveredHome) && !riderId) e.riderId = 'Choose a rider.'
     if (!isPickup && paymentOption === 'pay_now' && method !== 'cash' && !reference.trim()) {
@@ -317,6 +332,7 @@ export default function NewOrder() {
         order = await createOrder({
           ...base,
           kg: Number(kg),
+          washDate,
           returnMethod,
           riderId: deliveredHome ? riderId : undefined,
           deliveryTo: deliveredHome ? { address: address.trim(), landmark: landmark.trim() } : undefined,
@@ -409,7 +425,7 @@ export default function NewOrder() {
             <SectionCard title="Pickup address">
               <Input label="Address" value={address} onChange={(e) => setAddress(e.target.value)} error={errors.address} placeholder="House no., street, barangay" />
               <Input label="Landmark" value={landmark} onChange={(e) => setLandmark(e.target.value)} placeholder="Near the chapel, blue gate" />
-              <Select label="Pickup date" value={pickupDay} onChange={(e) => setPickupDay(e.target.value)} options={days} />
+              <Select label="Pickup date" value={pickupDay} onChange={(e) => setPickupDay(e.target.value)} options={dayChoices} error={errors.day} />
               <Select
                 label="Rider for the pickup"
                 value={riderId}
@@ -458,9 +474,10 @@ export default function NewOrder() {
                   onChange={(e) => setKg(e.target.value)}
                   error={errors.kg}
                 />
+                <Select label="Wash day" value={washDate} onChange={(e) => setWashDate(e.target.value)} options={dayChoices} error={errors.day} />
               </div>
             )}
-            <Checkbox checked={rush} onChange={toggleRush}>
+            <Checkbox checked={rush} onChange={setRush}>
               Rush laundry (+{formatPeso(s?.rushFee ?? 0)})
             </Checkbox>
           </SectionCard>
@@ -477,7 +494,7 @@ export default function NewOrder() {
           ) : (
             <SectionCard title={deliveredHome ? 'Promised delivery' : 'Promised pickup'}>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <Select label="Date" value={promiseDay} onChange={(e) => setPromiseDay(e.target.value)} options={days} />
+                <Select label="Date" value={promiseDay} onChange={(e) => setPromiseDay(e.target.value)} options={days.filter((d) => d.value >= washDate)} error={errors.promise} />
                 <Select label="Time" value={promiseTime} onChange={(e) => setPromiseTime(e.target.value)} options={PROMISE_TIMES} />
               </div>
               <Input label="Notes for staff (optional)" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Handle the white shirts separately" />

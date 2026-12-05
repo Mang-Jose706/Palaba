@@ -65,6 +65,7 @@ export default function OrderRow({ order, settings, onAction, showStatus = false
         {showStatus && <StatusBadge status={order.status} />}
         {order.rush && <Badge tone="danger">Rush</Badge>}
         <PaymentBadge order={order} />
+        {order.status === 'received' && order.washDate > toDateKey(new Date()) && <Badge tone="neutral">Wash {formatShortDate(fromDateKey(order.washDate))}</Badge>}
         {isHomeDelivery(order) && ['received', 'in_progress', 'ready'].includes(order.status) && (
           <Badge tone="info">Delivery{order.rider?.name ? ` · ${order.rider.name.split(' ')[0]}` : ''}</Badge>
         )}

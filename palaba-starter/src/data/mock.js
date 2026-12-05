@@ -19,6 +19,8 @@ export const settings = {
   pickupFee: 50,
   deliveryFee: 50,
   rushFee: 50,
+  // Laundry slots: washing sessions the shop can do in a day (0 = no limit).
+  dailySessions: 30,
   unclaimedAfterDays: 3,
 }
 

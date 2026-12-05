@@ -10,6 +10,7 @@ import useApiData from '../components/useApiData.js'
 import { useAuth } from '../components/AuthProvider.jsx'
 import OrderDialogs, { dialogForAction } from '../dialogs/OrderDialogs.jsx'
 import SetupChecklist from '../components/SetupChecklist.jsx'
+import SlotBoard from '../components/SlotBoard.jsx'
 import ActionNotice, { useMarkReady } from '../components/ActionNotice.jsx'
 import { getDashboardSummary, getSettings, listOrders } from '../api/index.js'
 import { formatPeso } from '../utils/pricing.js'
@@ -166,6 +167,8 @@ export default function Dashboard() {
         />
         <StatCard label="Collected today" value={s ? formatPeso(s.collectedToday) : '–'} caption="Paid orders" />
       </section>
+
+      <SlotBoard />
 
       <section aria-label="Order board" className="flex flex-col gap-4">
         <Tabs

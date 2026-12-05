@@ -21,6 +21,11 @@ export async function updateSettings(patch) {
       s[key] = Number(s[key])
       if (!(s[key] >= 0)) throw new Error('Amounts must be 0 or more')
     }
+    if ('dailySessions' in patch) {
+      const n = Number(patch.dailySessions)
+      if (!Number.isInteger(n) || n < 0) throw new Error('Washing slots must be a whole number, 0 or more')
+      s.dailySessions = n
+    }
     for (const [k, v] of Object.entries(s.prices)) {
       s.prices[k] = Number(v)
       if (!(s.prices[k] > 0)) throw new Error('Service prices must be more than 0')

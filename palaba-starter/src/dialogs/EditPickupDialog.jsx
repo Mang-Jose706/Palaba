@@ -5,7 +5,8 @@ import Input from '../components/Input.jsx'
 import Notice from '../components/Notice.jsx'
 import Select from '../components/Select.jsx'
 import useApiData from '../components/useApiData.js'
-import { listRiders, updateOrder } from '../api/index.js'
+import { getSlots, listRiders, updateOrder } from '../api/index.js'
+import { dayOptions, sessionsNeeded } from '../utils/capacity.js'
 import { canChangeRider, canReschedulePickup, openTripIssue } from '../utils/orderRules.js'
 import { upcomingDays } from '../utils/format.js'
 import { ErrorNotice, useSubmit } from './shared.jsx'
@@ -17,6 +18,7 @@ import { ErrorNotice, useSubmit } from './shared.jsx'
 export default function EditPickupDialog({ order, onClose, onDone }) {
   const riders = useApiData(() => listRiders({ activeOnly: true }), [])
   const days = useMemo(() => upcomingDays(7), [])
+  const slots = useApiData(() => getSlots(days.map((d) => d.value), { excludeId: order.id }), [])
   const reschedule = canReschedulePickup(order)
   const [date, setDate] = useState(order.pickup?.date && order.pickup.date >= days[0].value ? order.pickup.date : days[0].value)
   const [address, setAddress] = useState(order.pickup?.address ?? '')
@@ -64,7 +66,9 @@ export default function EditPickupDialog({ order, onClose, onDone }) {
       )}
       {reschedule && (
         <>
-          <Select label="Pickup date" value={date} onChange={(e) => setDate(e.target.value)} options={days} />
+          <Select label="Pickup date" value={date} onChange={(e) => setDate(e.target.value)}
+            options={dayOptions(days, slots.data, sessionsNeeded(order)).map((d) => (d.value === order.pickup?.date ? { ...d, disabled: false } : d))}
+          />
           <Input label="Address" value={address} onChange={(e) => setAddress(e.target.value)} />
           <Input label="Landmark (optional)" value={landmark} onChange={(e) => setLandmark(e.target.value)} />
         </>

@@ -28,7 +28,7 @@ export default function Select({ label, hint, error, options = [], placeholder, 
           {options.map((o) => {
             const opt = typeof o === 'string' ? { value: o, label: o } : o
             return (
-              <option key={opt.value} value={opt.value}>
+              <option key={opt.value} value={opt.value} disabled={opt.disabled}>
                 {opt.label}
               </option>
             )
