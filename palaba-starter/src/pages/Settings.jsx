@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
+import Tabs from '../components/Tabs.jsx'
 import TextButton from '../components/TextButton.jsx'
 import { Plus } from 'lucide-react'
 import Badge from '../components/Badge.jsx'
@@ -405,30 +407,55 @@ function Accounts() {
   )
 }
 
-// Owner only (route guarded in App.jsx).
+const TABS = [
+  { id: 'shop', label: 'Shop' },
+  { id: 'pricing', label: 'Pricing and slots' },
+  { id: 'staff', label: 'Staff and riders' },
+]
+
+// Owner only (route guarded in App.jsx). One group of settings at a time: ?tab=shop|pricing|staff.
 export default function Settings() {
   const settings = useApiData(() => getSettings(), [])
+  const staff = useApiData(() => listStaff(), [])
+  const riders = useApiData(() => listRiders(), [])
+  const [params, setParams] = useSearchParams()
+  const tabId = TABS.some((t) => t.id === params.get('tab')) ? params.get('tab') : 'shop'
   const s = settings.data
+  // A sign-up waiting for approval must not hide inside another tab.
+  const waiting = [...(staff.data ?? []), ...(riders.data ?? [])].filter((p) => p.pending).length
+  const tabs = TABS.map((t) => (t.id === 'staff' && waiting ? { ...t, label: `Staff and riders (${waiting} waiting)` } : t))
 
   return (
     <main className={pageShell}>
       <PageHeader title="Settings" subtitle="Owner only" />
+      <Tabs
+        label="Settings"
+        variant="segment"
+        tabs={tabs}
+        value={tabId}
+        onChange={(id) => setParams(id === 'shop' ? {} : { tab: id }, { replace: true })}
+        className="mt-6 md:max-w-xl"
+      />
       {!s ? (
         <p className="mt-8 text-sm text-muted">Loading…</p>
       ) : (
-        <div className="mt-6 grid grid-cols-1 items-start gap-4 lg:grid-cols-[380px_minmax(0,1fr)]">
-          <div className="flex flex-col gap-4">
-            <ShopDetails settings={s} />
-            <Unclaimed settings={s} />
-          </div>
-          <div className="flex flex-col gap-6">
-            <Prices settings={s} />
-            <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-2">
-              <Fees settings={s} />
-              <Slots settings={s} />
+        <div role="tabpanel" aria-label={TABS.find((t) => t.id === tabId).label} className="mt-6">
+          {tabId === 'shop' && (
+            <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
+              <ShopDetails settings={s} />
+              <Unclaimed settings={s} />
             </div>
-            <Accounts />
-          </div>
+          )}
+          {tabId === 'pricing' && (
+            <div className="flex flex-col gap-6">
+              <Prices settings={s} />
+              <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
+                <Fees settings={s} />
+                <Slots settings={s} />
+              </div>
+            </div>
+          )}
+          {tabId === 'staff' && <Accounts />}
         </div>
       )}
     </main>

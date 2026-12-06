@@ -36,7 +36,7 @@ export default function SetupChecklist() {
     {
       done: staff.data.length > 1 || riders.data.length > 0,
       label: 'Add your staff and riders',
-      to: '/settings',
+      to: '/settings?tab=staff',
     },
     {
       done: orders.data.length > 0,
