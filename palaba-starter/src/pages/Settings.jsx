@@ -419,12 +419,14 @@ export default function Settings() {
         <div className="mt-6 grid grid-cols-1 items-start gap-4 lg:grid-cols-[380px_minmax(0,1fr)]">
           <div className="flex flex-col gap-4">
             <ShopDetails settings={s} />
-            <Fees settings={s} />
-            <Slots settings={s} />
             <Unclaimed settings={s} />
           </div>
           <div className="flex flex-col gap-6">
             <Prices settings={s} />
+            <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-2">
+              <Fees settings={s} />
+              <Slots settings={s} />
+            </div>
             <Accounts />
           </div>
         </div>

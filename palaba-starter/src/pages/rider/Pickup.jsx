@@ -98,6 +98,8 @@ export default function Pickup() {
         onCall={() => logRiderCall(o.id, user.id)}
       />
 
+      {!done && <ShareLocation order={o} riderId={user.id} />}
+
       <Section title="Order">
         <dl className="flex flex-col gap-2.5">
           <Row label="Service">{serviceLabel(o.service)}</Row>
@@ -113,8 +115,6 @@ export default function Pickup() {
         </Notice>
       ) : (
         <>
-          <ShareLocation order={o} riderId={user.id} />
-
           <Section title="Bags">
             <Input
               label="Number of bags"

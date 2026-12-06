@@ -177,7 +177,7 @@ export default function OrderDetails() {
       <Button variant="secondary" icon={Printer} onClick={() => window.print()}>
         Print slip
       </Button>
-      <Button variant="secondary" icon={RotateCcw} onClick={() => navigate(rebookLink(o))}>
+      <Button variant="secondary" icon={RotateCcw} className="max-md:col-span-2" onClick={() => navigate(rebookLink(o))}>
         Rebook
       </Button>
     </>
@@ -210,35 +210,11 @@ export default function OrderDetails() {
 
       <ActionNotice notice={notice} onChange={setNotice} className="mt-4" />
 
-      <div className="mt-4 grid grid-cols-1 items-start gap-4 md:mt-6 lg:grid-cols-[minmax(0,1fr)_360px]">
+      <div className="mt-4 flex flex-col gap-4 md:mt-6 lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start">
         {/* ── Left column ───────────────────────────────── */}
-        <div className="flex flex-col gap-4">
+        <div className="max-lg:contents lg:flex lg:flex-col lg:gap-4">
           <SectionCard
-            title="Items"
-            action={canEditOrder(o) && <LinkButton onClick={() => setDialog({ name: 'edit-order', order: o })}>Edit</LinkButton>}
-          >
-            <PriceLines price={price} service={o.service} sessionPrice={o.rates?.sessionPrice ?? 0} />
-            {kg && (
-              <p className="-mt-1 text-xs text-muted">
-                {kg} kg · {sessionsFor(o.kg)} {sessionsFor(o.kg) === 1 ? 'session' : 'sessions'}
-                {o.kg !== kg && ` · scale read ${o.kg} kg`}
-              </p>
-            )}
-            <dl className="flex flex-col gap-2.5 border-t border-line pt-3">
-              {['received', 'pickup_scheduled'].includes(o.status) && (
-                <Row label="Wash day">
-                  {formatLongDay(fromDateKey(washDay(o)))} · {sessionsNeeded(o)} {sessionsNeeded(o) === 1 ? 'slot' : 'slots'}
-                </Row>
-              )}
-              <Row label="Weighed by">
-                {!isWeighed(o)
-                  ? 'Not weighed yet · staff weigh at the shop'
-                  : [o.weighedByName ?? (o.weighedBy === 'rider' ? 'Rider' : 'Shop staff'), o.weighedAt && formatDateTime(o.weighedAt)].filter(Boolean).join(' · ')}
-              </Row>
-            </dl>
-          </SectionCard>
-
-          <SectionCard
+            className="max-lg:order-2"
             title="Order status"
             action={o.status !== 'cancelled' && <span className="text-sm text-accent">Step {stepNo} of {steps.length}</span>}
           >
@@ -273,12 +249,27 @@ export default function OrderDetails() {
           </SectionCard>
 
           {liveLocation(o) && (
-            <SectionCard title="Rider location">
+            <SectionCard title="Rider location" className="max-lg:order-6">
               <LiveMap location={liveLocation(o)} />
             </SectionCard>
           )}
 
           <SectionCard
+            className="max-lg:order-5"
+            title="Items"
+            action={canEditOrder(o) && <LinkButton onClick={() => setDialog({ name: 'edit-order', order: o })}>Edit</LinkButton>}
+          >
+            <PriceLines price={price} service={o.service} sessionPrice={o.rates?.sessionPrice ?? 0} />
+            {kg && (
+              <p className="-mt-1 text-xs text-muted">
+                {kg} kg · {sessionsFor(o.kg)} {sessionsFor(o.kg) === 1 ? 'session' : 'sessions'}
+                {o.kg !== kg && ` · scale read ${o.kg} kg`}
+              </p>
+            )}
+          </SectionCard>
+
+          <SectionCard
+            className="max-lg:order-7"
             title="List of clothes"
             action={!isClosed(o) && <LinkButton onClick={() => setEditingClothes(true)}>{o.items?.length ? 'Edit list' : 'Add list'}</LinkButton>}
           >
@@ -288,6 +279,7 @@ export default function OrderDetails() {
           {o.type === 'drop_off' && o.deliveryTo && (
             <SectionCard
               title="Delivery"
+              className="max-lg:order-8"
               action={!isClosed(o) && <LinkButton onClick={() => setDialog({ name: 'edit-pickup', order: o })}>Edit delivery</LinkButton>}
             >
               {tripIssue && (
@@ -307,6 +299,7 @@ export default function OrderDetails() {
           {o.type === 'home_pickup' && (
             <SectionCard
               title="Pickup and delivery"
+              className="max-lg:order-8"
               action={
                 (canReschedulePickup(o) || canChangeRider(o)) && (
                   <LinkButton onClick={() => setDialog({ name: 'edit-pickup', order: o })}>
@@ -334,7 +327,7 @@ export default function OrderDetails() {
           )}
 
           {(o.tripIssues?.length > 0 || o.calls?.length > 0) && (
-            <SectionCard title="Rider reports">
+            <SectionCard title="Rider reports" className="max-lg:order-9">
               {o.tripIssues?.length > 0 && (
                 <ul className="flex flex-col gap-2">
                   {o.tripIssues.map((t) => (
@@ -361,6 +354,7 @@ export default function OrderDetails() {
           )}
 
           <SectionCard
+            className="max-lg:order-10"
             title="Notes"
             action={
               !editingNote && (
@@ -400,7 +394,7 @@ export default function OrderDetails() {
             )}
           </SectionCard>
 
-          <SectionCard title="Texts sent">
+          <SectionCard title="Texts sent" className="max-lg:order-11">
             {o.texts?.length ? (
               <ul className="flex flex-col gap-2 text-sm">
                 {o.texts.map((t) => (
@@ -417,9 +411,10 @@ export default function OrderDetails() {
         </div>
 
         {/* ── Right column (first on phones) ────────────── */}
-        <div className="flex flex-col gap-4 max-lg:order-first">
+        <div className="max-lg:contents lg:flex lg:flex-col lg:gap-4">
           <SectionCard
             title="Customer"
+            className="max-lg:order-4"
             action={<LinkButton onClick={() => setDialog({ name: 'edit-customer', order: o, customer: o.customer })}>Edit</LinkButton>}
           >
             <div className="-mt-2">
@@ -429,7 +424,7 @@ export default function OrderDetails() {
             </div>
           </SectionCard>
 
-          <SectionCard title="Payment">
+          <SectionCard title="Payment" className="max-lg:order-3">
             <dl className="flex flex-col gap-2.5">
               <Row label="Payment option">{paymentOptionLabel(o.paymentOption)}</Row>
               {paid ? (
@@ -455,6 +450,18 @@ export default function OrderDetails() {
                 </Row>
               )}
             </dl>
+            <dl className="flex flex-col gap-2.5 border-t border-line pt-3">
+              <Row label="Weighed by">
+                {!isWeighed(o)
+                  ? 'Not weighed yet · staff weigh at the shop'
+                  : [o.weighedByName ?? (o.weighedBy === 'rider' ? 'Rider' : 'Shop staff'), o.weighedAt && formatDateTime(o.weighedAt)].filter(Boolean).join(' · ')}
+              </Row>
+              {['received', 'pickup_scheduled'].includes(o.status) && (
+                <Row label="Wash day">
+                  {formatLongDay(fromDateKey(washDay(o)))} · {sessionsNeeded(o)} {sessionsNeeded(o) === 1 ? 'slot' : 'slots'}
+                </Row>
+              )}
+            </dl>
             {!paid && !isClosed(o) && price.total != null && (
               <Notice tone="warning">
                 {isHomeDelivery(o)
@@ -474,7 +481,7 @@ export default function OrderDetails() {
             )}
           </SectionCard>
 
-          <div className="flex flex-col gap-3 md:hidden">
+          <div className="flex flex-col gap-3 max-lg:order-1 md:hidden">
             {action && (
               <Button onClick={runAction} fullWidth>
                 {action.label}

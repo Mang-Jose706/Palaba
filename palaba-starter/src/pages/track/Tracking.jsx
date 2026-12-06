@@ -253,22 +253,11 @@ export default function Tracking() {
             <span>{totalLabel(o)}</span>
             <span>{o.price.total == null ? 'After weighing' : formatPeso(o.price.total)}</span>
           </div>
-          <p className={cx('text-[13px]', o.paid ? 'text-success-fg' : 'text-muted')}>{amountNote(o)}</p>
-        </Card>
-      )}
-
-      {o.status !== 'cancelled' && (
-        <Card className="p-4">
-          <dl className="flex flex-col gap-3 text-sm">
-            <div>
-              <dt className="font-semibold text-navy">Weighing</dt>
-              <dd className="text-muted">{weighingNote(o)}</dd>
-            </div>
-            <div>
-              <dt className="font-semibold text-navy">Payment collection</dt>
-              <dd className="text-muted">{paymentTimingNote(o, o.collectedBy)}</dd>
-            </div>
-          </dl>
+          <p className={cx('text-[13px]', o.paid ? 'text-success-fg' : 'text-muted')}>
+            {amountNote(o)}
+            {o.paid && ` ${paymentTimingNote(o, o.collectedBy)}`}
+          </p>
+          <p className="text-[13px] text-muted">{weighingNote(o)}</p>
         </Card>
       )}
 

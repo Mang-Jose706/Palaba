@@ -2,10 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import { MapPin } from 'lucide-react'
 import Button from './Button.jsx'
 import Card from './Card.jsx'
-import LiveMap from './LiveMap.jsx'
 import Notice from './Notice.jsx'
 import { shareLocation, stopSharingLocation } from '../api/index.js'
-import { liveLocation } from '../utils/location.js'
+import { ageLabel, liveLocation } from '../utils/location.js'
 
 /** Don't save more often than this. */
 const SEND_EVERY_MS = 10_000
@@ -17,7 +16,8 @@ function problem(error) {
 
 /**
  * Rider's trip: share this phone's GPS position while on the way. Sharing runs
- * only while this page is open, and ends when the trip is finished.
+ * only while this page is open, and ends when the trip is finished. The shop and
+ * the customer see the map; the rider only needs Start and Stop.
  */
 export default function ShareLocation({ order, riderId }) {
   const [sharing, setSharing] = useState(false)
@@ -62,10 +62,16 @@ export default function ShareLocation({ order, riderId }) {
 
   return (
     <Card as="section" className="flex flex-col gap-3 p-4">
-      <h2 className="text-base font-semibold text-navy">Live location</h2>
-      <p className="text-[13px] text-muted">The shop and the customer can see you on a map. Keep this page open while you travel.</p>
-      {location && <LiveMap location={location} />}
-      {sharing && !location && <p className="text-sm text-muted">Finding your location…</p>}
+      <div>
+        <h2 className="text-base font-semibold text-navy">Live location</h2>
+        <p className="text-[13px] text-muted">
+          {sharing
+            ? location
+              ? `Sharing with the shop and the customer. Last sent ${ageLabel(location.ageSeconds)}. Keep this page open.`
+              : 'Finding your location…'
+            : 'Let the shop and the customer see you on a map while you travel.'}
+        </p>
+      </div>
       {error && (
         <Notice tone="danger" role="alert">
           {error}

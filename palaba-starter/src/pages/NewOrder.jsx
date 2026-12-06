@@ -11,6 +11,8 @@ import Card from '../components/Card.jsx'
 import ChoiceCards from '../components/ChoiceCards.jsx'
 import Input from '../components/Input.jsx'
 import Checkbox from '../components/Checkbox.jsx'
+import TextButton from '../components/TextButton.jsx'
+import { Plus } from 'lucide-react'
 import ClothesInput from '../components/ClothesInput.jsx'
 import Select from '../components/Select.jsx'
 import SegmentedControl from '../components/SegmentedControl.jsx'
@@ -84,6 +86,7 @@ export default function NewOrder() {
   const [kg, setKg] = useState('')
   const [rush, setRush] = useState(false)
   const [items, setItems] = useState([])
+  const [clothesOpen, setClothesOpen] = useState(false)
   // Rebook: /orders/new?from=LT-1001 starts from that order.
   const fromId = params.get('from')
   const [rebookedFrom, setRebookedFrom] = useState('')
@@ -437,11 +440,31 @@ export default function NewOrder() {
             </SectionCard>
           )}
 
-          {!isPickup && (
-            <SectionCard title="After washing">
-              <SegmentedControl label="After washing" options={RETURN_METHODS} value={returnMethod} onChange={setReturnMethod} size="lg" />
-            </SectionCard>
-          )}
+          <SectionCard title="Service requested">
+            <ChoiceCards label="Service" options={serviceOptions} value={service} onChange={setService} />
+            {!isPickup && (
+              <Input
+                label="Weight (kg)"
+                type="number"
+                inputMode="decimal"
+                min="0"
+                step="0.1"
+                suffix="kg"
+                placeholder="0"
+                value={kg}
+                onChange={(e) => setKg(e.target.value)}
+                error={errors.kg}
+                className="sm:max-w-xs"
+              />
+            )}
+            <Checkbox checked={rush} onChange={setRush}>
+              Rush laundry (+{formatPeso(s?.rushFee ?? 0)})
+            </Checkbox>
+          </SectionCard>
+
+          <SectionCard title="After washing">
+            <SegmentedControl label="After washing" options={RETURN_METHODS} value={returnMethod} onChange={setReturnMethod} size="lg" />
+          </SectionCard>
 
           {!isPickup && deliveredHome && (
             <SectionCard title="Delivery address">
@@ -458,48 +481,27 @@ export default function NewOrder() {
             </SectionCard>
           )}
 
-          <SectionCard title="Service requested">
-            <ChoiceCards label="Service" options={serviceOptions} value={service} onChange={setService} />
-            {!isPickup && (
+          {!isPickup && (
+            <SectionCard title="Schedule">
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <Input
-                  label="Weight (kg)"
-                  type="number"
-                  inputMode="decimal"
-                  min="0"
-                  step="0.1"
-                  suffix="kg"
-                  placeholder="0"
-                  value={kg}
-                  onChange={(e) => setKg(e.target.value)}
-                  error={errors.kg}
-                />
-                <Select label="Wash day" value={washDate} onChange={(e) => setWashDate(e.target.value)} options={dayChoices} error={errors.day} />
-              </div>
-            )}
-            <Checkbox checked={rush} onChange={setRush}>
-              Rush laundry (+{formatPeso(s?.rushFee ?? 0)})
-            </Checkbox>
-          </SectionCard>
-
-          <SectionCard title="List of clothes (optional)">
-            <ClothesInput value={items} onChange={setItems} />
-          </SectionCard>
-
-          {isPickup ? (
-            <SectionCard title="After washing">
-              <SegmentedControl label="After washing" options={RETURN_METHODS} value={returnMethod} onChange={setReturnMethod} size="lg" />
-              <Input label="Notes for staff (optional)" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Handle the white shirts separately" />
-            </SectionCard>
-          ) : (
-            <SectionCard title={deliveredHome ? 'Promised delivery' : 'Promised pickup'}>
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <Select label="Date" value={promiseDay} onChange={(e) => setPromiseDay(e.target.value)} options={days.filter((d) => d.value >= washDate)} error={errors.promise} />
+                <Select className="sm:col-span-2" label="Wash day" value={washDate} onChange={(e) => setWashDate(e.target.value)} options={dayChoices} error={errors.day} />
+                <Select label={deliveredHome ? 'Delivery date' : 'Pickup date'} value={promiseDay} onChange={(e) => setPromiseDay(e.target.value)} options={days.filter((d) => d.value >= washDate)} error={errors.promise} />
                 <Select label="Time" value={promiseTime} onChange={(e) => setPromiseTime(e.target.value)} options={PROMISE_TIMES} />
               </div>
-              <Input label="Notes for staff (optional)" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Handle the white shirts separately" />
             </SectionCard>
           )}
+
+          <SectionCard title="Clothes and notes (optional)">
+            {clothesOpen || items.length > 0 ? (
+              <ClothesInput value={items} onChange={setItems} />
+            ) : (
+              <TextButton className="self-start" onClick={() => setClothesOpen(true)}>
+                <Plus className="mr-1 size-4" aria-hidden="true" />
+                Add a list of clothes
+              </TextButton>
+            )}
+            <Input label="Notes for staff" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Handle the white shirts separately" />
+          </SectionCard>
         </div>
 
         {/* ── Right: summary, payment, submit ───────────── */}
