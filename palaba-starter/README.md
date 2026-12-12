@@ -50,7 +50,15 @@ The app starts empty: no accounts, customers or orders.
 
 **Phones and GPS (demo over the internet):** browsers share location only over HTTPS. `npm run demo` builds the app, opens a free Cloudflare quick tunnel and starts the server with that address, then prints a public `https://….trycloudflare.com` link for staff, riders and customers. Needs MySQL running in XAMPP and `cloudflared` (path in `CLOUDFLARED` in `server/.env`). Stop `npm run server` first (both use port 3001). The address changes every run; Ctrl+C stops it. For a real shop, deploy to cloud hosting instead.
 
-**Without a server:** `npm run dev -- --mode mock` runs the old browser-only version (data in localStorage). The tests use this mode with the sample shop in `src/test/sampleData.js`.
+**Backups if the tunnel fails (demo day):**
+
+| If this fails | Run | Who can use it |
+|---|---|---|
+| Tunnel / internet | `npm run lan` | Laptop at `http://localhost:3001`, and phones on the same Wi-Fi or hotspot at the printed `http://<laptop IP>:3001` (phones get everything except GPS) |
+| Phones can't connect | `npm run server` + `npm run dev` | The laptop only, at `http://localhost:5173` (GPS works on localhost); show the rider screens in a second browser window |
+| MySQL / the server | `npm run dev:mock` | The laptop only: the browser-only version, data in the browser, no database |
+
+**Without a server:** `npm run dev:mock` runs the browser-only version (data in localStorage). The tests use this mode with the sample shop in `src/test/sampleData.js`.
 
 ### API
 

@@ -11,7 +11,9 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "demo": "node --env-file-if-exists=server/.env scripts/demo.mjs"
+    "demo": "node --env-file-if-exists=server/.env scripts/demo.mjs",
+    "lan": "node --env-file-if-exists=server/.env scripts/lan.mjs",
+    "dev:mock": "vite --mode mock"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
