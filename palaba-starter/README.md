@@ -48,7 +48,7 @@ The app starts empty: no accounts, customers or orders.
 
 **Where data lives:** MySQL (`server/db/schema.sql`). Passwords are stored as bcrypt hashes; each login gets a token kept in the `sessions` table; the server checks the role (owner / staff / rider) on every request. Texts are not really sent: the server logs them to its terminal (`[SMS stub]`).
 
-**Phones and GPS:** browsers share location only over HTTPS (or on `localhost`). For a rider's phone, open the app through an HTTPS tunnel (e.g. Cloudflare Tunnel or ngrok pointing at port 5173) or deploy it.
+**Phones and GPS (demo over the internet):** browsers share location only over HTTPS. `npm run demo` builds the app, opens a free Cloudflare quick tunnel and starts the server with that address, then prints a public `https://….trycloudflare.com` link for staff, riders and customers. Needs MySQL running in XAMPP and `cloudflared` (path in `CLOUDFLARED` in `server/.env`). Stop `npm run server` first (both use port 3001). The address changes every run; Ctrl+C stops it. For a real shop, deploy to cloud hosting instead.
 
 **Without a server:** `npm run dev -- --mode mock` runs the old browser-only version (data in localStorage). The tests use this mode with the sample shop in `src/test/sampleData.js`.
 

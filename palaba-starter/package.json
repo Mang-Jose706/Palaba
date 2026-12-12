@@ -10,7 +10,8 @@
     "start": "npm run build && npm run server",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "vitest run"
+    "test": "vitest run",
+    "demo": "node --env-file-if-exists=server/.env scripts/demo.mjs"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

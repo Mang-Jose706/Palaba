@@ -48,6 +48,8 @@ function statusFor(err) {
 export function createApp({ engine, sessions, limiter, logger = console }) {
   const app = express()
   app.disable('x-powered-by')
+  // Behind a tunnel or hosting proxy on this machine: use the visitor's address (login limit).
+  app.set('trust proxy', 'loopback')
   app.use(express.json({ limit: '200kb' }))
 
   // Request log: method, path, status, time. Never logs bodies (passwords).

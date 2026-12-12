@@ -34,7 +34,12 @@ async function main() {
   app.use(express.static(dist))
   app.get(/^\/(?!api\/).*/, (req, res, next) => res.sendFile(path.join(dist, 'index.html'), (err) => err && next()))
 
-  app.listen(PORT, () => {
+  app.listen(PORT, (err) => {
+    // Express 5 calls back with the error when the port can't be opened.
+    if (err) {
+      logger.error(err.code === 'EADDRINUSE' ? `Port ${PORT} is already in use: is another Palaba server running? Close it first.` : err.message)
+      process.exit(1)
+    }
     const d = engine.data()
     logger.info(`Palaba API on http://localhost:${PORT}  (database "${repo.dbConfig().database}": ${d.orders.length} orders, ${d.customers.length} customers, ${d.staff.length + d.riders.length} accounts)`)
   })
