@@ -27,7 +27,7 @@ export default function SignUp() {
   const [busy, setBusy] = useState(false)
   const [done, setDone] = useState(null) // { name, username, role }
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }))
-  const loginPath = role === 'rider' ? '/rider/login' : '/login'
+  const loginPath = '/login'
   const setup = useApiData(() => getSetupState(), [])
   // A brand-new shop: this first account becomes the owner.
   const firstOwner = setup.data ? !setup.data.hasOwner : false
@@ -53,7 +53,7 @@ export default function SignUp() {
       const { user, pending } = await signUp({ role, name: form.name, mobile: form.mobile, username: form.username, password: form.password })
       if (!pending) {
         // First account of a new shop: the owner. Sign in and go to the dashboard.
-        await signIn(form.username, form.password, { app: 'staff' })
+        await signIn(form.username, form.password)
         navigate('/', { replace: true })
         return
       }
@@ -75,7 +75,7 @@ export default function SignUp() {
           <p className="text-sm text-muted">
             The shop owner needs to approve it first (Settings → Staff and riders). You can log in once it’s approved.
           </p>
-          <Button fullWidth className="min-h-12" onClick={() => navigate(done.role === 'rider' ? '/rider/login' : '/login', { state: { username: done.username } })}>
+          <Button fullWidth className="min-h-12" onClick={() => navigate('/login', { state: { username: done.username } })}>
             Back to log in
           </Button>
         </div>

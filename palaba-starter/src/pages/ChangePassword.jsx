@@ -22,7 +22,7 @@ export default function ChangePassword({ app = 'staff' }) {
   const home = app === 'rider' ? '/rider' : '/'
 
   if (loading) return null
-  if (!user) return <Navigate to={app === 'rider' ? '/rider/login' : '/login'} replace />
+  if (!user) return <Navigate to="/login" replace />
 
   async function submit(e) {
     e.preventDefault()
@@ -76,7 +76,7 @@ export default function ChangePassword({ app = 'staff' }) {
             onClick={async () => {
               if (!(await confirm({ title: 'Log out?', message: 'You’ll need your username and password to log in again.', confirmLabel: 'Log out', tone: 'warning' }))) return
               await signOut()
-              navigate(app === 'rider' ? '/rider/login' : '/login', { replace: true })
+              navigate('/login', { replace: true })
             }}
           >
             Log out

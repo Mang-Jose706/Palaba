@@ -34,7 +34,7 @@ export default function RiderAccount() {
         onClick={async () => {
           if (!(await confirm({ title: 'Log out?', message: 'You’ll need your username and password to log in again.', confirmLabel: 'Log out', tone: 'warning' }))) return
           await signOut()
-          navigate('/rider/login', { replace: true })
+          navigate('/login', { replace: true })
         }}
       >
         Log out

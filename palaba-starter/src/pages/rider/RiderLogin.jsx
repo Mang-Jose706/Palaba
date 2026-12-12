@@ -1,7 +1,8 @@
-import { LoginCard } from '../Login.jsx'
+import { Navigate, useLocation } from 'react-router-dom'
 
-// Rider log in: same card as staff,
-// signs in against rider accounts and lands on Today's trips.
+// Old rider log in address: everyone now uses one log in at /login, which
+// sends each person to their own screens by role. Kept so old links work.
 export default function RiderLogin() {
-  return <LoginCard app="rider" />
+  const location = useLocation()
+  return <Navigate to="/login" replace state={location.state} />
 }

@@ -1,10 +1,9 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
-import { Bike, Info, Store, User } from 'lucide-react'
+import { Info, User } from 'lucide-react'
 import AuthCard, { AuthError, PasswordInput } from '../components/AuthCard.jsx'
 import Input from '../components/Input.jsx'
 import Button from '../components/Button.jsx'
-import SegmentedControl from '../components/SegmentedControl.jsx'
 import { useAuth } from '../components/AuthProvider.jsx'
 import useApiData from '../components/useApiData.js'
 import { getSetupState } from '../api/index.js'
@@ -12,11 +11,20 @@ import { cx, focusRing } from '../components/cx.js'
 
 export const linkClass = cx('rounded-sm font-semibold text-accent hover:underline', focusRing)
 
+/** Each role's own screens. */
+const homeFor = (user) => (user.role === 'rider' ? '/rider' : '/')
+
+/** A page someone was sent away from goes back there only if their role may open it. */
+function allowed(user, path) {
+  if (!path) return false
+  return user.role === 'rider' ? path.startsWith('/rider') : !path.startsWith('/rider')
+}
+
 /**
- * Log in card shared by staff/owner (/login) and riders (/rider/login).
- * @param {{ app?: 'staff'|'rider' }} props
+ * One log in for owner, staff and riders (/login). The server decides the role
+ * from the account; each person then lands on their own screens.
  */
-export function LoginCard({ app = 'staff' }) {
+export default function Login() {
   const { user, loading, signIn } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
@@ -26,18 +34,10 @@ export function LoginCard({ app = 'staff' }) {
   const [busy, setBusy] = useState(false)
   const [showHelp, setShowHelp] = useState(false)
   const setup = useApiData(() => getSetupState(), [])
-  const toggleRef = useRef(null)
+  const from = location.state?.from?.pathname
+  const destination = (u) => (allowed(u, from) ? from : homeFor(u))
 
-  // After the Staff / Rider switch loads the other page, keep focus on the switch.
-  useEffect(() => {
-    if (location.state?.switched) toggleRef.current?.querySelector('[aria-checked="true"]')?.focus()
-  }, [location.state])
-
-  const home = app === 'rider' ? '/rider' : '/'
-  const from = location.state?.from?.pathname ?? home
-  const signedInHere = user && (app === 'rider' ? user.role === 'rider' : user.role !== 'rider')
-
-  if (!loading && signedInHere) return <Navigate to={from} replace />
+  if (!loading && user) return <Navigate to={destination(user)} replace />
 
   async function handleSubmit(e) {
     e.preventDefault()
@@ -48,8 +48,8 @@ export function LoginCard({ app = 'staff' }) {
     setBusy(true)
     setError('')
     try {
-      await signIn(username, password, { app })
-      navigate(from, { replace: true })
+      const u = await signIn(username, password)
+      navigate(destination(u), { replace: true })
     } catch (err) {
       setError(err.message)
       setBusy(false)
@@ -60,33 +60,17 @@ export function LoginCard({ app = 'staff' }) {
     <AuthCard
       bubbles
       title="Log in"
-      srTitle={app === 'rider' ? 'Rider log in' : 'Log in'}
       footer={
         <>
           <p>
             Don’t have an account?{' '}
-            <Link to={app === 'rider' ? '/signup?role=rider' : '/signup'} className={linkClass}>
+            <Link to="/signup" className={linkClass}>
               Sign up
             </Link>
           </p>
         </>
       }
     >
-      <div ref={toggleRef}>
-      <SegmentedControl
-        label="Log in as"
-        size="lg"
-        className="mb-6"
-        value={app}
-        onChange={(next) => {
-          if (next !== app) navigate(next === 'rider' ? '/rider/login' : '/login', { replace: true, state: { username, switched: true } })
-        }}
-        options={[
-          { value: 'staff', label: <span className="inline-flex items-center gap-2"><Store className="size-4" aria-hidden="true" />Staff / Owner</span> },
-          { value: 'rider', label: <span className="inline-flex items-center gap-2"><Bike className="size-4" aria-hidden="true" />Rider</span> },
-        ]}
-      />
-      </div>
       {setup.data && !setup.data.hasOwner && (
         <div className="mb-5 rounded-control bg-info-bg p-4 text-sm text-info-fg">
           <p className="font-semibold">New shop? Start here.</p>
@@ -133,17 +117,11 @@ export function LoginCard({ app = 'staff' }) {
             <div id="forgot-help" className="flex w-full items-start gap-2 rounded-control bg-info-bg px-3 py-2 text-[13px] text-info-fg">
               <Info className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
               <p>
-                {app === 'rider' ? 'Ask the owner to reset your password from Settings.' : 'Staff: ask the owner to reset your password from Settings.'}
-                {app !== 'rider' && (
-                  <>
-                    {' '}
-                    Owner:{' '}
-                    <Link to="/forgot-password" state={{ username }} className={linkClass}>
-                      reset with a code by text
-                    </Link>
-                    .
-                  </>
-                )}
+                Staff and riders: ask the owner to reset your password from Settings. Owner:{' '}
+                <Link to="/forgot-password" state={{ username }} className={linkClass}>
+                  reset with a code by text
+                </Link>
+                .
               </p>
             </div>
           )}
@@ -158,6 +136,3 @@ export function LoginCard({ app = 'staff' }) {
   )
 }
 
-export default function Login() {
-  return <LoginCard app="staff" />
-}

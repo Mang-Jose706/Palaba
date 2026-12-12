@@ -43,12 +43,13 @@ export function useAuth() {
   return ctx
 }
 
-/** Rider pages: only a signed-in rider; everyone else goes to /rider/login. */
+/** Rider pages: only a signed-in rider; others go to the log in (signed-out) or their own home (staff). */
 export function RequireRider({ children }) {
   const { user, loading } = useAuth()
   const location = useLocation()
   if (loading) return null
-  if (!user || user.role !== 'rider') return <Navigate to="/rider/login" replace state={{ from: location }} />
+  if (!user) return <Navigate to="/login" replace state={{ from: location }} />
+  if (user.role !== 'rider') return <Navigate to="/" replace />
   // First sign-in with a temporary password: set a new one first.
   if (user.mustChangePassword) return <Navigate to="/rider/change-password" replace />
   return children
@@ -61,7 +62,8 @@ export function RequireAuth({ ownerOnly = false, children }) {
   const { user, loading } = useAuth()
   const location = useLocation()
   if (loading) return null
-  if (!user || user.role === 'rider') return <Navigate to="/login" replace state={{ from: location }} />
+  if (!user) return <Navigate to="/login" replace state={{ from: location }} />
+  if (user.role === 'rider') return <Navigate to="/rider" replace />
   if (user.mustChangePassword) return <Navigate to="/change-password" replace />
   if (ownerOnly && user.role !== 'owner') return <Navigate to="/" replace />
   return children

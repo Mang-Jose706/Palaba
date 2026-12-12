@@ -110,25 +110,18 @@ export async function setUserActive(id, active) {
 }
 
 /**
- * Sign in with a username OR a mobile number. `app` is 'staff' (owner + staff) or 'rider'.
+ * One log in for every role: username OR mobile number + password. The role
+ * comes from the account itself, never from the page, and a failed log in
+ * never says whether the account exists or what kind it is.
  */
-export async function signIn(username, password, { app = 'staff' } = {}) {
-  const data = getData()
-  const pool = app === 'rider' ? data.riders : data.staff
-  const found = findByLogin(pool, username)
+export async function signIn(username, password) {
+  const found = findByLogin(allUsers(getData()), username)
   const user = found && verifyPassword(password, found.password) ? found : null
-  if (!user) {
-    // Right account, wrong log in page: say where to go instead.
-    const other = findByLogin(app === 'rider' ? data.staff : data.riders, username)
-    if (other && verifyPassword(password, other.password)) {
-      throw new Error(app === 'rider' ? 'This is a staff account. Use the staff log in at /login.' : 'This is a rider account. Use the rider log in at /rider/login.')
-    }
-    throw new Error('Wrong username, mobile number or password')
-  }
+  if (!user) throw new Error('Wrong username, mobile number or password')
   if (user.pending) throw new Error('Your account is waiting for the owner’s approval.')
   if (!user.active) throw new Error('This account is turned off. Ask the owner.')
   try {
-    localStorage.setItem(SESSION_KEY, JSON.stringify({ id: user.id, app }))
+    localStorage.setItem(SESSION_KEY, JSON.stringify({ id: user.id }))
   } catch {
     // ignore
   }

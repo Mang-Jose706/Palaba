@@ -95,8 +95,8 @@ const enc = encodeURIComponent
 
 // ── auth ─────────────────────────────────────────────────────────────
 
-export async function signIn(username, password, { app = 'staff' } = {}) {
-  const { user, token } = await post('/auth/login', { username, password, app })
+export async function signIn(username, password) {
+  const { user, token } = await post('/auth/login', { username, password })
   setToken(token)
   return user
 }

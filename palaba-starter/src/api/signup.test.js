@@ -28,11 +28,10 @@ describe('sign up', () => {
     expect(signedIn.username).toBe('mia')
   })
 
-  it('riders sign up as riders and log in at the rider page', async () => {
+  it('riders sign up as riders and log in at the same page as everyone', async () => {
     const { user } = await signUp({ ...form, role: 'rider', username: 'mia.rider', mobile: '09172224444' })
     await approveUser(user.id)
-    await expect(signIn('mia.rider', 'secret1', { app: 'staff' })).rejects.toThrow(/rider log in/)
-    expect((await signIn('mia.rider', 'secret1', { app: 'rider' })).role).toBe('rider')
+    expect((await signIn('mia.rider', 'secret1')).role).toBe('rider')
   })
 
   it('rejects taken usernames, used mobile numbers and weak input', async () => {

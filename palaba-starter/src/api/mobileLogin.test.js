@@ -14,15 +14,22 @@ describe('log in with the mobile number', () => {
     expect((await signIn('09181110001', 'palaba123')).id).toBe('u-01')
     expect((await signIn('0918 111 0001', 'palaba123')).id).toBe('u-01')
     expect((await signIn('0918-111-0001', 'palaba123')).id).toBe('u-01')
-    expect((await signIn('09191110001', 'palaba123', { app: 'rider' })).username).toBe('arnel')
+    expect((await signIn('09191110001', 'palaba123')).username).toBe('arnel')
   })
 
   it('still needs the right password', async () => {
     await expect(signIn('09181110001', 'wrong')).rejects.toThrow(/Wrong username, mobile number or password/)
   })
 
-  it('sends a rider who uses the staff page to the rider log in', async () => {
-    await expect(signIn('09191110001', 'palaba123')).rejects.toThrow(/rider account/)
+  it('one log in for every role: the account decides the role', async () => {
+    expect((await signIn('arnel', 'palaba123')).role).toBe('rider')
+    expect((await signIn('bea', 'palaba123')).role).toBe('staff')
+    expect((await signIn('ana', 'palaba123')).role).toBe('owner')
+  })
+
+  it('a failed log in never says what kind of account it is', async () => {
+    await expect(signIn('arnel', 'wrong')).rejects.toThrow(/^Wrong username, mobile number or password$/)
+    await expect(signIn('nobody', 'palaba123')).rejects.toThrow(/^Wrong username, mobile number or password$/)
   })
 })
 

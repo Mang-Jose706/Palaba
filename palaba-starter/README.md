@@ -42,8 +42,7 @@ The app starts empty: no accounts, customers or orders.
 
 | Who | Logs in at (username **or** mobile number) |
 |---|---|
-| Owner and staff | `/login` |
-| Riders | `/rider/login` |
+| Owner, staff and riders | `/login`: one log in for everyone; each person lands on their own screens (riders on Today's trips). `/rider/login` still works and redirects there |
 | Customers | no login: `/t/<tracking code>` from the claim slip QR code |
 
 **Forgotten password:** the owner uses **Forgot password?** with their username or mobile number; a 6-digit code (with the username) is texted to the owner's phone (in the demo it's printed in the server window as `[SMS stub]`). Codes expire in 10 minutes, allow 5 tries, at most 3 per hour, and are stored hashed. Staff and riders are reset by the owner in Settings. Lost phone: stop the server and run `npm run reset-owner-password` on the server computer; it shows the owner's username and sets a temporary password.
@@ -66,7 +65,7 @@ The app starts empty: no accounts, customers or orders.
 
 | Who | Routes |
 |---|---|
-| Public | `POST /api/auth/login`, `POST /api/auth/signup`, `GET /api/setup`, `POST /api/auth/password-reset[/confirm]`, `GET /api/track/:code`, `GET /api/shop-contact`, `GET /api/health` |
+| Public | `POST /api/auth/login` (any role), `POST /api/auth/signup`, `GET /api/setup`, `POST /api/auth/password-reset[/confirm]`, `GET /api/track/:code`, `GET /api/shop-contact`, `GET /api/health` |
 | Signed in | `GET /api/auth/me`, `POST /api/auth/logout`, `POST /api/auth/change-password`, `GET /api/settings` |
 | Owner + staff | `GET/POST /api/orders`, `GET/PATCH /api/orders/:id`, `PUT /api/orders/:id/details`, `PUT /api/orders/:id/clothes`, `POST /api/orders/:id/status`, `POST /api/orders/:id/undo-status`, `POST /api/orders/:id/cancel`, `POST /api/orders/:id/weight`, `POST/DELETE /api/orders/:id/payment`, `GET /api/dashboard`, `GET /api/slots`, `GET/POST /api/customers`, `GET/PATCH/DELETE /api/customers/:id`, `GET /api/customers/by-mobile/:mobile`, `GET /api/riders` |
 | Owner | `PATCH /api/settings`, `GET /api/staff`, `POST /api/users`, `PATCH/DELETE /api/users/:id`, `POST /api/users/:id/active`, `POST /api/users/:id/approve`, `POST /api/users/:id/reject`, `GET /api/reports` |

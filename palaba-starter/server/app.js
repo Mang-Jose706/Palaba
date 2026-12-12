@@ -109,12 +109,13 @@ export function createApp({ engine, sessions, limiter, logger = console }) {
 
   // ── auth (public) ──────────────────────────────────────────────────
   app.post('/api/auth/login', async (req, res) => {
-    const { username, password, app: which = 'staff' } = req.body ?? {}
+    const { username, password } = req.body ?? {}
     try {
       limiter.check(req.ip, username)
-      const user = await engine.transact(() => api.signIn(username, password, { app: which === 'rider' ? 'rider' : 'staff' }))
+      // One log in for every role: the account decides the role.
+      const user = await engine.transact(() => api.signIn(username, password))
       limiter.clear(req.ip, username)
-      const token = await sessions.create(user.id, which === 'rider' ? 'rider' : 'staff')
+      const token = await sessions.create(user.id, user.role === 'rider' ? 'rider' : 'staff')
       res.json({ user, token })
     } catch (err) {
       if (!err.status && /^wrong username/i.test(err.message)) limiter.fail(req.ip, username)
