@@ -1,0 +1,195 @@
+-- Palaba laundry shop database (MySQL 8 / MariaDB 10.4+, XAMPP).
+-- Create it with:  npm run db:setup
+--
+-- Every table has an `extra` JSON column: fields the app adds later are kept
+-- there instead of being lost, until they get a column of their own.
+
+CREATE TABLE IF NOT EXISTS settings (
+  id                    TINYINT       NOT NULL PRIMARY KEY DEFAULT 1,
+  shop_name             VARCHAR(120)  NULL     DEFAULT '',
+  shop_phone            VARCHAR(20)   NULL     DEFAULT '',
+  shop_address          VARCHAR(255)  NULL     DEFAULT '',
+  ebank_info            VARCHAR(255)  NULL     DEFAULT '',
+  pickup_fee            DECIMAL(10,2) NULL DEFAULT 0,
+  delivery_fee          DECIMAL(10,2) NULL DEFAULT 0,
+  rush_fee              DECIMAL(10,2) NULL DEFAULT 0,
+  daily_sessions        INT           NULL     DEFAULT 0,
+  unclaimed_after_days  INT           NULL     DEFAULT 3,
+  extra                 JSON          NULL
+);
+
+CREATE TABLE IF NOT EXISTS service_prices (
+  service_id  VARCHAR(40)   NOT NULL PRIMARY KEY,   -- wash_dry, wash_dry_fold
+  price       DECIMAL(10,2) NOT NULL
+);
+
+-- Owner, staff and riders.
+CREATE TABLE IF NOT EXISTS users (
+  id                    VARCHAR(40)   NOT NULL PRIMARY KEY,
+  role                  ENUM('owner','staff','rider') NOT NULL,
+  name                  VARCHAR(120)  NOT NULL,
+  mobile                VARCHAR(20)   NOT NULL,
+  username              VARCHAR(60)   NOT NULL UNIQUE,
+  password_hash         VARCHAR(100)  NOT NULL,      -- bcrypt, never the plain password
+  active                TINYINT(1)    NULL,
+  pending               TINYINT(1)    NULL,
+  must_change_password  TINYINT(1)    NULL,
+  reset_code            VARCHAR(10)   NULL,          -- owner password reset by SMS code
+  reset_expires_at      DATETIME(3)   NULL,
+  reset_tries           INT           NULL,
+  created_at            DATETIME(3)   NULL,
+  extra                 JSON          NULL,
+  INDEX idx_users_role (role)
+);
+
+-- Login sessions: one row per signed-in device.
+CREATE TABLE IF NOT EXISTS sessions (
+  token       CHAR(64)     NOT NULL PRIMARY KEY,
+  user_id     VARCHAR(40)  NOT NULL,
+  app         ENUM('staff','rider') NOT NULL,
+  created_at  DATETIME(3)  NOT NULL,
+  expires_at  DATETIME(3)  NOT NULL,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS customers (
+  id          VARCHAR(40)   NOT NULL PRIMARY KEY,
+  name        VARCHAR(120)  NOT NULL,
+  mobile      VARCHAR(20)   NOT NULL,
+  address     VARCHAR(255)  NULL,
+  landmark    VARCHAR(255)  NULL,
+  notes       TEXT          NULL,
+  created_at  DATETIME(3)   NULL,
+  extra       JSON          NULL,
+  INDEX idx_customers_mobile (mobile)
+);
+
+CREATE TABLE IF NOT EXISTS orders (
+  id                 VARCHAR(20)   NOT NULL PRIMARY KEY,   -- LT-1004
+  tracking_code      VARCHAR(12)   NOT NULL UNIQUE,         -- public /t/<code> link
+  customer_id        VARCHAR(40)   NOT NULL,
+  type               ENUM('drop_off','home_pickup') NOT NULL,
+  return_method      ENUM('shop_pickup','home_delivery') NOT NULL,
+  service            VARCHAR(40)   NOT NULL,
+  status             ENUM('pickup_scheduled','received','in_progress','ready','out_for_delivery','claimed','delivered','cancelled') NOT NULL,
+  kg                 DECIMAL(8,3)  NULL,
+  bags               INT           NULL,
+  rush               TINYINT(1)    NULL,
+  payment_option     VARCHAR(30)   NULL,
+  -- prices copied from Settings when the order was made (later price changes don't affect it)
+  rate_session_price DECIMAL(10,2) NULL,
+  rate_pickup_fee    DECIMAL(10,2) NULL,
+  rate_delivery_fee  DECIMAL(10,2) NULL,
+  rate_rush_fee      DECIMAL(10,2) NULL,
+  wash_date          DATE          NULL,
+  promised_at        DATETIME(3)   NULL,
+  rider_id           VARCHAR(40)   NULL,
+  weighed_by         VARCHAR(10)   NULL,                    -- staff | rider
+  weighed_by_id      VARCHAR(40)   NULL,
+  weighed_at         DATETIME(3)   NULL,
+  pickup_date        DATE          NULL,
+  pickup_address     VARCHAR(255)  NULL,
+  pickup_landmark    VARCHAR(255)  NULL,
+  delivery_address   VARCHAR(255)  NULL,
+  delivery_landmark  VARCHAR(255)  NULL,
+  notes              TEXT          NULL,
+  cancel_reason      VARCHAR(255)  NULL,
+  cancel_note        VARCHAR(255)  NULL,
+  created_at         DATETIME(3)   NOT NULL,
+  picked_up_at       DATETIME(3)   NULL,
+  started_at         DATETIME(3)   NULL,
+  ready_at           DATETIME(3)   NULL,
+  closed_at          DATETIME(3)   NULL,
+  extra              JSON          NULL,
+  FOREIGN KEY (customer_id) REFERENCES customers(id),
+  INDEX idx_orders_status (status),
+  INDEX idx_orders_created (created_at),
+  INDEX idx_orders_wash_date (wash_date)
+);
+
+-- Payments: at most one current payment per order (removed_at IS NULL).
+-- Payments removed by mistake stay here for the record.
+CREATE TABLE IF NOT EXISTS payments (
+  id           INT           NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  order_id     VARCHAR(20)   NOT NULL,
+  method       VARCHAR(20)   NOT NULL,                     -- cash, gcash, maya, bank
+  reference    VARCHAR(60)   NULL,
+  amount       DECIMAL(10,2) NOT NULL,
+  paid_at      DATETIME(3)   NOT NULL,
+  recorded_by  VARCHAR(40)   NULL,
+  refunded_at  DATETIME(3)   NULL,
+  refunded_by  VARCHAR(40)   NULL,
+  removed_at   DATETIME(3)   NULL,
+  removed_by   VARCHAR(40)   NULL,
+  extra        JSON          NULL,
+  FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE
+);
+
+-- Every status change (who and when), including undos.
+CREATE TABLE IF NOT EXISTS order_status_history (
+  id        INT          NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  order_id  VARCHAR(20)  NOT NULL,
+  status    VARCHAR(30)  NOT NULL,
+  at        DATETIME(3)  NOT NULL,
+  by_user   VARCHAR(40)  NULL,
+  is_undo   TINYINT(1)   NULL,
+  undid     VARCHAR(30)  NULL,
+  extra     JSON         NULL,
+  FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE
+);
+
+-- List of clothes (never changes the price).
+CREATE TABLE IF NOT EXISTS order_items (
+  id        INT           NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  order_id  VARCHAR(20)   NOT NULL,
+  name      VARCHAR(120)  NOT NULL,
+  qty       INT           NOT NULL,
+  extra     JSON          NULL,
+  FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE
+);
+
+-- Text messages sent to the customer.
+CREATE TABLE IF NOT EXISTS order_texts (
+  id         INT          NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  order_id   VARCHAR(20)  NOT NULL,
+  kind       VARCHAR(40)  NOT NULL,
+  sent_to    VARCHAR(20)  NULL,
+  at         DATETIME(3)  NOT NULL,
+  extra      JSON         NULL,
+  FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE
+);
+
+-- Pickups or deliveries the rider could not finish.
+CREATE TABLE IF NOT EXISTS trip_issues (
+  id         INT           NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  order_id   VARCHAR(20)   NOT NULL,
+  trip       ENUM('pickup','delivery') NOT NULL,
+  reason     VARCHAR(255)  NOT NULL,
+  next_step  VARCHAR(30)   NULL,
+  note       VARCHAR(255)  NULL,
+  at         DATETIME(3)   NOT NULL,
+  by_user    VARCHAR(40)   NULL,
+  extra      JSON          NULL,
+  FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE
+);
+
+-- Calls the rider made to the customer.
+CREATE TABLE IF NOT EXISTS rider_calls (
+  id        INT          NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  order_id  VARCHAR(20)  NOT NULL,
+  at        DATETIME(3)  NOT NULL,
+  by_user   VARCHAR(40)  NULL,
+  extra     JSON         NULL,
+  FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE
+);
+
+-- The rider's live GPS position during a trip (one row per order, removed when the trip ends).
+CREATE TABLE IF NOT EXISTS rider_locations (
+  order_id  VARCHAR(20)  NOT NULL PRIMARY KEY,
+  lat       DOUBLE       NOT NULL,
+  lng       DOUBLE       NOT NULL,
+  accuracy  INT          NULL,
+  at        DATETIME(3)  NOT NULL,
+  extra     JSON         NULL,
+  FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE
+);

@@ -1,0 +1,205 @@
+// The API over HTTP: the same functions as the browser-only mock, but each
+// one calls the Express server (server/app.js), which saves to MySQL.
+// Used when VITE_API_MODE=server (.env.development / .env.production).
+
+import { previewOrderText as previewWith } from './sms.js'
+
+const BASE = import.meta.env?.VITE_API_URL ?? '/api'
+const TOKEN_KEY = 'palaba:token'
+const POLL_MS = 10_000 // other devices' changes (riders, other staff) show within 10 s
+
+// ── token ────────────────────────────────────────────────────────────
+
+function getToken() {
+  try {
+    return localStorage.getItem(TOKEN_KEY)
+  } catch {
+    return null
+  }
+}
+
+function setToken(token) {
+  try {
+    if (token) localStorage.setItem(TOKEN_KEY, token)
+    else localStorage.removeItem(TOKEN_KEY)
+  } catch {
+    // private mode: stay signed in for this tab only
+  }
+}
+
+// ── change notifications (useApiData reloads on these) ───────────────
+
+const listeners = new Set()
+let timer = null
+
+function notify() {
+  listeners.forEach((l) => l())
+}
+
+export function subscribe(listener) {
+  listeners.add(listener)
+  if (!timer && typeof window !== 'undefined') {
+    timer = setInterval(() => document.visibilityState === 'visible' && notify(), POLL_MS)
+  }
+  return () => {
+    listeners.delete(listener)
+    if (!listeners.size && timer) {
+      clearInterval(timer)
+      timer = null
+    }
+  }
+}
+
+export function resetData() {
+  throw new Error('Reset the database with "npm run db:setup -- --reset" instead.')
+}
+
+// ── requests ─────────────────────────────────────────────────────────
+
+async function request(method, path, body) {
+  let res
+  try {
+    res = await fetch(BASE + path, {
+      method,
+      headers: { ...(body !== undefined && { 'content-type': 'application/json' }), ...(getToken() && { authorization: `Bearer ${getToken()}` }) },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    })
+  } catch {
+    throw new Error('Can’t reach the Palaba server. Check your internet connection, or ask the owner if the server is running.')
+  }
+  const data = await res.json().catch(() => null)
+  if (!res.ok) {
+    if (res.status === 401 && getToken() && !path.startsWith('/auth/login')) setToken(null)
+    throw new Error(data?.error ?? `Server error (${res.status})`)
+  }
+  if (method !== 'GET') notify()
+  return data
+}
+
+const get = (path) => request('GET', path)
+const post = (path, body = {}) => request('POST', path, body)
+const patch = (path, body) => request('PATCH', path, body)
+const put = (path, body) => request('PUT', path, body)
+const del = (path) => request('DELETE', path)
+
+const qs = (params) => {
+  const q = new URLSearchParams()
+  for (const [k, v] of Object.entries(params)) {
+    if (v == null || v === '') continue
+    q.set(k, Array.isArray(v) ? v.join(',') : String(v))
+  }
+  const s = q.toString()
+  return s ? `?${s}` : ''
+}
+const enc = encodeURIComponent
+
+// ── auth ─────────────────────────────────────────────────────────────
+
+export async function signIn(username, password, { app = 'staff' } = {}) {
+  const { user, token } = await post('/auth/login', { username, password, app })
+  setToken(token)
+  return user
+}
+
+export async function signOut() {
+  try {
+    if (getToken()) await post('/auth/logout')
+  } finally {
+    setToken(null)
+  }
+  return null
+}
+
+export async function getCurrentUser() {
+  if (!getToken()) return null
+  try {
+    return await get('/auth/me')
+  } catch {
+    return null
+  }
+}
+
+export const signUp = (input) => post('/auth/signup', input)
+export const getSetupState = () => get('/setup')
+export const changePassword = (id, { current, next }) => post('/auth/change-password', { current, next })
+export const requestPasswordReset = (username) => post('/auth/password-reset', { username })
+export const resetPasswordWithCode = (username, { code, next }) => post('/auth/password-reset/confirm', { username, code, next })
+
+// ── public tracking page ─────────────────────────────────────────────
+
+export const getOrderByTrackingCode = (code) => get(`/track/${enc(code)}`)
+export const getShopContact = () => get('/shop-contact')
+
+// ── orders ───────────────────────────────────────────────────────────
+// `by` / `userId` / `riderId` are ignored: the server takes them from the login token.
+
+export const listOrders = (filters = {}) => get(`/orders${qs(filters)}`)
+export const getOrder = (id) => get(`/orders/${enc(id)}`)
+export const createOrder = (input) => post('/orders', input)
+export const changeStatus = (id, to) => post(`/orders/${enc(id)}/status`, { to })
+export const startWashing = (id) => changeStatus(id, 'in_progress')
+export const markReady = (id) => changeStatus(id, 'ready')
+export const sendOutForDelivery = (id) => changeStatus(id, 'out_for_delivery')
+export const markClaimed = (id) => changeStatus(id, 'claimed')
+export const markDelivered = (id) => changeStatus(id, 'delivered')
+export const markPickedUp = (id) => changeStatus(id, 'received')
+export const cancelOrder = (id, { reason, note = '', refunded = false } = {}) => post(`/orders/${enc(id)}/cancel`, { reason, note, refunded })
+export const undoLastStatus = (id) => post(`/orders/${enc(id)}/undo-status`)
+export const undoPayment = (id) => del(`/orders/${enc(id)}/payment`)
+export const recordPayment = (id, { method, reference = '', amount }) => post(`/orders/${enc(id)}/payment`, { method, reference, amount })
+export const weighOrder = (id, kg, { bags } = {}) => post(`/orders/${enc(id)}/weight`, { kg, bags })
+export const updateOrder = (id, changes) => patch(`/orders/${enc(id)}`, changes)
+export const setClothes = (id, items) => put(`/orders/${enc(id)}/clothes`, { items })
+export const editOrder = (id, { service, kg, bags, rush }) => put(`/orders/${enc(id)}/details`, { service, kg, bags, rush })
+export const getDashboardSummary = () => get('/dashboard')
+export const getSlots = (dates, { excludeId } = {}) => get(`/slots${qs({ dates, excludeId })}`)
+
+// ── customers ────────────────────────────────────────────────────────
+
+export const listCustomers = ({ search } = {}) => get(`/customers${qs({ search })}`)
+export const getCustomer = (id) => get(`/customers/${enc(id)}`)
+export const findCustomerByMobile = (mobile) => get(`/customers/by-mobile/${enc(mobile)}`)
+export const createCustomer = (input) => post('/customers', input)
+export const updateCustomer = (id, changes) => patch(`/customers/${enc(id)}`, changes)
+export const deleteCustomer = (id) => del(`/customers/${enc(id)}`)
+
+// ── settings, accounts, reports ──────────────────────────────────────
+
+let lastSettings = null
+
+export async function getSettings() {
+  lastSettings = await get('/settings')
+  return lastSettings
+}
+
+export async function updateSettings(changes) {
+  lastSettings = await patch('/settings', changes)
+  return lastSettings
+}
+
+/** Text preview in dialogs: uses the shop details last loaded from the server. */
+export function previewOrderText(kind, order) {
+  return previewWith(kind, order, lastSettings ?? {})
+}
+
+export const listStaff = () => get('/staff')
+export const listRiders = ({ activeOnly = false } = {}) => get(`/riders${qs({ activeOnly: activeOnly || undefined })}`)
+export const addUser = (input) => post('/users', input)
+export const updateUser = (id, changes) => patch(`/users/${enc(id)}`, changes)
+export const setUserActive = (id, active) => post(`/users/${enc(id)}/active`, { active })
+export const approveUser = (id) => post(`/users/${enc(id)}/approve`)
+export const rejectSignUp = (id) => post(`/users/${enc(id)}/reject`)
+export const deleteUser = (id) => del(`/users/${enc(id)}`)
+export const getReport = () => get('/reports')
+
+// ── rider app ────────────────────────────────────────────────────────
+
+export const getRiderDay = () => get('/rider/day')
+export const getRiderTrip = (id) => get(`/rider/trips/${enc(id)}`)
+export const logRiderCall = (id) => post(`/rider/trips/${enc(id)}/call`)
+export const completePickup = (id, { bags, note = '' } = {}) => post(`/rider/trips/${enc(id)}/pickup`, { bags, note })
+export const shareLocation = (id, { lat, lng, accuracy = null }) => put(`/rider/trips/${enc(id)}/location`, { lat, lng, accuracy })
+export const stopSharingLocation = (id) => del(`/rider/trips/${enc(id)}/location`)
+export const recordDeliveryPayment = (id, { method, reference = '' }) => post(`/rider/trips/${enc(id)}/payment`, { method, reference })
+export const completeDelivery = (id) => post(`/rider/trips/${enc(id)}/delivered`)
+export const reportTripProblem = (id, { reason, nextStep = 'shop_will_call', note = '' }) => post(`/rider/trips/${enc(id)}/problem`, { reason, nextStep, note })

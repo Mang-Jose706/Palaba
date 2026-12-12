@@ -88,8 +88,15 @@ export function snapshot(value) {
   return value == null ? value : clone(value)
 }
 
+let latency = 80
+
+/** The server sets this to 0: the network delay is real there. */
+export function setLatency(ms) {
+  latency = ms
+}
+
 /** Mimic network latency so components handle async from the start. */
-export function respond(value, ms = 80) {
+export function respond(value, ms = latency) {
   return new Promise((resolve) => setTimeout(() => resolve(snapshot(value)), ms))
 }
 

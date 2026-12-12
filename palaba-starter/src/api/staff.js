@@ -3,6 +3,7 @@
 import { getData, mutate, newId, respond } from './store.js'
 import { formatMobile, isValidMobile, normalizeMobile } from '../utils/format.js'
 import { needsRider } from '../utils/orderRules.js'
+import { hashPassword, verifyPassword } from './passwords.js'
 
 const SESSION_KEY = 'palaba:session'
 
@@ -38,7 +39,7 @@ export async function addUser({ role, name, mobile, username, password, active =
   if (password.length < 6) throw new Error('The temporary password needs at least 6 characters')
   const user = mutate((data) => {
     if (allUsers(data).some((u) => u.username.toLowerCase() === username.trim().toLowerCase())) throw new Error('That username is taken')
-    const u = { id: newId(role === 'rider' ? 'r' : 'u'), role, name: name.trim(), mobile: normalizeMobile(mobile), username: username.trim(), password, active, mustChangePassword: true }
+    const u = { id: newId(role === 'rider' ? 'r' : 'u'), role, name: name.trim(), mobile: normalizeMobile(mobile), username: username.trim(), password: hashPassword(password), active, mustChangePassword: true }
     data[role === 'rider' ? 'riders' : 'staff'].push(u)
     return u
   })
@@ -63,7 +64,7 @@ export async function updateUser(id, patch) {
       if (u.active) u.pending = false // turning on = approving a sign-up
     }
     if (patch.password) {
-      u.password = patch.password
+      u.password = hashPassword(patch.password)
       u.mustChangePassword = true
     }
     return u
@@ -87,10 +88,10 @@ export async function signIn(username, password, { app = 'staff' } = {}) {
   const data = getData()
   const pool = app === 'rider' ? data.riders : data.staff
   const name = username?.trim().toLowerCase()
-  const user = pool.find((u) => u.username.toLowerCase() === name && u.password === password)
+  const user = pool.find((u) => u.username.toLowerCase() === name && verifyPassword(password, u.password))
   if (!user) {
     // Right account, wrong log in page: say where to go instead.
-    const other = (app === 'rider' ? data.staff : data.riders).find((u) => u.username.toLowerCase() === name && u.password === password)
+    const other = (app === 'rider' ? data.staff : data.riders).find((u) => u.username.toLowerCase() === name && verifyPassword(password, u.password))
     if (other) {
       throw new Error(app === 'rider' ? 'This is a staff account. Use the staff log in at /login.' : 'This is a rider account. Use the rider log in at /rider/login.')
     }
@@ -134,7 +135,7 @@ export async function signUp({ role = 'staff', name, mobile, username, password 
       name: name.trim(),
       mobile: normalizeMobile(mobile),
       username: username.trim(),
-      password,
+      password: hashPassword(password),
       active: firstOwner,
       pending: !firstOwner,
       createdAt: new Date().toISOString(),
@@ -200,9 +201,9 @@ export async function changePassword(id, { current, next }) {
   const user = mutate((data) => {
     const u = allUsers(data).find((x) => x.id === id)
     if (!u) throw new Error('User not found')
-    if (u.password !== current) throw new Error('Your current password is wrong.')
+    if (!verifyPassword(current, u.password)) throw new Error('Your current password is wrong.')
     if (next === current) throw new Error('Choose a password different from the temporary one.')
-    u.password = next
+    u.password = hashPassword(next)
     u.mustChangePassword = false
     return u
   })
@@ -262,7 +263,7 @@ export async function resetPasswordWithCode(username, { code, next }) {
       }
       return null
     }
-    u.password = next
+    u.password = hashPassword(next)
     u.mustChangePassword = false
     delete u.reset
     return u

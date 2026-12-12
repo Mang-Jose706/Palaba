@@ -1,0 +1,43 @@
+// Start the Palaba API:  npm run server
+// Settings come from server/.env (copy server/.env.example).
+
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import express from 'express'
+import { createApp } from './app.js'
+import { createEngine } from './engine.js'
+import { createLoginLimiter, createSessionStore } from './sessions.js'
+import * as repo from './db/repository.js'
+
+const here = path.dirname(fileURLToPath(import.meta.url))
+const PORT = Number(process.env.PORT ?? 3001)
+
+const logger = {
+  info: (...a) => console.log(new Date().toISOString(), ...a),
+  error: (...a) => console.error(new Date().toISOString(), ...a),
+}
+
+async function main() {
+  const engine = createEngine(repo)
+  try {
+    await engine.init()
+  } catch (err) {
+    logger.error(`Can't read the database "${repo.dbConfig().database}". Is MySQL running in XAMPP, and did you run "npm run db:setup"?`)
+    logger.error(err.message)
+    process.exit(1)
+  }
+
+  const app = createApp({ engine, sessions: createSessionStore(repo.getPool()), limiter: createLoginLimiter(), logger })
+
+  // After "npm run build", the same server also serves the app itself.
+  const dist = path.resolve(here, '../dist')
+  app.use(express.static(dist))
+  app.get(/^\/(?!api\/).*/, (req, res, next) => res.sendFile(path.join(dist, 'index.html'), (err) => err && next()))
+
+  app.listen(PORT, () => {
+    const d = engine.data()
+    logger.info(`Palaba API on http://localhost:${PORT}  (database "${repo.dbConfig().database}": ${d.orders.length} orders, ${d.customers.length} customers, ${d.staff.length + d.riders.length} accounts)`)
+  })
+}
+
+main()

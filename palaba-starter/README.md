@@ -4,13 +4,34 @@ A web app for a small laundry shop: it tracks every order from drop-off or home 
 
 ## Running the app
 
-Needs **Node.js LTS** (https://nodejs.org).
+Needs **Node.js LTS** (https://nodejs.org) and **XAMPP** (https://www.apachefriends.org) for MySQL.
+
+Built as three parts: React app (Vite) → REST API (Node.js + Express, `server/`) → MySQL database.
+
+**First time**
+
+1. Open the XAMPP Control Panel and **Start MySQL**.
+2. In this folder:
+   ```
+   npm install
+   copy server\.env.example server\.env    # database login; XAMPP's default (root, no password) works as-is
+   npm run db:setup                         # creates the "palaba" database and its tables
+   ```
+
+**Every time** (two terminals, MySQL running in XAMPP):
 
 ```
-npm install
-npm run dev      # http://localhost:5173
-npm test         # Vitest: pricing, order rules, API
-npm run build    # production build in dist/
+npm run server   # API on http://localhost:3001
+npm run dev      # app on http://localhost:5173 (sends /api to the server)
+```
+
+Other commands:
+
+```
+npm test                          # Vitest: pricing, order rules, API (mocked database), DB mapping
+npm run db:setup -- --sample      # fill an EMPTY database with the sample shop (for demos)
+npm run db:setup -- --reset       # delete ALL data and start with an empty shop
+npm start                         # build the app and serve app + API together on :3001
 ```
 
 The app starts empty: no accounts, customers or orders.
@@ -25,7 +46,21 @@ The app starts empty: no accounts, customers or orders.
 | Riders | `/rider/login` |
 | Customers | no login: `/t/<tracking code>` from the claim slip QR code |
 
-Data is saved in the browser's localStorage (starting data: `src/data/mock.js`). The tests use a separate sample shop in `src/test/sampleData.js`. To start over, clear the site's storage in the browser dev tools. Texts are not really sent: `src/api/sms.js` logs them to the browser console.
+**Where data lives:** MySQL (`server/db/schema.sql`). Passwords are stored as bcrypt hashes; each login gets a token kept in the `sessions` table; the server checks the role (owner / staff / rider) on every request. Texts are not really sent: the server logs them to its terminal (`[SMS stub]`).
+
+**Phones and GPS:** browsers share location only over HTTPS (or on `localhost`). For a rider's phone, open the app through an HTTPS tunnel (e.g. Cloudflare Tunnel or ngrok pointing at port 5173) or deploy it.
+
+**Without a server:** `npm run dev -- --mode mock` runs the old browser-only version (data in localStorage). The tests use this mode with the sample shop in `src/test/sampleData.js`.
+
+### API
+
+| Who | Routes |
+|---|---|
+| Public | `POST /api/auth/login`, `POST /api/auth/signup`, `GET /api/setup`, `POST /api/auth/password-reset[/confirm]`, `GET /api/track/:code`, `GET /api/shop-contact`, `GET /api/health` |
+| Signed in | `GET /api/auth/me`, `POST /api/auth/logout`, `POST /api/auth/change-password`, `GET /api/settings` |
+| Owner + staff | `GET/POST /api/orders`, `GET/PATCH /api/orders/:id`, `PUT /api/orders/:id/details`, `PUT /api/orders/:id/clothes`, `POST /api/orders/:id/status`, `POST /api/orders/:id/undo-status`, `POST /api/orders/:id/cancel`, `POST /api/orders/:id/weight`, `POST/DELETE /api/orders/:id/payment`, `GET /api/dashboard`, `GET /api/slots`, `GET/POST /api/customers`, `GET/PATCH/DELETE /api/customers/:id`, `GET /api/customers/by-mobile/:mobile`, `GET /api/riders` |
+| Owner | `PATCH /api/settings`, `GET /api/staff`, `POST /api/users`, `PATCH/DELETE /api/users/:id`, `POST /api/users/:id/active`, `POST /api/users/:id/approve`, `POST /api/users/:id/reject`, `GET /api/reports` |
+| Rider (own trips only) | `GET /api/rider/day`, `GET /api/rider/trips/:id`, `POST /api/rider/trips/:id/{call,pickup,payment,delivered,problem}`, `PUT/DELETE /api/rider/trips/:id/location` |
 
 ## Folders
 
@@ -35,6 +70,7 @@ Data is saved in the browser's localStorage (starting data: `src/data/mock.js`).
 | `src/dialogs/` | Pop-up dialogs (record payment, change status, cancel, …) |
 | `src/components/` | Shared UI (buttons, badges, tables, layout, confirm pop-up, …) |
 | `src/utils/` | Business rules: `pricing.js`, `orderRules.js`, plus formatting helpers |
-| `src/api/` | Mock API over localStorage, ready to be replaced by a real back end |
+| `src/api/` | Business rules behind every API call; `http.js` calls the server, the rest also runs in the browser-only mock |
+| `server/` | Express API (`app.js`), database schema, mapping and setup (`db/`) |
 | `src/data/` | Starting data for a new shop |
 | `src/test/` | Sample shop used by the tests |

@@ -18,7 +18,8 @@ export const TEXT_KINDS = {
 }
 
 export function trackingLink(order) {
-  const origin = typeof window !== 'undefined' ? window.location.origin : ''
+  // In the browser: this site's address. On the server: PUBLIC_URL from server/.env.
+  const origin = typeof window !== 'undefined' ? window.location.origin : globalThis.process?.env?.PUBLIC_URL ?? ''
   return `${origin}/t/${order.trackingCode}`
 }
 
@@ -87,9 +88,8 @@ export function textToSend(order, event) {
 }
 
 /** The exact text a customer would get (for previews in dialogs). */
-export function previewOrderText(kind, order) {
-  const data = getData()
-  return messageFor(kind, order, data.settings.shopName || 'Your laundry shop', data.settings.shopPhone, data.settings.ebankInfo)
+export function previewOrderText(kind, order, settings = getData().settings) {
+  return messageFor(kind, order, settings.shopName || 'Your laundry shop', settings.shopPhone, settings.ebankInfo)
 }
 
 /** Texts the system always sends (rule 5: only when the customer must act). Order received and Washing started are never sent. */
