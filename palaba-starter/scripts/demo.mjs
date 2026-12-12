@@ -60,7 +60,7 @@ function onOutput(chunk) {
     process.exit(code ?? 0)
   })
   const line = '─'.repeat(64)
-  console.log(`\n${line}\n  Palaba is online:  ${url}\n\n  Owner / staff:  ${url}/login\n  Riders:         ${url}/rider/login\n  Customers:      scan the QR code on a claim slip\n\n  Keep this window open. Ctrl+C stops the demo.\n${line}\n`)
+  console.log(`\n${line}\n  Palaba is online:  ${url}\n\n  Log in (owner, staff, riders):  ${url}/login\n  Customers:  scan the QR code on a claim slip\n\n  Keep this window open. Ctrl+C stops the demo.\n${line}\n`)
 }
 tunnel.stdout.on('data', (d) => onOutput(String(d)))
 tunnel.stderr.on('data', (d) => onOutput(String(d)))
