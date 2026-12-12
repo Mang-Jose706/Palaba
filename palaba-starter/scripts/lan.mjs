@@ -43,7 +43,7 @@ console.log(`\n${line}\n  Palaba on the local network (no internet needed)\n
   Laptop:         http://localhost:${PORT}  (GPS works here)
   Phones on the same Wi-Fi / hotspot:
 ${addresses.map((a) => `                  http://${a}:${PORT}`).join('\n')}\n
-  Owner / staff:  ${base}/login
-  Riders:         ${base}/rider/login   (no GPS on phones over http)\n
+  Log in (owner, staff, riders):  ${base}/login   (no GPS on phones over http)
+
   If phones can't open it: when Windows asks, allow Node.js on Private networks.
   Keep this window open. Ctrl+C stops it.\n${line}\n`)
