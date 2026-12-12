@@ -78,6 +78,12 @@
     appearance: textfield;
   }
 
+  /* Keep room for the scrollbar on every page, so short pages (Dashboard) and
+     long ones (Order details) start their content at the same x position. */
+  html {
+    scrollbar-gutter: stable;
+  }
+
   body {
     @apply bg-bg font-sans text-navy antialiased;
   }

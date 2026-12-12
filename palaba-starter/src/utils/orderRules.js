@@ -345,3 +345,12 @@ export function paymentLabel(order) {
   if (total == null) return 'Unpaid · not weighed yet'
   return `Unpaid · ${formatPeso(total)} due`
 }
+
+/**
+ * A drop-off still being washed after the time the customer was told to come
+ * back (or expect delivery). Ready and closed orders are never overdue.
+ */
+export function isOverdue(order, now = new Date()) {
+  if (!['received', 'in_progress'].includes(order.status) || !order.promisedAt) return false
+  return new Date(order.promisedAt).getTime() < new Date(now).getTime()
+}

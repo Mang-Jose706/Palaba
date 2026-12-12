@@ -73,7 +73,7 @@ function ShopDetails({ settings }) {
         <Input label="Mobile number" type="tel" value={form.shopPhone} onChange={set('shopPhone')} />
         <Input label="Address" value={form.shopAddress} onChange={set('shopAddress')} />
         <Input label="E-wallet / bank details" value={form.ebankInfo} onChange={set('ebankInfo')} placeholder="GCash 09XX XXX XXXX, Maya 09XX XXX XXXX" />
-        <Button type="submit" variant="secondary" fullWidth>
+        <Button type="submit" fullWidth>
           Save changes
         </Button>
         <Flash msg={msg} />
@@ -112,7 +112,7 @@ function Fees({ settings }) {
           <Input label="Delivery fee" type="number" inputMode="numeric" min="0" icon={PesoIcon} value={form.deliveryFee} onChange={(e) => setForm((f) => ({ ...f, deliveryFee: e.target.value }))} />
           <Input label="Rush fee" type="number" inputMode="numeric" min="0" icon={PesoIcon} value={form.rushFee} onChange={(e) => setForm((f) => ({ ...f, rushFee: e.target.value }))} />
         </div>
-        <Button type="submit" variant="secondary" fullWidth>
+        <Button type="submit" fullWidth>
           Save fees
         </Button>
         <Flash msg={msg} />
@@ -133,7 +133,7 @@ function PesoIcon({ className }) {
 function Unclaimed({ settings }) {
   const [msg, setMsg] = useFlash()
   return (
-    <SectionCard title="Unclaimed orders">
+    <SectionCard title="Unclaimed orders" subtitle="Saved as soon as you choose. Flagged orders show a red badge.">
       <Select
         label="Flag an order after"
         value={String(settings.unclaimedAfterDays)}
@@ -165,7 +165,7 @@ function Slots({ settings }) {
     <SectionCard title="Laundry slots" subtitle={`One slot is one washing session (up to ${SESSION_KG} kg). 0 means no limit.`}>
       <form onSubmit={save} noValidate className="flex flex-col gap-4">
         <Input label="Slots per day" type="number" inputMode="numeric" min="0" step="1" value={value} onChange={(e) => setValue(e.target.value)} />
-        <Button type="submit" variant="secondary" fullWidth>
+        <Button type="submit" fullWidth>
           Save slots
         </Button>
         <Flash msg={msg} />
@@ -409,7 +409,7 @@ function Accounts() {
 
 const TABS = [
   { id: 'shop', label: 'Shop' },
-  { id: 'pricing', label: 'Pricing and slots' },
+  { id: 'pricing', label: 'Pricing and rules' },
   { id: 'staff', label: 'Staff and riders' },
 ]
 
@@ -443,15 +443,15 @@ export default function Settings() {
           {tabId === 'shop' && (
             <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
               <ShopDetails settings={s} />
-              <Unclaimed settings={s} />
             </div>
           )}
           {tabId === 'pricing' && (
             <div className="flex flex-col gap-6">
               <Prices settings={s} />
-              <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
+              <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-3">
                 <Fees settings={s} />
                 <Slots settings={s} />
+                <Unclaimed settings={s} />
               </div>
             </div>
           )}

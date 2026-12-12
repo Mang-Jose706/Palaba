@@ -6,7 +6,7 @@ import Select from '../components/Select.jsx'
 import Tabs from '../components/Tabs.jsx'
 import PageHeader from '../components/PageHeader.jsx'
 import Table, { Td, Th } from '../components/Table.jsx'
-import Badge, { PaymentBadge, StatusBadge, UnclaimedBadge } from '../components/Badge.jsx'
+import Badge, { OverdueBadge, PaymentBadge, StatusBadge, UnclaimedBadge } from '../components/Badge.jsx'
 import { serviceSummary } from '../components/OrderRow.jsx'
 import { cx, focusRing, pageShell } from '../components/cx.js'
 import useApiData from '../components/useApiData.js'
@@ -56,6 +56,8 @@ export default function Orders() {
   const inPeriod = (orders.data ?? []).filter(
     (o) => new Date(o.createdAt).getTime() >= since || !isClosed(o),
   )
+  // Open orders from before the period are listed too: say so in the subtitle.
+  const carriedOver = inPeriod.filter((o) => new Date(o.createdAt).getTime() < since).length
   const tab = TABS.find((t) => t.id === tabId)
   const rows = inPeriod.filter((o) => !tab.statuses || tab.statuses.includes(o.status))
   const count = (t) => inPeriod.filter((o) => !t.statuses || t.statuses.includes(o.status)).length
@@ -64,7 +66,12 @@ export default function Orders() {
     <main className={pageShell}>
       <PageHeader
         title="Orders"
-        subtitle={`${period.label} · ${inPeriod.length} ${inPeriod.length === 1 ? 'order' : 'orders'}`}
+        subtitle={[
+          `${period.label} · ${inPeriod.length - carriedOver} new`,
+          carriedOver > 0 && `${carriedOver} still open from earlier`,
+        ]
+          .filter(Boolean)
+          .join(' · ')}
       >
         <Input
           icon={Search}
@@ -121,6 +128,7 @@ export default function Orders() {
                   <StatusBadge status={o.status} />
                   {o.rush && <Badge tone="danger">Rush</Badge>}
                   {o.status !== 'cancelled' && <PaymentBadge order={o} />}
+                  <OverdueBadge order={o} />
                   <UnclaimedBadge order={o} settings={settings.data} />
                 </div>
                 <div className="mt-2 flex justify-between gap-3 text-sm">
@@ -185,6 +193,7 @@ export default function Orders() {
                   <div className="flex flex-wrap gap-1.5">
                     <StatusBadge status={o.status} />
                     {o.rush && <Badge tone="danger">Rush</Badge>}
+                    <OverdueBadge order={o} />
                     <UnclaimedBadge order={o} settings={settings.data} />
                   </div>
                 </Td>

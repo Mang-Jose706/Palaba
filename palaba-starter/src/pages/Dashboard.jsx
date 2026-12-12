@@ -158,14 +158,19 @@ export default function Dashboard() {
       {user?.role === 'owner' && <SetupChecklist />}
 
       <section aria-label="Today's summary" className="grid grid-cols-2 gap-4 max-md:hidden lg:grid-cols-4">
-        <StatCard label="Today's orders" value={s ? s.todaysOrders : '–'} />
-        <StatCard label="Unclaimed orders" value={s ? s.unclaimedOrders : '–'} />
+        {/* Every card has a caption, so the numbers line up, and each caption says what is counted. */}
+        <StatCard label="New orders today" value={s ? s.todaysOrders : '–'} caption="Received or booked today" />
+        <StatCard
+          label="Unclaimed orders"
+          value={s ? s.unclaimedOrders : '–'}
+          caption={`Ready for over ${settings.data?.unclaimedAfterDays ?? 3} days`}
+        />
         <StatCard
           label="Kilos washed today"
           value={s ? `${s.kilosWashedToday} kg` : '–'}
-          caption={s ? `${s.sessionsToday} ${s.sessionsToday === 1 ? 'session' : 'sessions'}` : null}
+          caption={s ? `${s.sessionsToday} ${s.sessionsToday === 1 ? 'session' : 'sessions'} started today` : ' '}
         />
-        <StatCard label="Collected today" value={s ? formatPeso(s.collectedToday) : '–'} caption="Paid orders" />
+        <StatCard label="Collected today" value={s ? formatPeso(s.collectedToday) : '–'} caption="Payments received today" />
       </section>
 
       <SlotBoard />

@@ -4,7 +4,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { Check, Copy, Printer, RotateCcw, Undo2 } from 'lucide-react'
 import BackLink from '../components/BackLink.jsx'
 import { MobileTopBar } from '../components/MobileHeader.jsx'
-import Badge, { UnclaimedBadge } from '../components/Badge.jsx'
+import Badge, { OverdueBadge, UnclaimedBadge } from '../components/Badge.jsx'
 import Button from '../components/Button.jsx'
 import Card from '../components/Card.jsx'
 import ClaimSlip from '../components/ClaimSlip.jsx'
@@ -169,6 +169,12 @@ export default function OrderDetails() {
 
   const statusTone = STATUSES[o.status]?.tone ?? 'neutral'
 
+  const cancelButton = canCancel(o) && (
+    <TextButton onClick={() => setDialog({ name: 'cancel-order', order: o })} className="text-danger-fg hover:bg-danger-bg max-md:col-span-2 max-md:justify-center">
+      Cancel order
+    </TextButton>
+  )
+
   const actionButtons = (
     <>
       <Button variant="secondary" icon={copied ? Check : Copy} onClick={copyLink}>
@@ -189,15 +195,17 @@ export default function OrderDetails() {
     <main className={pageShell}>
       <BackLink to={backTo} className="max-md:hidden">Back</BackLink>
 
-      <header className="flex flex-col gap-4 md:mt-3 lg:flex-row lg:items-center lg:justify-between">
+      <header className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-wrap items-center gap-2 md:gap-3">
           <h1 className="text-[28px] leading-9 font-bold tracking-tight text-navy max-md:sr-only">{o.id}</h1>
           <Badge tone={statusTone}>{statusHeadline(o)}</Badge>
           {o.rush && <Badge tone="danger">Rush</Badge>}
+          <OverdueBadge order={o} />
           <UnclaimedBadge order={o} settings={settings.data} />
         </div>
         {/* Desktop: actions in the header (Figma). Phones: below Payment (staff-mobile-order-details.html). */}
         <div className="flex flex-wrap gap-3 max-md:hidden">
+          {cancelButton}
           {actionButtons}
           {extraActions.map((a) => (
             <Button key={a.type} variant="secondary" onClick={() => setDialog({ name: 'change-status', order: o, to: a.to })}>
@@ -225,13 +233,7 @@ export default function OrderDetails() {
                 {o.cancelReason && ` · ${o.cancelReason}`}
                 {o.payment?.refundedAt && ` · ${formatPeso(o.payment.amount)} returned to the customer`}
               </Notice>
-            ) : canCancel(o) ? (
-              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
-                <Button variant="danger" onClick={() => setDialog({ name: 'cancel-order', order: o })}>
-                  Cancel order
-                </Button>
-              </div>
-            ) : (
+            ) : canCancel(o) ? null : (
               showCannotCancel(o) && (
                 // Rule 4: from in_progress on, hide Cancel and explain why.
                 <p className="border-t border-line pt-4 text-[13px] text-muted">{CANNOT_CANCEL_MESSAGE}</p>
@@ -266,6 +268,18 @@ export default function OrderDetails() {
                 {o.kg !== kg && ` · scale read ${o.kg} kg`}
               </p>
             )}
+            <dl className="flex flex-col gap-2.5 border-t border-line pt-3">
+              <Row label="Weighed by">
+                {!isWeighed(o)
+                  ? 'Not weighed yet · staff weigh at the shop'
+                  : [o.weighedByName ?? (o.weighedBy === 'rider' ? 'Rider' : 'Shop staff'), o.weighedAt && formatDateTime(o.weighedAt)].filter(Boolean).join(' · ')}
+              </Row>
+              {['received', 'pickup_scheduled'].includes(o.status) && (
+                <Row label="Wash day">
+                  {formatLongDay(fromDateKey(washDay(o)))} · {sessionsNeeded(o)} {sessionsNeeded(o) === 1 ? 'slot' : 'slots'}
+                </Row>
+              )}
+            </dl>
           </SectionCard>
 
           <SectionCard
@@ -275,56 +289,6 @@ export default function OrderDetails() {
           >
             <ClothesList items={o.items} empty="No list yet." />
           </SectionCard>
-
-          {o.type === 'drop_off' && o.deliveryTo && (
-            <SectionCard
-              title="Delivery"
-              className="max-lg:order-8"
-              action={!isClosed(o) && <LinkButton onClick={() => setDialog({ name: 'edit-pickup', order: o })}>Edit delivery</LinkButton>}
-            >
-              {tripIssue && (
-                <Notice tone="warning">
-                  Delivery not done: {tripIssue.reason}.{' '}
-                  {tripIssue.nextStep === 'try_later' ? 'Rider will try again later today.' : 'Call the customer, then try again.'}
-                </Notice>
-              )}
-              <dl className="flex flex-col gap-2.5">
-                <Row label="Address">{o.deliveryTo.address}</Row>
-                {o.deliveryTo.landmark && <Row label="Landmark">{o.deliveryTo.landmark}</Row>}
-                <Row label="Rider">{o.rider?.name ?? 'Not assigned'}</Row>
-              </dl>
-            </SectionCard>
-          )}
-
-          {o.type === 'home_pickup' && (
-            <SectionCard
-              title="Pickup and delivery"
-              className="max-lg:order-8"
-              action={
-                (canReschedulePickup(o) || canChangeRider(o)) && (
-                  <LinkButton onClick={() => setDialog({ name: 'edit-pickup', order: o })}>
-                    {canReschedulePickup(o) ? 'Reschedule' : 'Change rider'}
-                  </LinkButton>
-                )
-              }
-            >
-              {tripIssue && (
-                <Notice tone="warning">
-                  {tripIssue.trip === 'pickup' ? 'Pickup' : 'Delivery'} not done: {tripIssue.reason}.{' '}
-                  {tripIssue.nextStep === 'try_later' ? 'Rider will try again later today.' : 'Call the customer, then reschedule.'}
-                </Notice>
-              )}
-              <dl className="flex flex-col gap-2.5">
-                <Row label="Address">{o.pickup?.address}</Row>
-                {o.pickup?.landmark && <Row label="Landmark">{o.pickup.landmark}</Row>}
-                <Row label="Pickup">
-                  {o.pickup?.date && formatLongDay(fromDateKey(o.pickup.date))}
-                </Row>
-                <Row label="Rider">{o.rider?.name ?? 'Not assigned'}</Row>
-                <Row label="After washing">{isHomeDelivery(o) ? 'Deliver back home' : 'Customer picks up at the shop'}</Row>
-              </dl>
-            </SectionCard>
-          )}
 
           {(o.tripIssues?.length > 0 || o.calls?.length > 0) && (
             <SectionCard title="Rider reports" className="max-lg:order-9">
@@ -424,6 +388,56 @@ export default function OrderDetails() {
             </div>
           </SectionCard>
 
+          {o.type === 'drop_off' && o.deliveryTo && (
+            <SectionCard
+              title="Delivery"
+              className="max-lg:order-8"
+              action={!isClosed(o) && <LinkButton onClick={() => setDialog({ name: 'edit-pickup', order: o })}>Edit delivery</LinkButton>}
+            >
+              {tripIssue && (
+                <Notice tone="warning">
+                  Delivery not done: {tripIssue.reason}.{' '}
+                  {tripIssue.nextStep === 'try_later' ? 'Rider will try again later today.' : 'Call the customer, then try again.'}
+                </Notice>
+              )}
+              <dl className="flex flex-col gap-2.5">
+                <Row label="Address">{o.deliveryTo.address}</Row>
+                {o.deliveryTo.landmark && <Row label="Landmark">{o.deliveryTo.landmark}</Row>}
+                <Row label="Rider">{o.rider?.name ?? 'Not assigned'}</Row>
+              </dl>
+            </SectionCard>
+          )}
+
+          {o.type === 'home_pickup' && (
+            <SectionCard
+              title="Pickup and delivery"
+              className="max-lg:order-8"
+              action={
+                (canReschedulePickup(o) || canChangeRider(o)) && (
+                  <LinkButton onClick={() => setDialog({ name: 'edit-pickup', order: o })}>
+                    {canReschedulePickup(o) ? 'Reschedule' : 'Change rider'}
+                  </LinkButton>
+                )
+              }
+            >
+              {tripIssue && (
+                <Notice tone="warning">
+                  {tripIssue.trip === 'pickup' ? 'Pickup' : 'Delivery'} not done: {tripIssue.reason}.{' '}
+                  {tripIssue.nextStep === 'try_later' ? 'Rider will try again later today.' : 'Call the customer, then reschedule.'}
+                </Notice>
+              )}
+              <dl className="flex flex-col gap-2.5">
+                <Row label="Address">{o.pickup?.address}</Row>
+                {o.pickup?.landmark && <Row label="Landmark">{o.pickup.landmark}</Row>}
+                <Row label="Pickup">
+                  {o.pickup?.date && formatLongDay(fromDateKey(o.pickup.date))}
+                </Row>
+                <Row label="Rider">{o.rider?.name ?? 'Not assigned'}</Row>
+                <Row label="After washing">{isHomeDelivery(o) ? 'Deliver back home' : 'Customer picks up at the shop'}</Row>
+              </dl>
+            </SectionCard>
+          )}
+
           <SectionCard title="Payment" className="max-lg:order-3">
             <dl className="flex flex-col gap-2.5">
               <Row label="Payment option">{paymentOptionLabel(o.paymentOption)}</Row>
@@ -450,18 +464,6 @@ export default function OrderDetails() {
                 </Row>
               )}
             </dl>
-            <dl className="flex flex-col gap-2.5 border-t border-line pt-3">
-              <Row label="Weighed by">
-                {!isWeighed(o)
-                  ? 'Not weighed yet · staff weigh at the shop'
-                  : [o.weighedByName ?? (o.weighedBy === 'rider' ? 'Rider' : 'Shop staff'), o.weighedAt && formatDateTime(o.weighedAt)].filter(Boolean).join(' · ')}
-              </Row>
-              {['received', 'pickup_scheduled'].includes(o.status) && (
-                <Row label="Wash day">
-                  {formatLongDay(fromDateKey(washDay(o)))} · {sessionsNeeded(o)} {sessionsNeeded(o) === 1 ? 'slot' : 'slots'}
-                </Row>
-              )}
-            </dl>
             {!paid && !isClosed(o) && price.total != null && (
               <Notice tone="warning">
                 {isHomeDelivery(o)
@@ -475,7 +477,7 @@ export default function OrderDetails() {
               </Button>
             )}
             {canUndoPayment(o) && (
-              <TextButton onClick={() => runUndo('payment')} className="self-start text-danger-fg hover:bg-danger-bg">
+              <TextButton onClick={() => runUndo('payment')} className="-ml-3 self-start text-danger-fg hover:bg-danger-bg">
                 Remove payment (recorded by mistake)
               </TextButton>
             )}
@@ -492,7 +494,10 @@ export default function OrderDetails() {
                 {a.label}
               </Button>
             ))}
-            <div className="grid grid-cols-2 gap-3">{actionButtons}</div>
+            <div className="grid grid-cols-2 gap-3">
+              {actionButtons}
+              {cancelButton}
+            </div>
           </div>
 
         </div>

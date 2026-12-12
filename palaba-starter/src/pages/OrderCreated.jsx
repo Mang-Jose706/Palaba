@@ -59,7 +59,7 @@ export default function OrderCreated() {
       <main className={pageShell}>
         <p className="text-muted">Order {id} was not found.</p>
         <Button to="/" variant="secondary" className="mt-4">
-          Back to board
+          Back to Dashboard
         </Button>
       </main>
     )
@@ -107,7 +107,7 @@ export default function OrderCreated() {
               {copied === 'yes' ? 'Copied' : copied === 'failed' ? 'Select the link to copy' : 'Copy tracking link'}
             </Button>
             <Button variant="secondary" to="/">
-              Back to board
+              Back to Dashboard
             </Button>
           </div>
         </Card>

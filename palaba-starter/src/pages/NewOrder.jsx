@@ -6,6 +6,7 @@ import Badge from '../components/Badge.jsx'
 import { cx, pageShell } from '../components/cx.js'
 import CustomerSearchInput from '../components/CustomerSearchInput.jsx'
 import BackLink from '../components/BackLink.jsx'
+import { useBackTo } from '../components/backTo.js'
 import Button from '../components/Button.jsx'
 import Card from '../components/Card.jsx'
 import ChoiceCards from '../components/ChoiceCards.jsx'
@@ -41,7 +42,7 @@ const TYPES = [
 
 const RETURN_METHODS = [
   { value: 'home_delivery', label: 'Deliver back home' },
-  { value: 'shop_pickup', label: 'Customer picks up at the shop' },
+  { value: 'shop_pickup', label: 'Picks up at the shop' },
 ]
 
 // Promised pickup times for drop-offs: 8:00 AM – 8:00 PM, every hour.
@@ -65,6 +66,7 @@ function SectionCard({ title, action, children }) {
 }
 
 export default function NewOrder() {
+  const backTo = useBackTo('/')
   const { user } = useAuth()
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
@@ -223,6 +225,12 @@ export default function NewOrder() {
     rushFee: s?.rushFee ?? 0,
   })
   const billableKg = roundKg(kg)
+  // What is still missing before the order can be saved (shown under the button).
+  const missing = [
+    !name.trim() && 'customer name',
+    !mobile.trim() && 'mobile number',
+    !isPickup && !billableKg && 'weight',
+  ].filter(Boolean)
 
   function switchType(next) {
     setParams(next === 'home_pickup' ? { type: 'pickup' } : {}, { replace: true })
@@ -360,17 +368,8 @@ export default function NewOrder() {
     <>
     <MobileTopBar title="New order" back="/" />
     <main className={pageShell}>
-      <BackLink className="max-md:hidden" />
+      <BackLink to={backTo} className="max-md:hidden" />
       <h1 className="mt-2 text-2xl font-bold tracking-tight text-navy max-md:sr-only">New order</h1>
-
-      <SegmentedControl
-        label="Order type"
-        options={TYPES}
-        value={type}
-        onChange={switchType}
-        size="lg"
-        className="mt-0 md:mt-5 md:max-w-[420px]"
-      />
 
       {rebookedFrom && (
         <Notice tone="neutral" className="mt-4">
@@ -381,6 +380,20 @@ export default function NewOrder() {
       <form onSubmit={handleSubmit} noValidate className="mt-6 grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
         {/* ── Left: details ─────────────────────────────── */}
         <div className="flex flex-col gap-4">
+          {/* Both travel questions together: how the laundry gets to the shop, and how it gets back. */}
+          <SectionCard title="How the laundry travels">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="flex flex-col gap-1.5">
+                <span className="text-[13px] font-semibold text-navy">To the shop</span>
+                <SegmentedControl label="To the shop" options={TYPES} value={type} onChange={switchType} size="lg" />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <span className="text-[13px] font-semibold text-navy">After washing</span>
+                <SegmentedControl label="After washing" options={RETURN_METHODS} value={returnMethod} onChange={setReturnMethod} size="lg" />
+              </div>
+            </div>
+          </SectionCard>
+
           <SectionCard title="Customer">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <CustomerSearchInput
@@ -442,6 +455,7 @@ export default function NewOrder() {
 
           <SectionCard title="Service requested">
             <ChoiceCards label="Service" options={serviceOptions} value={service} onChange={setService} />
+            <div className="grid grid-cols-1 items-end gap-4 sm:grid-cols-2">
             {!isPickup && (
               <Input
                 label="Weight (kg)"
@@ -454,16 +468,12 @@ export default function NewOrder() {
                 value={kg}
                 onChange={(e) => setKg(e.target.value)}
                 error={errors.kg}
-                className="sm:max-w-xs"
               />
             )}
-            <Checkbox checked={rush} onChange={setRush}>
+            <Checkbox checked={rush} onChange={setRush} className="sm:mb-0.5">
               Rush laundry (+{formatPeso(s?.rushFee ?? 0)})
             </Checkbox>
-          </SectionCard>
-
-          <SectionCard title="After washing">
-            <SegmentedControl label="After washing" options={RETURN_METHODS} value={returnMethod} onChange={setReturnMethod} size="lg" />
+            </div>
           </SectionCard>
 
           {!isPickup && deliveredHome && (
@@ -557,9 +567,12 @@ export default function NewOrder() {
             </p>
           )}
 
-          <Button type="submit" fullWidth disabled={busy || settings.loading} className="min-h-12">
+          <Button type="submit" fullWidth disabled={busy || settings.loading || missing.length > 0} className="min-h-12">
             {busy ? 'Saving…' : isPickup ? 'Schedule pickup' : 'Create order and print slip'}
           </Button>
+          {missing.length > 0 && (
+            <p className="-mt-2 text-center text-[13px] text-muted">Still needed: {missing.join(', ')}.</p>
+          )}
         </div>
       </form>
     </main>

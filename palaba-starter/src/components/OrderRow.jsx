@@ -1,10 +1,11 @@
 import { Link } from 'react-router-dom'
 import Button from './Button.jsx'
-import Badge, { PaymentBadge, StatusBadge, UnclaimedBadge } from './Badge.jsx'
+import Badge, { OverdueBadge, PaymentBadge, StatusBadge, UnclaimedBadge } from './Badge.jsx'
 import { cx, focusRing } from './cx.js'
 import { isHomeDelivery, nextAction, openTripIssue } from '../utils/orderRules.js'
 import { formatShortDate, fromDateKey, toDateKey } from '../utils/format.js'
 import { roundKg, serviceLabel } from '../utils/pricing.js'
+import { timeLabel } from '../utils/orderDisplay.js'
 import { useFromHere } from './backTo.js'
 
 /** "Wash, dry & fold · 6 kg" or "… · to weigh". */
@@ -43,8 +44,9 @@ export default function OrderRow({ order, settings, onAction, showStatus = false
       className={cx(
         // Phones: a card (name + code, service, badges, full-width button).
         'flex flex-col gap-2 p-4',
-        // Desktop: one row in four columns.
-        'md:grid md:grid-cols-[minmax(0,1.3fr)_minmax(0,1.3fr)_minmax(0,1fr)_10.5rem] md:items-center md:gap-4 md:px-5',
+        // Desktop: one row in four columns. Fixed customer column so the
+        // service and badges start at the same x on every row.
+        'md:grid md:grid-cols-[12rem_minmax(0,1fr)_minmax(0,1.2fr)_10.5rem] md:items-center md:gap-6 md:px-5',
         className,
       )}
     >
@@ -59,11 +61,15 @@ export default function OrderRow({ order, settings, onAction, showStatus = false
         <span className="shrink-0 text-sm text-muted">{order.id}</span>
       </div>
 
-      <span className="truncate text-sm text-muted">{serviceSummary(order)}</span>
+      <div className="min-w-0 text-sm">
+        <p className="truncate text-navy">{serviceSummary(order)}</p>
+        <p className="truncate text-[13px] text-muted">{timeLabel(order)}</p>
+      </div>
 
       <div className="flex flex-wrap items-center gap-2">
         {showStatus && <StatusBadge status={order.status} />}
         {order.rush && <Badge tone="danger">Rush</Badge>}
+        <OverdueBadge order={order} />
         <PaymentBadge order={order} />
         {order.status === 'received' && order.washDate > toDateKey(new Date()) && <Badge tone="neutral">Wash {formatShortDate(fromDateKey(order.washDate))}</Badge>}
         {isHomeDelivery(order) && ['received', 'in_progress', 'ready'].includes(order.status) && (

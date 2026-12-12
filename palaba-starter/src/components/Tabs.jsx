@@ -55,7 +55,8 @@ export default function Tabs({ tabs, value, onChange, variant = 'board', label =
                 // Desktop (Figma): label left, count right, light-blue active fill, blue dividers.
                 'md:min-w-36 md:justify-between md:gap-3 md:px-4',
                 active ? 'md:bg-active-fill md:text-accent' : 'md:text-navy md:hover:bg-white/60',
-                i > 0 && !active &&
+                // Divider only between two unselected tabs (the selected fill already separates its neighbours).
+                i > 0 && !active && tabs[i - 1].id !== value &&
                   'md:before:absolute md:before:top-1.5 md:before:bottom-1.5 md:before:left-0 md:before:w-px md:before:bg-accent/50',
               ].filter(Boolean).join(' '),
               variant === 'segment' && [

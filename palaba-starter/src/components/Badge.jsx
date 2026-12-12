@@ -1,5 +1,5 @@
 import { cx } from './cx.js'
-import { STATUSES, isPaid, paymentLabel, unclaimedLabel } from '../utils/orderRules.js'
+import { STATUSES, isOverdue, isPaid, paymentLabel, unclaimedLabel } from '../utils/orderRules.js'
 
 const TONES = {
   success: 'bg-success-bg text-success-fg',
@@ -54,6 +54,16 @@ export function UnclaimedBadge({ order, settings, className }) {
   return (
     <Badge tone="danger" className={className}>
       {label}
+    </Badge>
+  )
+}
+
+/** "Overdue" (red) when the promised time has passed and the order is not ready yet. */
+export function OverdueBadge({ order, className }) {
+  if (!isOverdue(order)) return null
+  return (
+    <Badge tone="danger" className={className}>
+      Overdue
     </Badge>
   )
 }

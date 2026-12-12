@@ -11,7 +11,9 @@ export default function SlotBoard() {
   if (!slots.data?.[0]?.capacity) return null
   return (
     <section aria-label="Washing slots" className="flex flex-wrap items-center gap-2">
-      <h2 className="mr-1 text-sm font-semibold text-navy">Washing slots</h2>
+      <h2 className="mr-1 text-sm font-semibold text-navy">
+        Washing slots <span className="font-normal text-muted">(booked / daily limit)</span>
+      </h2>
       {slots.data.map((s, i) => (
         <span
           key={s.date}
