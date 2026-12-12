@@ -40,11 +40,13 @@ The app starts empty: no accounts, customers or orders.
 2. Follow **Shop setup** on the Dashboard: add the shop name, mobile number and address in **Settings**, check the prices and fees (defaults: ₱140 / ₱175 per session, ₱50 pickup and delivery fees), and add staff and riders.
 3. Staff and riders can also sign up themselves at `/signup`; the owner approves them in **Settings → Staff and riders**.
 
-| Who | Logs in at |
+| Who | Logs in at (username **or** mobile number) |
 |---|---|
 | Owner and staff | `/login` |
 | Riders | `/rider/login` |
 | Customers | no login: `/t/<tracking code>` from the claim slip QR code |
+
+**Forgotten password:** the owner uses **Forgot password?** with their username or mobile number; a 6-digit code (with the username) is texted to the owner's phone (in the demo it's printed in the server window as `[SMS stub]`). Codes expire in 10 minutes, allow 5 tries, at most 3 per hour, and are stored hashed. Staff and riders are reset by the owner in Settings. Lost phone: stop the server and run `npm run reset-owner-password` on the server computer; it shows the owner's username and sets a temporary password.
 
 **Where data lives:** MySQL (`server/db/schema.sql`). Passwords are stored as bcrypt hashes; each login gets a token kept in the `sessions` table; the server checks the role (owner / staff / rider) on every request. Texts are not really sent: the server logs them to its terminal (`[SMS stub]`).
 

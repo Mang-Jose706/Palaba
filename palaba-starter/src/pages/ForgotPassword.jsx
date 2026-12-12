@@ -6,12 +6,12 @@ import Input from '../components/Input.jsx'
 import Button from '../components/Button.jsx'
 import { requestPasswordReset, resetPasswordWithCode } from '../api/index.js'
 
-/** Owner only: reset the password with a 6-digit code sent by text. */
+/** Owner only: reset the password with a 6-digit code sent by text. Works with the username or the mobile number. */
 export default function ForgotPassword() {
   const navigate = useNavigate()
   const location = useLocation()
   const [username, setUsername] = useState(location.state?.username ?? '')
-  const [sentTo, setSentTo] = useState('')
+  const [sent, setSent] = useState('')
   const [code, setCode] = useState('')
   const [next, setNext] = useState('')
   const [again, setAgain] = useState('')
@@ -25,10 +25,10 @@ export default function ForgotPassword() {
     setNotice('')
     setBusy(true)
     try {
-      const { sentTo: to } = await requestPasswordReset(username)
-      setSentTo(to)
+      const { message } = await requestPasswordReset(username)
+      setSent(message)
       setCode('')
-      if (e === undefined) setNotice(`New code sent to ${to}.`)
+      if (e === undefined) setNotice('New code sent. Use the newest one.')
     } catch (err) {
       setError(err.message)
     }
@@ -54,20 +54,20 @@ export default function ForgotPassword() {
     <AuthCard
       bubbles
       title="Reset password"
-      subtitle={sentTo ? `We texted a 6-digit code to ${sentTo}. It expires in 10 minutes.` : 'For the owner account. We’ll text a 6-digit code to the owner’s mobile number.'}
+      subtitle={sent || 'For the owner account. We’ll text a 6-digit code and your username to the owner’s mobile number.'}
       footer={
         <Button variant="ghost" fullWidth to="/login" state={{ username }}>
           Back to log in
         </Button>
       }
     >
-      {!sentTo ? (
+      {!sent ? (
         <form onSubmit={sendCode} noValidate className="flex flex-col gap-4">
           <Input
-            label="Owner username"
+            label="Owner username or mobile number"
             name="username"
             icon={User}
-            placeholder="Enter your username"
+            placeholder="e.g. ana or 0917 123 4567"
             autoComplete="username"
             autoCapitalize="none"
             value={username}

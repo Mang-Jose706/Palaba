@@ -162,3 +162,31 @@ export async function saveChanges(before, after, db = getPool()) {
     conn.release()
   }
 }
+
+// ── upgrades for databases made by an older schema.sql ──────────────
+// Safe to run every time: each step checks first. Returns notes for the log.
+
+export async function migrate(db = getPool()) {
+  const notes = []
+  const q = async (sql, values) => (await db.query(sql, values))[0]
+  const [col] = await q(
+    "SELECT CHARACTER_MAXIMUM_LENGTH AS len FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'users' AND COLUMN_NAME = 'reset_code'",
+  )
+  if (col && col.len < 100) {
+    await q('ALTER TABLE users MODIFY reset_code VARCHAR(100) NULL')
+    notes.push('users.reset_code widened for hashed reset codes')
+  }
+  const unique = await q(
+    "SELECT 1 FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'users' AND COLUMN_NAME = 'mobile' AND NON_UNIQUE = 0",
+  )
+  if (!unique.length) {
+    const dupes = await q('SELECT mobile, GROUP_CONCAT(username) AS who FROM users GROUP BY mobile HAVING COUNT(*) > 1')
+    if (dupes.length) {
+      notes.push(`WARNING: these accounts share a mobile number, so it can't be made unique yet: ${dupes.map((d) => `${d.mobile} (${d.who})`).join('; ')}. Give each a different number in Settings.`)
+    } else {
+      await q('ALTER TABLE users ADD UNIQUE INDEX uq_users_mobile (mobile)')
+      notes.push('users.mobile is now unique (one account per number)')
+    }
+  }
+  return notes
+}

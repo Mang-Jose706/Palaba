@@ -20,6 +20,7 @@ const logger = {
 async function main() {
   const engine = createEngine(repo)
   try {
+    for (const note of await repo.migrate()) logger.info(`Database upgrade: ${note}`)
     await engine.init()
   } catch (err) {
     logger.error(`Can't read the database "${repo.dbConfig().database}". Is MySQL running in XAMPP, and did you run "npm run db:setup"?`)

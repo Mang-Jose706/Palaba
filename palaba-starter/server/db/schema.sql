@@ -28,13 +28,13 @@ CREATE TABLE IF NOT EXISTS users (
   id                    VARCHAR(40)   NOT NULL PRIMARY KEY,
   role                  ENUM('owner','staff','rider') NOT NULL,
   name                  VARCHAR(120)  NOT NULL,
-  mobile                VARCHAR(20)   NOT NULL,
+  mobile                VARCHAR(20)   NOT NULL UNIQUE,         -- also a login, so one account per number
   username              VARCHAR(60)   NOT NULL UNIQUE,
   password_hash         VARCHAR(100)  NOT NULL,      -- bcrypt, never the plain password
   active                TINYINT(1)    NULL,
   pending               TINYINT(1)    NULL,
   must_change_password  TINYINT(1)    NULL,
-  reset_code            VARCHAR(10)   NULL,          -- owner password reset by SMS code
+  reset_code            VARCHAR(100)  NULL,          -- owner password reset by SMS code (bcrypt hash)
   reset_expires_at      DATETIME(3)   NULL,
   reset_tries           INT           NULL,
   created_at            DATETIME(3)   NULL,

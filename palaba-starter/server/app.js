@@ -23,7 +23,7 @@ const ROLE_OK = {
 function publicUser(u) {
   if (!u) return null
   // eslint-disable-next-line no-unused-vars
-  const { password, reset, ...rest } = u
+  const { password, reset, resetSentAt, ...rest } = u
   return rest
 }
 
@@ -117,7 +117,7 @@ export function createApp({ engine, sessions, limiter, logger = console }) {
       const token = await sessions.create(user.id, which === 'rider' ? 'rider' : 'staff')
       res.json({ user, token })
     } catch (err) {
-      if (!err.status && /wrong username or password/i.test(err.message)) limiter.fail(req.ip, username)
+      if (!err.status && /^wrong username/i.test(err.message)) limiter.fail(req.ip, username)
       const status = statusFor(err) === 400 ? 401 : statusFor(err)
       if (status >= 500) logger.error?.('[error] login:', err)
       res.status(status).json({ error: status >= 500 ? 'Something went wrong on the server. Try again.' : err.message })
@@ -125,9 +125,10 @@ export function createApp({ engine, sessions, limiter, logger = console }) {
   })
   route('post', '/api/auth/signup', 'public', (req) => api.signUp(req.body ?? {}))
   route('get', '/api/setup', 'public', () => api.getSetupState())
-  route('post', '/api/auth/password-reset', 'public', (req) => api.requestPasswordReset(req.body?.username))
+  // `login` = username or mobile number (`username` still accepted)
+  route('post', '/api/auth/password-reset', 'public', (req) => api.requestPasswordReset(req.body?.login ?? req.body?.username))
   route('post', '/api/auth/password-reset/confirm', 'public', (req) =>
-    api.resetPasswordWithCode(req.body?.username, { code: req.body?.code, next: req.body?.next }),
+    api.resetPasswordWithCode(req.body?.login ?? req.body?.username, { code: req.body?.code, next: req.body?.next }),
   )
 
   // ── auth (signed in) ───────────────────────────────────────────────

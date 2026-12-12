@@ -1,6 +1,7 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { getCurrentUser, requestPasswordReset, resetPasswordWithCode, signIn } from './staff.js'
 import { getData, resetData } from './store.js'
+import { isHashed } from './passwords.js'
 import sampleData from '../test/sampleData.js'
 
 const store = {}
@@ -14,60 +15,91 @@ beforeEach(() => {
   })
   vi.spyOn(console, 'log').mockImplementation(() => {})
 })
+afterEach(() => {
+  vi.useRealTimers()
+  vi.restoreAllMocks()
+})
 
-const codeFor = (username) => getData().staff.find((u) => u.username === username).reset?.code
+const owner = () => getData().staff.find((u) => u.username === 'ana')
+/** The code from the last (stub) text, as the owner would read it on the phone. */
+const textedCode = () => console.log.mock.calls.at(-1)?.[0].match(/code is (\d{6})/)?.[1]
+const SENT = /If this is the owner’s username or mobile number/
 
 describe('owner password reset by code', () => {
-  it('texts a 6-digit code to the owner and lets them set a new password', async () => {
-    const { sentTo } = await requestPasswordReset('Ana')
-    expect(sentTo).toBe('0918 *** 0001')
-    const code = codeFor('ana')
+  it('texts a 6-digit code and the username to the owner and lets them set a new password', async () => {
+    const { message } = await requestPasswordReset('Ana')
+    expect(message).toMatch(SENT)
+    expect(console.log.mock.calls.at(-1)[0]).toMatch(/09181110001.*Your username is ana/)
+    const code = textedCode()
     expect(code).toMatch(/^\d{6}$/)
-    expect(console.log).toHaveBeenCalledWith(expect.stringContaining(code))
 
     const user = await resetPasswordWithCode('ana', { code, next: 'newpass1' })
     expect(user.reset).toBeUndefined()
     expect(user.password).toBeUndefined()
     expect((await signIn('ana', 'newpass1')).username).toBe('ana')
     await expect(signIn('ana', 'palaba123')).rejects.toThrow(/Wrong/)
-    expect(codeFor('ana')).toBeUndefined()
+    expect(owner().reset).toBeUndefined()
   })
 
-  it('is for the owner only', async () => {
-    await expect(requestPasswordReset('bea')).rejects.toThrow(/Only the owner/)
-    await expect(requestPasswordReset('arnel')).rejects.toThrow(/Only the owner/)
-    await expect(requestPasswordReset('nobody')).rejects.toThrow(/Only the owner/)
+  it('works with the owner’s mobile number instead of the username', async () => {
+    await requestPasswordReset('0918 111 0001')
+    const code = textedCode()
+    await resetPasswordWithCode('0918-111-0001', { code, next: 'newpass1' })
+    expect((await signIn('09181110001', 'newpass1')).username).toBe('ana')
+  })
+
+  it('stores the code hashed, never as the digits', async () => {
+    await requestPasswordReset('ana')
+    expect(isHashed(owner().reset.code)).toBe(true)
+    expect(owner().reset.code).not.toContain(textedCode())
+  })
+
+  it('gives the same answer for staff, riders and unknown names, and texts nobody', async () => {
+    for (const login of ['bea', 'arnel', 'nobody', '09999999999']) {
+      expect((await requestPasswordReset(login)).message).toMatch(SENT)
+    }
+    expect(console.log).not.toHaveBeenCalled()
+  })
+
+  it('sends at most 3 codes an hour', async () => {
+    for (let i = 0; i < 3; i++) await requestPasswordReset('ana')
+    await expect(requestPasswordReset('ana')).rejects.toThrow(/Too many codes/)
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(Date.now() + 61 * 60_000)
+    expect((await requestPasswordReset('ana')).message).toMatch(SENT)
   })
 
   it('rejects a wrong code and locks after 5 wrong tries', async () => {
     await requestPasswordReset('ana')
-    const wrong = codeFor('ana') === '111111' ? '222222' : '111111'
+    const wrong = textedCode() === '111111' ? '222222' : '111111'
     for (let i = 0; i < 4; i++) {
       await expect(resetPasswordWithCode('ana', { code: wrong, next: 'newpass1' })).rejects.toThrow(/wrong/)
     }
     await expect(resetPasswordWithCode('ana', { code: wrong, next: 'newpass1' })).rejects.toThrow(/Too many/)
-    expect(codeFor('ana')).toBeUndefined()
+    expect(owner().reset).toBeUndefined()
     expect((await signIn('ana', 'palaba123')).username).toBe('ana')
   })
 
   it('rejects an expired code', async () => {
     await requestPasswordReset('ana')
-    const code = codeFor('ana')
-    vi.useFakeTimers()
+    const code = textedCode()
+    vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(Date.now() + 11 * 60_000)
     await expect(resetPasswordWithCode('ana', { code, next: 'newpass1' })).rejects.toThrow(/expired/)
-    vi.useRealTimers()
   })
 
-  it('checks the code format and password length', async () => {
+  it('checks the input', async () => {
+    await expect(requestPasswordReset('  ')).rejects.toThrow(/username or mobile/)
     await requestPasswordReset('ana')
     await expect(resetPasswordWithCode('ana', { code: '12', next: 'newpass1' })).rejects.toThrow(/6-digit/)
-    await expect(resetPasswordWithCode('ana', { code: codeFor('ana'), next: '123' })).rejects.toThrow(/6 characters/)
+    await expect(resetPasswordWithCode('ana', { code: textedCode(), next: '123' })).rejects.toThrow(/6 characters/)
   })
 
-  it('never exposes the code through the signed-in user', async () => {
+  it('never exposes the code or the reset history through the signed-in user', async () => {
     await signIn('ana', 'palaba123')
     await requestPasswordReset('ana')
-    expect((await getCurrentUser()).reset).toBeUndefined()
+    const me = await getCurrentUser()
+    expect(me.reset).toBeUndefined()
+    expect(me.resetSentAt).toBeUndefined()
   })
 })

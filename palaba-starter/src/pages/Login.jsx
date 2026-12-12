@@ -42,7 +42,7 @@ export function LoginCard({ app = 'staff' }) {
   async function handleSubmit(e) {
     e.preventDefault()
     if (!username.trim() || !password) {
-      setError('Enter your username and password.')
+      setError('Enter your username or mobile number, and your password.')
       return
     }
     setBusy(true)
@@ -103,10 +103,10 @@ export function LoginCard({ app = 'staff' }) {
       )}
       <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
         <Input
-          label="Username"
+          label="Username or mobile number"
           name="username"
           icon={User}
-          placeholder="Enter your username"
+          placeholder="e.g. ana or 0917 123 4567"
           autoComplete="username"
           autoCapitalize="none"
           value={username}

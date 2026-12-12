@@ -10,12 +10,35 @@ const SESSION_KEY = 'palaba:session'
 function publicUser(u) {
   if (!u) return null
   // eslint-disable-next-line no-unused-vars
-  const { password, reset, ...rest } = u
+  const { password, reset, resetSentAt, ...rest } = u
   return rest
 }
 
 function allUsers(data) {
   return [...data.staff, ...data.riders]
+}
+
+/**
+ * The account for what someone typed to log in: a mobile number (spaces and
+ * dashes ignored) or a username (any case). Usernames can't look like a
+ * mobile number, so the two never clash.
+ */
+function findByLogin(pool, login) {
+  const text = String(login ?? '').trim()
+  if (!text) return null
+  if (isValidMobile(text)) return pool.find((u) => normalizeMobile(u.mobile) === normalizeMobile(text)) ?? null
+  return pool.find((u) => u.username.toLowerCase() === text.toLowerCase()) ?? null
+}
+
+/** Rule: one account per mobile number (it is also a login). */
+function checkMobileFree(data, mobile, exceptId = null) {
+  if (allUsers(data).some((u) => u.id !== exceptId && normalizeMobile(u.mobile) === normalizeMobile(mobile))) {
+    throw new Error('An account with this mobile number already exists')
+  }
+}
+
+function checkUsername(username) {
+  if (isValidMobile(username)) throw new Error('A username can’t be a mobile number. Use letters, like “mia”.')
 }
 
 export async function listStaff() {
@@ -37,8 +60,10 @@ export async function addUser({ role, name, mobile, username, password, active =
   }
   if (!isValidMobile(mobile)) throw new Error('Enter an 11-digit mobile number starting with 09')
   if (password.length < 6) throw new Error('The temporary password needs at least 6 characters')
+  checkUsername(username)
   const user = mutate((data) => {
     if (allUsers(data).some((u) => u.username.toLowerCase() === username.trim().toLowerCase())) throw new Error('That username is taken')
+    checkMobileFree(data, mobile)
     const u = { id: newId(role === 'rider' ? 'r' : 'u'), role, name: name.trim(), mobile: normalizeMobile(mobile), username: username.trim(), password: hashPassword(password), active, mustChangePassword: true }
     data[role === 'rider' ? 'riders' : 'staff'].push(u)
     return u
@@ -56,6 +81,7 @@ export async function updateUser(id, patch) {
     if (!u) throw new Error('User not found')
     if ('name' in patch && !patch.name?.trim()) throw new Error('Enter the full name')
     if ('mobile' in patch && !isValidMobile(patch.mobile)) throw new Error('Enter an 11-digit mobile number starting with 09')
+    if ('mobile' in patch) checkMobileFree(data, patch.mobile, u.id)
     if (u.role === 'owner' && patch.active === false) throw new Error("The owner account can't be turned off")
     if ('name' in patch) u.name = patch.name.trim()
     if ('mobile' in patch) u.mobile = normalizeMobile(patch.mobile)
@@ -83,19 +109,21 @@ export async function setUserActive(id, active) {
   return respond(publicUser(user))
 }
 
-/** Mock sign-in. `app` is 'staff' (owner + staff) or 'rider'. */
+/**
+ * Sign in with a username OR a mobile number. `app` is 'staff' (owner + staff) or 'rider'.
+ */
 export async function signIn(username, password, { app = 'staff' } = {}) {
   const data = getData()
   const pool = app === 'rider' ? data.riders : data.staff
-  const name = username?.trim().toLowerCase()
-  const user = pool.find((u) => u.username.toLowerCase() === name && verifyPassword(password, u.password))
+  const found = findByLogin(pool, username)
+  const user = found && verifyPassword(password, found.password) ? found : null
   if (!user) {
     // Right account, wrong log in page: say where to go instead.
-    const other = (app === 'rider' ? data.staff : data.riders).find((u) => u.username.toLowerCase() === name && verifyPassword(password, u.password))
-    if (other) {
+    const other = findByLogin(app === 'rider' ? data.staff : data.riders, username)
+    if (other && verifyPassword(password, other.password)) {
       throw new Error(app === 'rider' ? 'This is a staff account. Use the staff log in at /login.' : 'This is a rider account. Use the rider log in at /rider/login.')
     }
-    throw new Error('Wrong username or password')
+    throw new Error('Wrong username, mobile number or password')
   }
   if (user.pending) throw new Error('Your account is waiting for the owner’s approval.')
   if (!user.active) throw new Error('This account is turned off. Ask the owner.')
@@ -121,6 +149,7 @@ export async function signUp({ role = 'staff', name, mobile, username, password 
   if (!isValidMobile(mobile)) throw new Error('Enter an 11-digit mobile number starting with 09')
   if (!/^[a-z0-9._-]{3,}$/i.test(username?.trim() ?? '')) throw new Error('Username: at least 3 letters or numbers, no spaces')
   if (!password || password.length < 6) throw new Error('Password: at least 6 characters')
+  checkUsername(username)
   const result = mutate((data) => {
     const uname = username.trim().toLowerCase()
     if (allUsers(data).some((u) => u.username.toLowerCase() === uname)) throw new Error('That username is taken')
@@ -212,48 +241,62 @@ export async function changePassword(id, { current, next }) {
 
 const RESET_MINUTES = 10
 const RESET_TRIES = 5
+const RESET_PER_HOUR = 3
 
-function findOwner(data, username) {
-  const name = username?.trim().toLowerCase()
-  return data.staff.find((u) => u.role === 'owner' && u.username.toLowerCase() === name)
+function findOwner(data, login) {
+  return findByLogin(data.staff.filter((u) => u.role === 'owner'), login)
 }
 
+// Same answer whether or not the username / number belongs to the owner, so
+// nobody can use this page to find out the owner's number.
+const RESET_SENT =
+  'If this is the owner’s username or mobile number, we texted a 6-digit code to the owner’s phone. It expires in 10 minutes.'
+
 /**
- * Owner only: text a 6-digit reset code to the owner's mobile number.
- * Staff and riders ask the owner to reset their password from Settings.
- * @returns {Promise<{ sentTo: string }>} the masked number, e.g. "0918 *** 0001"
+ * Owner only: text a 6-digit reset code (and the username, in case they forgot
+ * it) to the owner's mobile number. Staff and riders ask the owner.
+ * At most 3 codes an hour. The code is stored hashed, like a password.
+ * @param {string} login  username or mobile number
+ * @returns {Promise<{ message: string }>}
  */
-export async function requestPasswordReset(username) {
-  if (!username?.trim()) throw new Error('Enter your username.')
+export async function requestPasswordReset(login) {
+  if (!String(login ?? '').trim()) throw new Error('Enter your username or mobile number.')
   const data = getData()
-  const owner = findOwner(data, username)
-  if (!owner) throw new Error('Only the owner can reset a password with a code. Staff and riders: ask the owner.')
+  const owner = findOwner(data, login)
+  if (!owner) return respond({ message: RESET_SENT })
+  const now = Date.now()
+  const recent = (owner.resetSentAt ?? []).filter((t) => now - Date.parse(t) < 60 * 60_000)
+  if (recent.length >= RESET_PER_HOUR) {
+    throw new Error('Too many codes were sent in the last hour. Wait an hour, or ask whoever runs the shop’s server to reset the password.')
+  }
   const code = String(Math.floor(100000 + Math.random() * 900000))
   mutate((d) => {
     const u = d.staff.find((x) => x.id === owner.id)
-    u.reset = { code, expiresAt: new Date(Date.now() + RESET_MINUTES * 60_000).toISOString(), tries: 0 }
+    u.reset = { code: hashPassword(code), expiresAt: new Date(now + RESET_MINUTES * 60_000).toISOString(), tries: 0 }
+    u.resetSentAt = [...recent, new Date(now).toISOString()]
   })
   const shop = data.settings.shopName || 'Palaba'
-  // SMS stub (rule 5): the real back end sends this through Semaphore.
-  console.log(`[SMS stub] Password reset → ${owner.mobile}: ${shop}: Your password reset code is ${code}. It expires in ${RESET_MINUTES} minutes. Don't share it with anyone.`)
-  const shown = formatMobile(owner.mobile)
-  return respond({ sentTo: `${shown.slice(0, 4)} *** ${shown.slice(-4)}` })
+  // SMS stub (rule 5): the real back end sends this through an SMS gateway.
+  console.log(
+    `[SMS stub] Password reset → ${owner.mobile}: ${shop}: Your username is ${owner.username}. Your password reset code is ${code}. It expires in ${RESET_MINUTES} minutes. Don't share it with anyone.`,
+  )
+  return respond({ message: RESET_SENT })
 }
 
-/** Owner only: check the texted code and set a new password. */
-export async function resetPasswordWithCode(username, { code, next }) {
+/** Owner only: check the texted code and set a new password. `login` = username or mobile number. */
+export async function resetPasswordWithCode(login, { code, next }) {
   if (!/^\d{6}$/.test(code?.trim() ?? '')) throw new Error('Enter the 6-digit code.')
   if (!next || next.length < 6) throw new Error('Use at least 6 characters.')
   let failure = null
   const user = mutate((d) => {
-    const u = findOwner(d, username)
+    const u = findOwner(d, login)
     const r = u?.reset
     if (!r || new Date(r.expiresAt) < new Date()) {
       if (u) delete u.reset
       failure = 'This code has expired. Send a new one.'
       return null
     }
-    if (r.code !== code.trim()) {
+    if (!verifyPassword(code.trim(), r.code)) {
       r.tries += 1
       if (r.tries >= RESET_TRIES) {
         delete u.reset

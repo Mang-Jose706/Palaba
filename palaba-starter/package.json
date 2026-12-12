@@ -13,7 +13,8 @@
     "test": "vitest run",
     "demo": "node --env-file-if-exists=server/.env scripts/demo.mjs",
     "lan": "node --env-file-if-exists=server/.env scripts/lan.mjs",
-    "dev:mock": "vite --mode mock"
+    "dev:mock": "vite --mode mock",
+    "reset-owner-password": "node --env-file-if-exists=server/.env server/db/reset-owner.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

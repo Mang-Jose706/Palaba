@@ -8,7 +8,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import mysql from 'mysql2/promise'
-import { dbConfig, saveChanges } from './repository.js'
+import { dbConfig, migrate, saveChanges } from './repository.js'
 import { hashPassword, isHashed } from '../../src/api/passwords.js'
 import mockData from '../../src/data/mock.js'
 
@@ -33,6 +33,7 @@ async function main() {
       console.log('Dropped all tables.')
     }
     await db.query(fs.readFileSync(path.join(here, 'schema.sql'), 'utf8'))
+    for (const note of await migrate(db)) console.log(`Upgrade: ${note}`)
     console.log(`Tables ready in database "${database}".`)
 
     const [[{ n }]] = await db.query('SELECT COUNT(*) AS n FROM settings')
