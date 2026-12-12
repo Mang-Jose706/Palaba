@@ -178,7 +178,7 @@ export default function OrderDetails() {
   const actionButtons = (
     <>
       <Button variant="secondary" icon={copied ? Check : Copy} onClick={copyLink}>
-        {copied ? 'Copied' : <><span className="md:hidden">Copy link</span><span className="max-md:hidden">Copy tracking link</span></>}
+        {copied ? 'Copied' : 'Copy link'}
       </Button>
       <Button variant="secondary" icon={Printer} onClick={() => window.print()}>
         Print slip
@@ -223,7 +223,7 @@ export default function OrderDetails() {
         <div className="max-lg:contents lg:flex lg:flex-col lg:gap-4">
           <SectionCard
             className="max-lg:order-2"
-            title="Order status"
+            title="Status"
             action={o.status !== 'cancelled' && <span className="text-sm text-accent">Step {stepNo} of {steps.length}</span>}
           >
             <StatusTracker order={o} />
@@ -271,7 +271,7 @@ export default function OrderDetails() {
             <dl className="flex flex-col gap-2.5 border-t border-line pt-3">
               <Row label="Weighed by">
                 {!isWeighed(o)
-                  ? 'Not weighed yet · staff weigh at the shop'
+                  ? 'Not yet'
                   : [o.weighedByName ?? (o.weighedBy === 'rider' ? 'Rider' : 'Shop staff'), o.weighedAt && formatDateTime(o.weighedAt)].filter(Boolean).join(' · ')}
               </Row>
               {['received', 'pickup_scheduled'].includes(o.status) && (
@@ -284,7 +284,7 @@ export default function OrderDetails() {
 
           <SectionCard
             className="max-lg:order-7"
-            title="List of clothes"
+            title="Clothes"
             action={!isClosed(o) && <LinkButton onClick={() => setEditingClothes(true)}>{o.items?.length ? 'Edit list' : 'Add list'}</LinkButton>}
           >
             <ClothesList items={o.items} empty="No list yet." />
@@ -358,7 +358,7 @@ export default function OrderDetails() {
             )}
           </SectionCard>
 
-          <SectionCard title="Texts sent" className="max-lg:order-11">
+          <SectionCard title="Texts" className="max-lg:order-11">
             {o.texts?.length ? (
               <ul className="flex flex-col gap-2 text-sm">
                 {o.texts.map((t) => (
@@ -440,7 +440,7 @@ export default function OrderDetails() {
 
           <SectionCard title="Payment" className="max-lg:order-3">
             <dl className="flex flex-col gap-2.5">
-              <Row label="Payment option">{paymentOptionLabel(o.paymentOption)}</Row>
+              <Row label="Option">{paymentOptionLabel(o.paymentOption)}</Row>
               {paid ? (
                 <>
                   <Row label={o.payment.refundedAt ? 'Refunded' : 'Paid'} strong>
@@ -467,8 +467,8 @@ export default function OrderDetails() {
             {!paid && !isClosed(o) && price.total != null && (
               <Notice tone="warning">
                 {isHomeDelivery(o)
-                  ? `The rider collects the full ${formatPeso(price.total)} before handing over the laundry.`
-                  : `Collect the full ${formatPeso(price.total)} before marking this order claimed.`}
+                  ? `Rider collects ${formatPeso(price.total)}.`
+                  : `Collect ${formatPeso(price.total)} before release.`}
               </Notice>
             )}
             {canRecordPayment(o) && action?.type !== 'collect' && (
@@ -478,7 +478,7 @@ export default function OrderDetails() {
             )}
             {canUndoPayment(o) && (
               <TextButton onClick={() => runUndo('payment')} className="-ml-3 self-start text-danger-fg hover:bg-danger-bg">
-                Remove payment (recorded by mistake)
+                Undo payment
               </TextButton>
             )}
           </SectionCard>

@@ -7,7 +7,7 @@ import { cx, focusRing } from './cx.js'
 import { getSettings, listOrders, listRiders, listStaff } from '../api/index.js'
 
 /**
- * "Finish setting up your shop" for the owner of a new shop. Hides itself
+ * "Shop setup" for the owner of a new shop. Hides itself
  * once every step is done.
  */
 const HIDDEN_KEY = 'palaba:setup-hidden'
@@ -48,9 +48,9 @@ export default function SetupChecklist() {
   const doneCount = steps.filter((st) => st.done).length
 
   return (
-    <Card as="section" aria-label="Finish setting up your shop" className="flex flex-col gap-3">
+    <Card as="section" aria-label="Shop setup" className="flex flex-col gap-3">
       <div className="flex items-center justify-between gap-4">
-        <h2 className="text-lg font-semibold text-navy">Finish setting up your shop</h2>
+        <h2 className="text-lg font-semibold text-navy">Shop setup</h2>
         <span className="flex items-center gap-3 text-sm text-muted">
           {doneCount} of {steps.length} done
           <button

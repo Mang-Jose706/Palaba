@@ -143,7 +143,7 @@ export default function Dashboard() {
           <Input
             icon={Search}
             type="search"
-            placeholder="Search name, mobile, or order code"
+            placeholder="Search orders"
             aria-label="Search orders"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
@@ -158,19 +158,11 @@ export default function Dashboard() {
       {user?.role === 'owner' && <SetupChecklist />}
 
       <section aria-label="Today's summary" className="grid grid-cols-2 gap-4 max-md:hidden lg:grid-cols-4">
-        {/* Every card has a caption, so the numbers line up, and each caption says what is counted. */}
-        <StatCard label="New orders today" value={s ? s.todaysOrders : '–'} caption="Received or booked today" />
-        <StatCard
-          label="Unclaimed orders"
-          value={s ? s.unclaimedOrders : '–'}
-          caption={`Ready for over ${settings.data?.unclaimedAfterDays ?? 3} days`}
-        />
-        <StatCard
-          label="Kilos washed today"
-          value={s ? `${s.kilosWashedToday} kg` : '–'}
-          caption={s ? `${s.sessionsToday} ${s.sessionsToday === 1 ? 'session' : 'sessions'} started today` : ' '}
-        />
-        <StatCard label="Collected today" value={s ? formatPeso(s.collectedToday) : '–'} caption="Payments received today" />
+        {/* Same shape for every card (label + number), so the numbers line up. */}
+        <StatCard label="New today" value={s ? s.todaysOrders : '–'} />
+        <StatCard label="Unclaimed" value={s ? s.unclaimedOrders : '–'} />
+        <StatCard label="Washed today" value={s ? `${s.kilosWashedToday} kg` : '–'} />
+        <StatCard label="Collected today" value={s ? formatPeso(s.collectedToday) : '–'} />
       </section>
 
       <SlotBoard />

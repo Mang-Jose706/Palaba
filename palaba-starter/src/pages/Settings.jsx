@@ -72,7 +72,7 @@ function ShopDetails({ settings }) {
         <Input label="Shop name" value={form.shopName} onChange={set('shopName')} />
         <Input label="Mobile number" type="tel" value={form.shopPhone} onChange={set('shopPhone')} />
         <Input label="Address" value={form.shopAddress} onChange={set('shopAddress')} />
-        <Input label="E-wallet / bank details" value={form.ebankInfo} onChange={set('ebankInfo')} placeholder="GCash 09XX XXX XXXX, Maya 09XX XXX XXXX" />
+        <Input label="E-wallet" value={form.ebankInfo} onChange={set('ebankInfo')} placeholder="GCash 09XX XXX XXXX, Maya 09XX XXX XXXX" />
         <Button type="submit" fullWidth>
           Save changes
         </Button>
@@ -105,7 +105,7 @@ function Fees({ settings }) {
     setMsg({ tone: 'success', text: 'Fees saved.' })
   }
   return (
-    <SectionCard title="Pickup, delivery and rush fees">
+    <SectionCard title="Fees">
       <form onSubmit={save} noValidate className="flex flex-col gap-4">
         <div className="grid grid-cols-2 gap-4">
           <Input label="Pickup fee" type="number" inputMode="numeric" min="0" icon={PesoIcon} value={form.pickupFee} onChange={(e) => setForm((f) => ({ ...f, pickupFee: e.target.value }))} />
@@ -133,9 +133,9 @@ function PesoIcon({ className }) {
 function Unclaimed({ settings }) {
   const [msg, setMsg] = useFlash()
   return (
-    <SectionCard title="Unclaimed orders" subtitle="Saved as soon as you choose. Flagged orders show a red badge.">
+    <SectionCard title="Unclaimed" subtitle="Saves automatically">
       <Select
-        label="Flag an order after"
+        label="Flag after"
         value={String(settings.unclaimedAfterDays)}
         onChange={async (e) => {
           await updateSettings({ unclaimedAfterDays: Number(e.target.value) })
@@ -162,7 +162,7 @@ function Slots({ settings }) {
     }
   }
   return (
-    <SectionCard title="Laundry slots" subtitle={`One slot is one washing session (up to ${SESSION_KG} kg). 0 means no limit.`}>
+    <SectionCard title="Daily slots" subtitle={`1 slot = ${SESSION_KG} kg · 0 = no limit`}>
       <form onSubmit={save} noValidate className="flex flex-col gap-4">
         <Input label="Slots per day" type="number" inputMode="numeric" min="0" step="1" value={value} onChange={(e) => setValue(e.target.value)} />
         <Button type="submit" fullWidth>
@@ -197,7 +197,7 @@ function Prices({ settings }) {
 
   return (
     <section className="flex flex-col gap-3">
-      <h2 className="text-lg font-semibold text-navy">Prices per washing session</h2>
+      <h2 className="text-lg font-semibold text-navy">Prices</h2>
       <Table caption="Prices per washing session">
         <thead>
           <tr>
@@ -409,7 +409,7 @@ function Accounts() {
 
 const TABS = [
   { id: 'shop', label: 'Shop' },
-  { id: 'pricing', label: 'Pricing and rules' },
+  { id: 'pricing', label: 'Pricing' },
   { id: 'staff', label: 'Staff and riders' },
 ]
 
@@ -427,7 +427,7 @@ export default function Settings() {
 
   return (
     <main className={pageShell}>
-      <PageHeader title="Settings" subtitle="Owner only" />
+      <PageHeader title="Settings" />
       <Tabs
         label="Settings"
         variant="segment"

@@ -66,17 +66,12 @@ export default function Orders() {
     <main className={pageShell}>
       <PageHeader
         title="Orders"
-        subtitle={[
-          `${period.label} · ${inPeriod.length - carriedOver} new`,
-          carriedOver > 0 && `${carriedOver} still open from earlier`,
-        ]
-          .filter(Boolean)
-          .join(' · ')}
+        subtitle={`${inPeriod.length - carriedOver} new${carriedOver ? ` · ${carriedOver} older, still open` : ''}`}
       >
         <Input
           icon={Search}
           type="search"
-          placeholder="Search name, mobile, or order code"
+          placeholder="Search orders"
           aria-label="Search orders"
           value={query}
           onChange={(e) => setParam('q', e.target.value, '')}

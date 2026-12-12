@@ -35,7 +35,7 @@ export default function OrderCreated() {
   const url = o ? trackingLink(o) : ''
   const text = o?.texts?.find((t) => t.kind === 'pickup_scheduled')
 
-  // "Create order and print slip" lands here with ?print=1.
+  // "Create order" lands here with ?print=1.
   useEffect(() => {
     if (!o || !settings.data || printed.current || params.get('print') !== '1') return
     printed.current = true

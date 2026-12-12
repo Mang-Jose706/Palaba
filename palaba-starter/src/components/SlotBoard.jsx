@@ -12,7 +12,7 @@ export default function SlotBoard() {
   return (
     <section aria-label="Washing slots" className="flex flex-wrap items-center gap-2">
       <h2 className="mr-1 text-sm font-semibold text-navy">
-        Washing slots <span className="font-normal text-muted">(booked / daily limit)</span>
+        Slots
       </h2>
       {slots.data.map((s, i) => (
         <span

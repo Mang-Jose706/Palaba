@@ -16,7 +16,7 @@ npm run build    # production build in dist/
 The app starts empty: no accounts, customers or orders.
 
 1. Open the app and click **Create the owner account** (or go to `/signup`). The first account of a new shop is the **owner** and is signed in right away.
-2. Follow **Finish setting up your shop** on the Dashboard: add the shop name, mobile number and address in **Settings**, check the prices and fees (defaults: ₱140 / ₱175 per session, ₱50 pickup and delivery fees), and add staff and riders.
+2. Follow **Shop setup** on the Dashboard: add the shop name, mobile number and address in **Settings**, check the prices and fees (defaults: ₱140 / ₱175 per session, ₱50 pickup and delivery fees), and add staff and riders.
 3. Staff and riders can also sign up themselves at `/signup`; the owner approves them in **Settings → Staff and riders**.
 
 | Who | Logs in at |

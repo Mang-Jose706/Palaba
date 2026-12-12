@@ -33,7 +33,7 @@ const TYPES = [
     label: (
       <>
         <span className="md:hidden">Drop-off</span>
-        <span className="max-md:hidden">Drop-off at the shop</span>
+        <span className="max-md:hidden">Drop-off</span>
       </>
     ),
   },
@@ -41,8 +41,8 @@ const TYPES = [
 ]
 
 const RETURN_METHODS = [
-  { value: 'home_delivery', label: 'Deliver back home' },
-  { value: 'shop_pickup', label: 'Picks up at the shop' },
+  { value: 'home_delivery', label: 'Delivery' },
+  { value: 'shop_pickup', label: 'Shop pickup' },
 ]
 
 // Promised pickup times for drop-offs: 8:00 AM – 8:00 PM, every hour.
@@ -227,8 +227,8 @@ export default function NewOrder() {
   const billableKg = roundKg(kg)
   // What is still missing before the order can be saved (shown under the button).
   const missing = [
-    !name.trim() && 'customer name',
-    !mobile.trim() && 'mobile number',
+    !name.trim() && 'name',
+    !mobile.trim() && 'mobile',
     !isPickup && !billableKg && 'weight',
   ].filter(Boolean)
 
@@ -380,16 +380,16 @@ export default function NewOrder() {
       <form onSubmit={handleSubmit} noValidate className="mt-6 grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
         {/* ── Left: details ─────────────────────────────── */}
         <div className="flex flex-col gap-4">
-          {/* Both travel questions together: how the laundry gets to the shop, and how it gets back. */}
-          <SectionCard title="How the laundry travels">
+          {/* Both travel questions together: coming in and going back. */}
+          <SectionCard title="Order type">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="flex flex-col gap-1.5">
-                <span className="text-[13px] font-semibold text-navy">To the shop</span>
-                <SegmentedControl label="To the shop" options={TYPES} value={type} onChange={switchType} size="lg" />
+                <span className="text-[13px] font-semibold text-navy">In</span>
+                <SegmentedControl label="In" options={TYPES} value={type} onChange={switchType} size="lg" />
               </div>
               <div className="flex flex-col gap-1.5">
-                <span className="text-[13px] font-semibold text-navy">After washing</span>
-                <SegmentedControl label="After washing" options={RETURN_METHODS} value={returnMethod} onChange={setReturnMethod} size="lg" />
+                <span className="text-[13px] font-semibold text-navy">Out</span>
+                <SegmentedControl label="Out" options={RETURN_METHODS} value={returnMethod} onChange={setReturnMethod} size="lg" />
               </div>
             </div>
           </SectionCard>
@@ -414,7 +414,7 @@ export default function NewOrder() {
                 }
               />
               <Input
-                label="Mobile number"
+                label="Mobile"
                 type="tel"
                 inputMode="tel"
                 autoComplete="off"
@@ -439,11 +439,11 @@ export default function NewOrder() {
 
           {isPickup && (
             <SectionCard title="Pickup address">
-              <Input label="Address" value={address} onChange={(e) => setAddress(e.target.value)} error={errors.address} placeholder="House no., street, barangay" />
-              <Input label="Landmark" value={landmark} onChange={(e) => setLandmark(e.target.value)} placeholder="Near the chapel, blue gate" />
+              <Input label="Address" value={address} onChange={(e) => setAddress(e.target.value)} error={errors.address} placeholder="Street, barangay" />
+              <Input label="Landmark" value={landmark} onChange={(e) => setLandmark(e.target.value)} placeholder="Optional" />
               <Select label="Pickup date" value={pickupDay} onChange={(e) => setPickupDay(e.target.value)} options={dayChoices} error={errors.day} />
               <Select
-                label="Rider for the pickup"
+                label="Rider"
                 value={riderId}
                 onChange={(e) => setRiderId(e.target.value)}
                 error={errors.riderId}
@@ -453,7 +453,7 @@ export default function NewOrder() {
             </SectionCard>
           )}
 
-          <SectionCard title="Service requested">
+          <SectionCard title="Service">
             <ChoiceCards label="Service" options={serviceOptions} value={service} onChange={setService} />
             <div className="grid grid-cols-1 items-end gap-4 sm:grid-cols-2">
             {!isPickup && (
@@ -471,17 +471,17 @@ export default function NewOrder() {
               />
             )}
             <Checkbox checked={rush} onChange={setRush} className="sm:mb-0.5">
-              Rush laundry (+{formatPeso(s?.rushFee ?? 0)})
+              Rush (+{formatPeso(s?.rushFee ?? 0)})
             </Checkbox>
             </div>
           </SectionCard>
 
           {!isPickup && deliveredHome && (
             <SectionCard title="Delivery address">
-              <Input label="Address" value={address} onChange={(e) => setAddress(e.target.value)} error={errors.address} placeholder="House no., street, barangay" />
-              <Input label="Landmark" value={landmark} onChange={(e) => setLandmark(e.target.value)} placeholder="Near the chapel, blue gate" />
+              <Input label="Address" value={address} onChange={(e) => setAddress(e.target.value)} error={errors.address} placeholder="Street, barangay" />
+              <Input label="Landmark" value={landmark} onChange={(e) => setLandmark(e.target.value)} placeholder="Optional" />
               <Select
-                label="Rider for the delivery"
+                label="Rider"
                 value={riderId}
                 onChange={(e) => setRiderId(e.target.value)}
                 error={errors.riderId}
@@ -501,30 +501,30 @@ export default function NewOrder() {
             </SectionCard>
           )}
 
-          <SectionCard title="Clothes and notes (optional)">
+          <SectionCard title="Notes">
             {clothesOpen || items.length > 0 ? (
               <ClothesInput value={items} onChange={setItems} />
             ) : (
               <TextButton className="self-start" onClick={() => setClothesOpen(true)}>
                 <Plus className="mr-1 size-4" aria-hidden="true" />
-                Add a list of clothes
+                Add clothes list
               </TextButton>
             )}
-            <Input label="Notes for staff" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Handle the white shirts separately" />
+            <Input label="Staff note" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Optional" />
           </SectionCard>
         </div>
 
         {/* ── Right: summary, payment, submit ───────────── */}
         <div className="flex flex-col gap-4 lg:sticky lg:top-6">
-          <SectionCard title={isPickup ? 'Charges' : 'Order summary'}>
+          <SectionCard title={isPickup ? 'Charges' : 'Summary'}>
             {!isPickup && !billableKg ? (
-              <p className="text-sm text-muted">Enter the weight to see the price.</p>
+              <p className="text-sm text-muted">Enter weight to see price.</p>
             ) : (
               <PriceLines price={price} service={service} sessionPrice={sessionPrice} />
             )}
           </SectionCard>
 
-          <SectionCard title={isPickup ? 'Payment' : 'When will the customer pay?'}>
+          <SectionCard title="Payment">
             {isPickup ? (
               <div className="flex flex-col gap-2">
                 <div className="flex items-center justify-between">
@@ -535,7 +535,7 @@ export default function NewOrder() {
             ) : (
               <>
                 <SegmentedControl
-                  label="When will the customer pay?"
+                  label="Payment"
                   options={options.map((o) => ({ value: o.id, label: o.label }))}
                   value={paymentOption}
                   onChange={setPaymentOption}
@@ -554,7 +554,7 @@ export default function NewOrder() {
                   </>
                 )}
                 <div className="mt-2 flex justify-between border-t border-line pt-3 font-semibold">
-                  <span>{paymentOption === 'pay_now' ? 'Collect now' : deliveredHome ? 'Due on delivery' : 'Due at pickup'}</span>
+                  <span>{paymentOption === 'pay_now' ? 'Collect now' : 'Due later'}</span>
                   <span>{price.total == null ? '—' : formatPeso(price.total)}</span>
                 </div>
               </>
@@ -568,10 +568,10 @@ export default function NewOrder() {
           )}
 
           <Button type="submit" fullWidth disabled={busy || settings.loading || missing.length > 0} className="min-h-12">
-            {busy ? 'Saving…' : isPickup ? 'Schedule pickup' : 'Create order and print slip'}
+            {busy ? 'Saving…' : isPickup ? 'Schedule pickup' : 'Create order'}
           </Button>
           {missing.length > 0 && (
-            <p className="-mt-2 text-center text-[13px] text-muted">Still needed: {missing.join(', ')}.</p>
+            <p className="-mt-2 text-center text-[13px] text-muted">Missing: {missing.join(', ')}.</p>
           )}
         </div>
       </form>
