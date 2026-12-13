@@ -12,7 +12,8 @@ import OrderDialogs, { dialogForAction } from '../dialogs/OrderDialogs.jsx'
 import SetupChecklist from '../components/SetupChecklist.jsx'
 import SlotBoard from '../components/SlotBoard.jsx'
 import ActionNotice, { useMarkReady } from '../components/ActionNotice.jsx'
-import { getDashboardSummary, getSettings, listOrders } from '../api/index.js'
+import { getDashboardSummary, getSettings, getSlots, listOrders } from '../api/index.js'
+import { toDateKey } from '../utils/format.js'
 import { formatPeso } from '../utils/pricing.js'
 import { isWeighed } from '../utils/orderRules.js'
 import { cx, pageShell } from '../components/cx.js'
@@ -56,6 +57,13 @@ const TABS = [
 const ACTIVE_STATUSES = [...new Set(TABS.flatMap((t) => t.statuses))]
 const inTab = (t, o) => t.statuses.includes(o.status) && (!t.test || t.test(o))
 
+/** "17 of 30" slots left, "No limit", or "–" while loading. */
+function slotsValue(slots) {
+  if (!slots) return '–'
+  if (slots.left == null) return 'No limit'
+  return `${slots.left} of ${slots.capacity}`
+}
+
 function todayHeading(date = new Date()) {
   return date.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })
 }
@@ -84,6 +92,7 @@ export default function Dashboard() {
   const orders = useApiData(() => listOrders({ status: ACTIVE_STATUSES }), [])
   const summary = useApiData(() => getDashboardSummary(), [])
   const settings = useApiData(() => getSettings(), [])
+  const todaySlots = useApiData(() => getSlots([toDateKey(new Date())]), [])
 
   const all = useMemo(() => orders.data ?? [], [orders.data])
   const counts = Object.fromEntries(TABS.map((t) => [t.id, all.filter((o) => inTab(t, o)).length]))
@@ -157,10 +166,9 @@ export default function Dashboard() {
 
       {user?.role === 'owner' && <SetupChecklist />}
 
-      <section aria-label="Today's summary" className="grid grid-cols-2 gap-4 max-md:hidden lg:grid-cols-4">
+      <section aria-label="Today's summary" className="grid grid-cols-2 gap-4 max-md:hidden lg:grid-cols-3">
         {/* Same shape for every card (label + number), so the numbers line up. */}
-        <StatCard label="New today" value={s ? s.todaysOrders : '–'} />
-        <StatCard label="Unclaimed" value={s ? s.unclaimedOrders : '–'} />
+        <StatCard label="Slots left today" value={slotsValue(todaySlots.data?.[0])} />
         <StatCard label="Washed today" value={s ? `${s.kilosWashedToday} kg` : '–'} />
         <StatCard label="Collected today" value={s ? formatPeso(s.collectedToday) : '–'} />
       </section>
