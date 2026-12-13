@@ -5,7 +5,7 @@ import Input from '../components/Input.jsx'
 import Notice from '../components/Notice.jsx'
 import Badge from '../components/Badge.jsx'
 import PriceLines from '../components/PriceLines.jsx'
-import { previewOrderText, textToSend, weighOrder } from '../api/index.js'
+import { textToSend, weighOrder } from '../api/index.js'
 import { canWeigh, paymentOptionLabel } from '../utils/orderRules.js'
 import { orderPrice, roundKg, serviceLabel } from '../utils/pricing.js'
 import { formatTime } from '../utils/format.js'
@@ -83,14 +83,6 @@ export default function WeighPickupOrderDialog({ order, user, onClose, onDone })
             <PriceLines price={price} service={order.service} sessionPrice={order.rates?.sessionPrice ?? 0} totalLabel="Amount due" />
           ) : (
             <p className="text-sm text-muted">Enter the weight to see the amount due.</p>
-          )}
-          {sendsText && roundKg(kg) && (
-            <div className="flex flex-col gap-1.5">
-              <span className="text-[13px] font-medium">Text to the customer</span>
-              <p className="rounded-control border border-line bg-[#F3F5F6] p-3 text-[13px] leading-5">
-                {previewOrderText('amount_after_weighing', preview)}
-              </p>
-            </div>
           )}
         </>
       )}
