@@ -156,3 +156,66 @@ describe('online payment through the API', () => {
     expect((await postWebhook(raw, sign(raw))).status).toBe(200)
   })
 })
+
+describe('payment simulator (no PayMongo account)', () => {
+  let server
+  let base
+  let engine
+  const code = () => sample.orders.find((o) => o.id === 'LT-1051').trackingCode
+  const live = (id) => engine.data().orders.find((o) => o.id === id)
+
+  beforeAll(async () => {
+    process.env.PAYMONGO_SIMULATOR = '1'
+    vi.spyOn(console, 'log').mockImplementation(() => {})
+    const { createPaymentSimulator } = await import('./paymentSimulator.js')
+    engine = createEngine({ loadAll: async () => structuredClone(sample), saveChanges: async () => {} })
+    await engine.init()
+    const sim = createPaymentSimulator({ webhookUrl: () => `${base}/api/payments/webhook`, logger: {} })
+    const app = createApp({ engine, sessions: { find: async () => null }, limiter: createLoginLimiter(), logger: {}, paymongo: sim })
+    await new Promise((resolve) => {
+      server = app.listen(0, resolve)
+    })
+    base = `http://127.0.0.1:${server.address().port}`
+  })
+
+  afterAll(() => {
+    server?.close()
+    delete process.env.PAYMONGO_SIMULATOR
+  })
+
+  const startPay = async (c) => (await fetch(`${base}/api/track/${c}/pay`, { method: 'POST' })).json()
+  const submit = (path, form = '') =>
+    fetch(`${base}${path}`, { method: 'POST', redirect: 'manual', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: form })
+
+  it('Authorize sends a signed PayMongo-style webhook and the order becomes paid', async () => {
+    const t = await (await fetch(`${base}/api/track/${code()}`)).json()
+    expect(t).toMatchObject({ payOnline: true, onlineGateway: 'simulator' })
+    const { url } = await startPay(code())
+    const path = new URL(url).pathname
+    expect(path).toMatch(/^\/pay-simulator\/cs_sim_/)
+    const html = await (await fetch(`${base}${path}`)).text()
+    expect(html).toMatch(/test only · no real money/)
+    expect(html).toContain('LT-1051')
+
+    const res = await submit(`${path}/authorize`, 'method=paymaya')
+    expect(res.status).toBe(303)
+    expect(res.headers.get('location')).toContain(`/t/${code()}?paid=1`)
+    expect(live('LT-1051').payment).toMatchObject({ method: 'maya', recordedBy: 'online', amount: t.price.total })
+    expect(live('LT-1051').payment.reference).toMatch(/^pay_sim_/)
+  })
+
+  it('Fail goes back to the tracking page and records nothing', async () => {
+    const c = sample.orders.find((o) => o.id === 'LT-1038').trackingCode // ready, unpaid, shop pickup
+    const { url } = await startPay(c)
+    const res = await submit(`${new URL(url).pathname}/fail`)
+    expect(res.status).toBe(303)
+    expect(res.headers.get('location')).toMatch(new RegExp(`/t/${c}$`))
+    expect(live('LT-1038').payment).toBeNull()
+  })
+
+  it('a webhook not signed with the simulator’s secret is still refused', async () => {
+    const raw = JSON.stringify(paidEvent({ orderId: 'LT-1047', amount: 999 }))
+    const res = await fetch(`${base}/api/payments/webhook`, { method: 'POST', headers: { 'paymongo-signature': sign(raw) }, body: raw })
+    expect(res.status).toBe(400)
+  })
+})

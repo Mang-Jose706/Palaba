@@ -88,6 +88,9 @@ export function createApp({ engine, sessions, limiter, logger = console, paymong
     }
   })
 
+  // Payment simulator pages (only when it stands in for PayMongo).
+  if (paymongo?.router) app.use(paymongo.router)
+
   app.use(express.json({ limit: '200kb' }))
 
   // Request log: method, path, status, time. Never logs bodies (passwords).

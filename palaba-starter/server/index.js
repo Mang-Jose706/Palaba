@@ -9,6 +9,7 @@ import { createEngine } from './engine.js'
 import { createLoginLimiter, createSessionStore } from './sessions.js'
 import * as repo from './db/repository.js'
 import { paymongoFromEnv } from './paymongo.js'
+import { createPaymentSimulator } from './paymentSimulator.js'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const PORT = Number(process.env.PORT ?? 3001)
@@ -29,8 +30,18 @@ async function main() {
     process.exit(1)
   }
 
-  const paymongo = paymongoFromEnv()
-  logger.info(paymongo.enabled ? `Online payment: PayMongo ${paymongo.live ? 'LIVE' : 'test mode'}` : 'Online payment: off (add PAYMONGO_SECRET_KEY and PAYMONGO_WEBHOOK_SECRET to server/.env)')
+  // Real PayMongo when its keys are set; otherwise the simulator if PAYMONGO_SIMULATOR=1.
+  let paymongo = paymongoFromEnv()
+  if (!paymongo.enabled && process.env.PAYMONGO_SIMULATOR === '1') {
+    paymongo = createPaymentSimulator({ webhookUrl: () => `http://127.0.0.1:${PORT}/api/payments/webhook`, logger })
+  }
+  logger.info(
+    paymongo.simulated
+      ? 'Online payment: PAYMENT SIMULATOR (test only, no real money)'
+      : paymongo.enabled
+        ? `Online payment: PayMongo ${paymongo.live ? 'LIVE' : 'test mode'}`
+        : 'Online payment: off (set PAYMONGO_SIMULATOR=1, or add PayMongo keys, in server/.env)',
+  )
   const app = createApp({ engine, sessions: createSessionStore(repo.getPool()), limiter: createLoginLimiter(), logger, paymongo, publicUrl: process.env.PUBLIC_URL })
 
   // After "npm run build", the same server also serves the app itself.

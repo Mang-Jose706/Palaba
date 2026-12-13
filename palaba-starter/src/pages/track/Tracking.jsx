@@ -276,7 +276,7 @@ export default function Tracking() {
           </p>
           {backFromCheckout && !o.paid && (
             <p role="status" className="rounded-control bg-info-bg px-3 py-2 text-[13px] text-info-fg">
-              Thank you! We’re confirming your payment with PayMongo. This page updates by itself.
+              Thank you! We’re confirming your payment. This page updates by itself.
             </p>
           )}
           {o.payOnline && !backFromCheckout && (
@@ -284,7 +284,9 @@ export default function Tracking() {
               <Button fullWidth className="min-h-12" disabled={paying} onClick={startOnlinePayment}>
                 {paying ? 'Opening checkout…' : `Pay ${formatPeso(o.price.total)} online`}
               </Button>
-              <p className="text-center text-[12px] text-muted">GCash, Maya or card · secure checkout by PayMongo</p>
+              <p className="text-center text-[12px] text-muted">
+                {o.onlineGateway === 'simulator' ? 'GCash, Maya or card · payment simulator (test, no real money)' : 'GCash, Maya or card · secure checkout by PayMongo'}
+              </p>
               {payError && <p className="text-[13px] text-danger-fg">{payError}</p>}
             </div>
           )}

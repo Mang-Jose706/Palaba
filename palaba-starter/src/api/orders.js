@@ -90,7 +90,7 @@ function checkSlots(data, date, order, excludeId) {
   throw new Error(`${when} has only ${slotsLabel(slots)} and this order needs ${need}. Choose another day.`)
 }
 
-import { onlinePaymentsEnabled } from './online.js'
+import { onlineGateway, onlinePaymentsEnabled } from './online.js'
 export { onlinePaymentsEnabled }
 
 // ── reads ─────────────────────────────────────────────────────────────
@@ -150,6 +150,7 @@ export async function getOrderByTrackingCode(code) {
     paymentMethodLabel: order.payment ? methodLabel(order.payment.method) : null,
     // "Pay online" button: only when the server has PayMongo keys and the order can take it.
     payOnline: onlinePaymentsEnabled() && canPayOnline(order),
+    onlineGateway: onlinePaymentsEnabled() ? onlineGateway() : null,
     weighedBy: order.weighedBy ?? null,
     location: liveLocation(order),
     collectedBy: collectorRole(order),
