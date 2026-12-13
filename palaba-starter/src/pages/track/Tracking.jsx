@@ -2,16 +2,17 @@
 // No login. Shows status steps (no times), the amount due and a Call the shop button.
 
 import { useEffect, useState } from 'react'
-import { useParams } from 'react-router-dom'
+import { useParams, useSearchParams } from 'react-router-dom'
 import { Check, Phone } from 'lucide-react'
 import Card from '../../components/Card.jsx'
+import Button from '../../components/Button.jsx'
 import Logo from '../../components/Logo.jsx'
 import Badge from '../../components/Badge.jsx'
 import ClothesList from '../../components/ClothesList.jsx'
 import LiveMap from '../../components/LiveMap.jsx'
 import { cx, focusRing } from '../../components/cx.js'
 import useApiData from '../../components/useApiData.js'
-import { getOrderByTrackingCode, getShopContact } from '../../api/index.js'
+import { getOrderByTrackingCode, getShopContact, payOnline } from '../../api/index.js'
 import { formatPeso, roundKg, serviceLabel, sessionsFor } from '../../utils/pricing.js'
 import { formatLongDay, fromDateKey, toDateKey } from '../../utils/format.js'
 import { paymentTimingNote, weighingNote } from '../../utils/orderRules.js'
@@ -136,6 +137,22 @@ function CallButton({ phone }) {
 
 export default function Tracking() {
   const { code } = useParams()
+  const [params] = useSearchParams()
+  const backFromCheckout = params.get('paid') === '1'
+  const [paying, setPaying] = useState(false)
+  const [payError, setPayError] = useState('')
+
+  async function startOnlinePayment() {
+    setPaying(true)
+    setPayError('')
+    try {
+      const { url } = await payOnline(code)
+      window.location.href = url // PayMongo's secure checkout page
+    } catch (err) {
+      setPayError(err.message)
+      setPaying(false)
+    }
+  }
   // Check again every 10 seconds, for the rider's position and its age.
   const [tick, setTick] = useState(0)
   useEffect(() => {
@@ -257,6 +274,20 @@ export default function Tracking() {
             {amountNote(o)}
             {o.paid && ` ${paymentTimingNote(o, o.collectedBy)}`}
           </p>
+          {backFromCheckout && !o.paid && (
+            <p role="status" className="rounded-control bg-info-bg px-3 py-2 text-[13px] text-info-fg">
+              Thank you! We’re confirming your payment with PayMongo. This page updates by itself.
+            </p>
+          )}
+          {o.payOnline && !backFromCheckout && (
+            <div className="flex flex-col gap-1.5 pt-1">
+              <Button fullWidth className="min-h-12" disabled={paying} onClick={startOnlinePayment}>
+                {paying ? 'Opening checkout…' : `Pay ${formatPeso(o.price.total)} online`}
+              </Button>
+              <p className="text-center text-[12px] text-muted">GCash, Maya or card · secure checkout by PayMongo</p>
+              {payError && <p className="text-[13px] text-danger-fg">{payError}</p>}
+            </div>
+          )}
           <p className="text-[13px] text-muted">{weighingNote(o)}</p>
         </Card>
       )}

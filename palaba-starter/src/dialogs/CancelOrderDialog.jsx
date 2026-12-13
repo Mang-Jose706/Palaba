@@ -7,7 +7,7 @@ import Notice from '../components/Notice.jsx'
 import { StatusBadge } from '../components/Badge.jsx'
 import { cx } from '../components/cx.js'
 import { cancelOrder } from '../api/index.js'
-import { CANNOT_CANCEL_MESSAGE, PAYMENT_METHODS, canCancel } from '../utils/orderRules.js'
+import { CANNOT_CANCEL_MESSAGE, canCancel, methodLabel } from '../utils/orderRules.js'
 import { formatPeso } from '../utils/pricing.js'
 import { ErrorNotice, orderLine, useSubmit } from './shared.jsx'
 
@@ -25,7 +25,7 @@ export default function CancelOrderDialog({ order, user, onClose, onDone }) {
   const { busy, error, run } = useSubmit()
   const allowed = canCancel(order)
   const paid = order.payment
-  const method = PAYMENT_METHODS.find((m) => m.id === paid?.method)?.label
+  const method = methodLabel(paid?.method)
   const needsNote = reason === 'Other' && !note.trim()
 
   function submit() {

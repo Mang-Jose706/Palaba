@@ -8,6 +8,7 @@ import { createApp } from './app.js'
 import { createEngine } from './engine.js'
 import { createLoginLimiter, createSessionStore } from './sessions.js'
 import * as repo from './db/repository.js'
+import { paymongoFromEnv } from './paymongo.js'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const PORT = Number(process.env.PORT ?? 3001)
@@ -28,7 +29,9 @@ async function main() {
     process.exit(1)
   }
 
-  const app = createApp({ engine, sessions: createSessionStore(repo.getPool()), limiter: createLoginLimiter(), logger })
+  const paymongo = paymongoFromEnv()
+  logger.info(paymongo.enabled ? `Online payment: PayMongo ${paymongo.live ? 'LIVE' : 'test mode'}` : 'Online payment: off (add PAYMONGO_SECRET_KEY and PAYMONGO_WEBHOOK_SECRET to server/.env)')
+  const app = createApp({ engine, sessions: createSessionStore(repo.getPool()), limiter: createLoginLimiter(), logger, paymongo, publicUrl: process.env.PUBLIC_URL })
 
   // After "npm run build", the same server also serves the app itself.
   const dist = path.resolve(here, '../dist')

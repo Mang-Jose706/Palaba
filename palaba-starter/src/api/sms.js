@@ -7,6 +7,7 @@
 import { formatPeso, orderTotal, roundKg } from '../utils/pricing.js'
 import { formatLongDay, fromDateKey } from '../utils/format.js'
 import { getData, mutate } from './store.js'
+import { onlinePaymentsEnabled } from './online.js'
 
 export const TEXT_KINDS = {
   ready_for_pickup: 'Ready for pickup',
@@ -45,6 +46,9 @@ function messageFor(kind, order, shopName, shopPhone = '', ebankInfo = '', extra
         ? `${shopName}: Your laundry ${order.id} is on the way. Track: ${link}`
         : `${shopName}: Your laundry ${order.id} is on the way. Please prepare ${due}. Track: ${link}`
     case 'amount_after_weighing':
+      if (onlinePaymentsEnabled()) {
+        return `${shopName}: Your laundry ${order.id} weighs ${roundKg(order.kg)} kg. Amount due: ${due}. Pay online (GCash, Maya or card): ${link}`
+      }
       return `${shopName}: Your laundry ${order.id} weighs ${roundKg(order.kg)} kg. Amount due: ${due}. ${payInstruction(order, shopPhone, ebankInfo)} Track: ${link}`
     case 'order_received':
       return `${shopName}: We received your laundry ${order.id}. Track: ${link}`
@@ -53,7 +57,7 @@ function messageFor(kind, order, shopName, shopPhone = '', ebankInfo = '', extra
     case 'payment_received': {
       // Receipt: the customer is the second check on money the shop didn't see arrive.
       const p = order.payment ?? {}
-      const how = { cash: 'cash', gcash: 'GCash', maya: 'Maya', bank: 'bank transfer' }[p.method] ?? p.method
+      const how = { cash: 'cash', gcash: 'GCash', maya: 'Maya', bank: 'bank transfer', card: 'card', online: 'online payment' }[p.method] ?? p.method
       const from = extra.riderName ? ` to rider ${extra.riderName.split(' ')[0]}` : ''
       const ask = shopPhone ? ` Not correct? Call ${shopPhone}.` : ''
       return `${shopName}: Payment received for ${order.id}: ${formatPeso(p.amount)} by ${how}${from}.${ask}`

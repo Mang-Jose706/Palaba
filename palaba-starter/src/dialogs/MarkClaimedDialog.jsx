@@ -6,7 +6,7 @@ import Notice from '../components/Notice.jsx'
 import { PaymentBadge } from '../components/Badge.jsx'
 import { serviceSummary } from '../components/OrderRow.jsx'
 import { markClaimed } from '../api/index.js'
-import { PAYMENT_METHODS, canRelease, isPaid } from '../utils/orderRules.js'
+import { canRelease, isPaid, methodLabel } from '../utils/orderRules.js'
 import { formatPeso, orderTotal } from '../utils/pricing.js'
 import { formatShortDate } from '../utils/format.js'
 import { ErrorNotice, useSubmit } from './shared.jsx'
@@ -17,7 +17,7 @@ export default function MarkClaimedDialog({ order, user, onClose, onDone, onColl
   const { busy, error, run } = useSubmit()
   const paid = isPaid(order)
   const allowed = canRelease(order)
-  const method = PAYMENT_METHODS.find((m) => m.id === order.payment?.method)?.label
+  const method = methodLabel(order.payment?.method)
   const bags = order.bags ?? 1
 
   function submit() {

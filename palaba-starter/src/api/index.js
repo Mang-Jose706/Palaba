@@ -27,7 +27,12 @@ export * from './collections.js'
 
 export const SERVER_MODE = import.meta.env?.VITE_API_MODE === 'server'
 
-const local = { ...orders, ...customers, ...staff, ...settings, ...reports, ...rider, ...sms, ...collections, subscribe: store.subscribe, resetData: store.resetData }
+const local = {
+  // Online payment needs the server (PayMongo keys live there).
+  payOnline: async () => {
+    throw new Error('Online payment needs the Palaba server.')
+  },
+  ...orders, ...customers, ...staff, ...settings, ...reports, ...rider, ...sms, ...collections, subscribe: store.subscribe, resetData: store.resetData }
 const pick = (name) => (SERVER_MODE ? http[name] : local[name])
 
 export const subscribe = pick('subscribe')
@@ -42,6 +47,7 @@ export const requestPasswordReset = pick('requestPasswordReset')
 export const resetPasswordWithCode = pick('resetPasswordWithCode')
 export const getOrderByTrackingCode = pick('getOrderByTrackingCode')
 export const getShopContact = pick('getShopContact')
+export const payOnline = pick('payOnline')
 export const listOrders = pick('listOrders')
 export const getOrder = pick('getOrder')
 export const createOrder = pick('createOrder')

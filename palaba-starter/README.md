@@ -49,6 +49,11 @@ The app starts empty: no accounts, customers or orders.
 
 **Payments (only staff record them):** at the door the rider takes cash only and ticks "I collected ₱X in cash" to mark the order delivered; it stays unpaid, "Cash with rider", until the rider hands the cash in and staff record it on the order (Record payment). The customer gets a receipt text for every payment except cash at the counter.
 
+**Online payment (PayMongo, optional):** customers can pay GCash, Maya or card from their tracking page. The server creates a PayMongo checkout for the order's exact total; only PayMongo's signed webhook (`POST /api/payments/webhook`, HMAC-SHA256 checked) marks the order paid, recorded by "Online payment", and the customer gets a receipt text. To turn it on (test mode):
+1. Create a PayMongo account; copy the **test secret key** (`sk_test_…`) into `PAYMONGO_SECRET_KEY` in `server/.env`.
+2. Start the demo (`npm run demo`), then in PayMongo's dashboard → Developers → Webhooks add `<demo address>/api/payments/webhook` with the event `checkout_session.payment.paid`; copy its secret (`whsk_…`) into `PAYMONGO_WEBHOOK_SECRET`; restart the demo. The quick-tunnel address changes every run, so update the webhook URL each time (or use a fixed address once hosted).
+3. Leave both empty to turn online payment off.
+
 **Where data lives:** MySQL (`server/db/schema.sql`). Passwords are stored as bcrypt hashes; each login gets a token kept in the `sessions` table; the server checks the role (owner / staff / rider) on every request. Texts are not really sent: the server logs them to its terminal (`[SMS stub]`).
 
 **Phones and GPS (demo over the internet):** browsers share location only over HTTPS. `npm run demo` builds the app, opens a free Cloudflare quick tunnel and starts the server with that address, then prints a public `https://….trycloudflare.com` link for staff, riders and customers. Needs MySQL running in XAMPP and `cloudflared` (path in `CLOUDFLARED` in `server/.env`). Stop `npm run server` first (both use port 3001). The address changes every run; Ctrl+C stops it. For a real shop, deploy to cloud hosting instead.
@@ -67,7 +72,7 @@ The app starts empty: no accounts, customers or orders.
 
 | Who | Routes |
 |---|---|
-| Public | `POST /api/auth/login` (any role), `POST /api/auth/signup` (owner of a new shop only), `GET /api/setup`, `POST /api/auth/password-reset[/confirm]`, `GET /api/track/:code`, `GET /api/shop-contact`, `GET /api/health` |
+| Public | `POST /api/track/:code/pay` (start online payment), `POST /api/payments/webhook` (PayMongo, signed), `POST /api/auth/login` (any role), `POST /api/auth/signup` (owner of a new shop only), `GET /api/setup`, `POST /api/auth/password-reset[/confirm]`, `GET /api/track/:code`, `GET /api/shop-contact`, `GET /api/health` |
 | Signed in | `GET /api/auth/me`, `POST /api/auth/logout`, `POST /api/auth/change-password`, `GET /api/settings` |
 | Owner + staff | `GET/POST /api/orders`, `GET/PATCH /api/orders/:id`, `PUT /api/orders/:id/details`, `PUT /api/orders/:id/clothes`, `POST /api/orders/:id/status`, `POST /api/orders/:id/undo-status`, `POST /api/orders/:id/cancel`, `POST /api/orders/:id/weight`, `POST/DELETE /api/orders/:id/payment`, `GET /api/dashboard`, `GET /api/slots`, `GET/POST /api/customers`, `GET/PATCH/DELETE /api/customers/:id`, `GET /api/customers/by-mobile/:mobile`, `GET /api/riders` |
 | Owner | `PATCH /api/settings`, `GET /api/staff`, `POST /api/users`, `PATCH/DELETE /api/users/:id`, `POST /api/users/:id/active`, `GET /api/reports` |

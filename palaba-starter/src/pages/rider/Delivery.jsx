@@ -14,7 +14,7 @@ import useApiData from '../../components/useApiData.js'
 import { useAuth } from '../../components/AuthProvider.jsx'
 import { useConfirm } from '../../components/ConfirmProvider.jsx'
 import { completeDelivery, getRiderTrip, logRiderCall } from '../../api/index.js'
-import { PAYMENT_METHODS, isPaid } from '../../utils/orderRules.js'
+import { isPaid, methodLabel } from '../../utils/orderRules.js'
 import { formatPeso, orderPrice } from '../../utils/pricing.js'
 
 export default function Delivery() {
@@ -38,7 +38,7 @@ export default function Delivery() {
 
   const price = orderPrice(o)
   const paid = isPaid(o)
-  const paidMethod = PAYMENT_METHODS.find((m) => m.id === o.payment?.method)?.label
+  const paidMethod = methodLabel(o.payment?.method)
 
   async function run(fn) {
     setError('')

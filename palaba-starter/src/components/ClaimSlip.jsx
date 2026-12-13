@@ -2,7 +2,7 @@ import { QRCodeSVG } from 'qrcode.react'
 import PriceLines from './PriceLines.jsx'
 import ClothesList from './ClothesList.jsx'
 import { cx } from './cx.js'
-import { isPaid, paymentLabel, paymentOptionLabel, PAYMENT_METHODS } from '../utils/orderRules.js'
+import { isPaid, paymentLabel, paymentOptionLabel, methodLabel } from '../utils/orderRules.js'
 import { orderPrice } from '../utils/pricing.js'
 import { formatDateTime, formatLongDay, fromDateKey, formatMobile } from '../utils/format.js'
 
@@ -22,7 +22,7 @@ function Row({ label, children }) {
 export default function ClaimSlip({ order, settings, trackingUrl, className }) {
   const price = orderPrice(order)
   const paid = isPaid(order)
-  const methodLabel = PAYMENT_METHODS.find((m) => m.id === order.payment?.method)?.label
+  const methodLabel = methodLabel(order.payment?.method)
   const isPickup = order.type === 'home_pickup'
 
   return (

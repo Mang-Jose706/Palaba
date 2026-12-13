@@ -15,9 +15,12 @@ import {
   canEditOrder,
   canReschedulePickup,
   canUndoPayment,
+  canPayOnline,
+  methodLabel,
   isClosed,
   isUnclaimed,
   isWeighed,
+  isPaid,
   undoInfo,
   statusSteps,
 } from '../utils/orderRules.js'
@@ -41,7 +44,7 @@ function withCustomer(data, order) {
     rider,
     price: orderPrice(order),
     weighedByName: nameOf(order.weighedById),
-    collectedByName: nameOf(order.payment?.recordedBy),
+    collectedByName: order.payment?.recordedBy === 'online' ? 'Online payment' : nameOf(order.payment?.recordedBy),
   }
 }
 
@@ -71,6 +74,7 @@ function newTrackingCode() {
 function collectorRole(order) {
   if (cashWithRider(order)) return 'rider'
   if (!order.payment || order.payment.refundedAt) return null
+  if (order.payment.recordedBy === 'online') return 'online'
   return order.payment.handedInBy || String(order.payment.recordedBy ?? '').startsWith('r-') ? 'rider' : 'shop'
 }
 
@@ -85,6 +89,9 @@ function checkSlots(data, date, order, excludeId) {
   if (slots.left === 0) throw new Error(`${when} is full. Choose another day.`)
   throw new Error(`${when} has only ${slotsLabel(slots)} and this order needs ${need}. Choose another day.`)
 }
+
+import { onlinePaymentsEnabled } from './online.js'
+export { onlinePaymentsEnabled }
 
 // ── reads ─────────────────────────────────────────────────────────────
 
@@ -140,6 +147,9 @@ export async function getOrderByTrackingCode(code) {
     // The customer paid the rider: paid, from the customer's side.
     paid: (Boolean(order.payment) && !order.payment.refundedAt) || cashWithRider(order),
     paymentMethod: order.payment?.method ?? null,
+    paymentMethodLabel: order.payment ? methodLabel(order.payment.method) : null,
+    // "Pay online" button: only when the server has PayMongo keys and the order can take it.
+    payOnline: onlinePaymentsEnabled() && canPayOnline(order),
     weighedBy: order.weighedBy ?? null,
     location: liveLocation(order),
     collectedBy: collectorRole(order),
@@ -533,4 +543,59 @@ export async function editOrder(id, { service, kg, bags, rush, userId = null }) 
     }
   })
   return getOrder(id)
+}
+
+// ── online payment (PayMongo) ─────────────────────────────────────────
+// The server creates a checkout for the order's exact total; PayMongo's signed
+// webhook is the only thing that can mark the order paid. The customer's
+// browser saying "I paid" is never trusted.
+
+/** The order behind a public tracking code, if it can be paid online now. */
+export async function getOnlinePayableOrder(code) {
+  const order = getData().orders.find((o) => o.trackingCode === code)
+  if (!order) throw new Error('Order not found')
+  if (!canPayOnline(order)) throw new Error(isPaid(order) ? 'This order is already paid.' : 'This order can’t be paid online right now.')
+  return respond({ id: order.id, total: orderTotal(order), trackingCode: order.trackingCode, checkout: order.onlineCheckout ?? null })
+}
+
+/** Remember the checkout so the same link is reused while the amount is unchanged. */
+export async function saveOnlineCheckout(orderId, { id, url, amount }) {
+  mutate((data) => {
+    findOrder(data, orderId).onlineCheckout = { id, url, amount, createdAt: new Date().toISOString() }
+  })
+  return respond(true)
+}
+
+/**
+ * Record a payment confirmed by PayMongo's webhook. Safe to call twice for the
+ * same payment (webhooks can be delivered more than once).
+ * @param {{ method: string, reference: string, amount: number, checkoutId?: string }} input
+ * @returns {{ recorded: boolean, reason?: string }}
+ */
+export async function recordOnlinePayment(orderId, { method, reference, amount, checkoutId = null }) {
+  let reason = null
+  const updated = mutate((data) => {
+    const order = findOrder(data, orderId)
+    if (order.payment?.reference === reference) {
+      reason = 'already recorded'
+      return null
+    }
+    if (isPaid(order)) {
+      // Paid twice (e.g. at the counter, then online): keep the first, tell the owner.
+      order.onlinePaymentIssue = { reference, amount, at: new Date().toISOString(), problem: 'Paid online after the order was already paid. Refund the customer in PayMongo.' }
+      reason = 'already paid'
+      return null
+    }
+    const total = orderTotal(order)
+    if (total == null || Math.round(Number(amount) * 100) !== Math.round(total * 100)) {
+      order.onlinePaymentIssue = { reference, amount, at: new Date().toISOString(), problem: `Paid ${formatPeso(amount)} online but the order total is ${formatPeso(total)}. Check it in PayMongo.` }
+      reason = 'amount does not match'
+      return null
+    }
+    order.payment = { method, reference, amount: total, paidAt: new Date().toISOString(), recordedBy: 'online', checkoutId }
+    return snapshot(order)
+  })
+  if (!updated) return respond({ recorded: false, reason })
+  await sendOrderText('payment_received', updated)
+  return respond({ recorded: true })
 }

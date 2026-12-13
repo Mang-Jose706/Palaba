@@ -56,6 +56,19 @@ export const PAYMENT_METHODS = [
   { id: 'bank', label: 'Bank' },
 ]
 
+/** Every method a payment can carry: the ones staff record, plus online-only ones. */
+export const ALL_METHODS = [...PAYMENT_METHODS, { id: 'card', label: 'Card' }, { id: 'online', label: 'Online' }]
+
+/** "GCash", "Card"… for any payment method id. */
+export function methodLabel(id) {
+  return ALL_METHODS.find((m) => m.id === id)?.label ?? id ?? ''
+}
+
+/** The customer can pay this order online: weighed, unpaid, open, and no rider holding their cash. */
+export function canPayOnline(order) {
+  return !isPaid(order) && !cashWithRider(order) && orderTotal(order) != null && !isClosed(order)
+}
+
 export const CANNOT_CANCEL_MESSAGE =
   'Washing has started, so this order can no longer be cancelled.'
 
@@ -331,9 +344,10 @@ export function weighingNote(order) {
 /**
  * Customer wording: when payment is collected, or when and where it was.
  * @param {object} order   needs paymentOption and returnMethod
- * @param {'rider'|'shop'|null} collectedBy  null while unpaid
+ * @param {'rider'|'shop'|'online'|null} collectedBy  null while unpaid
  */
 export function paymentTimingNote(order, collectedBy = null) {
+  if (collectedBy === 'online') return 'Paid online.'
   if (collectedBy === 'rider') return 'Collected by our rider on delivery.'
   if (collectedBy === 'shop') {
     return order.paymentOption === 'pay_now' ? 'Collected at the shop when the order was made.' : 'Collected by the shop.'

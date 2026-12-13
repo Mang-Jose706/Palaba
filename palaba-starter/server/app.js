@@ -12,6 +12,7 @@
 
 import express from 'express'
 import * as api from '../src/api/index.js'
+import { paidPaymentFromEvent } from './paymongo.js'
 
 const ROLE_OK = {
   any: () => true,
@@ -43,13 +44,50 @@ function statusFor(err) {
 }
 
 /**
- * @param {{ engine, sessions, limiter, logger? }} deps
+ * @param {{ engine, sessions, limiter, logger?, paymongo?, publicUrl? }} deps
+ *   `paymongo` = server/paymongo.js client (online payment); `publicUrl` = the app's public address.
  */
-export function createApp({ engine, sessions, limiter, logger = console }) {
+export function createApp({ engine, sessions, limiter, logger = console, paymongo = null, publicUrl = null }) {
   const app = express()
   app.disable('x-powered-by')
   // Behind a tunnel or hosting proxy on this machine: use the visitor's address (login limit).
   app.set('trust proxy', 'loopback')
+
+  // ── PayMongo webhook (public, signed) ──────────────────────────────
+  // Registered BEFORE the JSON parser: the signature is over the raw body.
+  // Only this signed call from PayMongo can mark an order paid online.
+  app.post('/api/payments/webhook', express.raw({ type: '*/*', limit: '1mb' }), async (req, res) => {
+    if (!paymongo?.enabled) return res.status(503).json({ error: 'Online payment is not set up.' })
+    const raw = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0)
+    if (!paymongo.verifySignature(raw, req.get('paymongo-signature'))) {
+      logger.error?.('[payments] webhook refused: bad signature')
+      return res.status(400).json({ error: 'Bad signature' })
+    }
+    let event
+    try {
+      event = JSON.parse(raw.toString('utf8'))
+    } catch {
+      return res.status(400).json({ error: 'Bad JSON' })
+    }
+    const paid = paidPaymentFromEvent(event)
+    if (!paid) return res.json({ ok: true, ignored: event?.data?.attributes?.type ?? 'unknown event' })
+    try {
+      const result = await engine.transact(() =>
+        api.recordOnlinePayment(paid.orderId, { method: paid.method, reference: paid.paymentId, amount: paid.amount, checkoutId: paid.checkoutId }),
+      )
+      logger.info?.(`[payments] ${paid.orderId} ${paid.method} ₱${paid.amount}: ${result.recorded ? 'recorded' : result.reason}`)
+      res.json({ ok: true, ...result })
+    } catch (err) {
+      if (/not found/i.test(err.message)) {
+        // Answer 200 so PayMongo stops retrying; the payment stays visible in PayMongo's dashboard.
+        logger.error?.(`[payments] webhook for unknown order ${paid.orderId} (${paid.paymentId})`)
+        return res.json({ ok: true, ignored: 'unknown order' })
+      }
+      logger.error?.('[payments] webhook failed:', err)
+      res.status(500).json({ error: 'Try again' }) // PayMongo retries
+    }
+  })
+
   app.use(express.json({ limit: '200kb' }))
 
   // Request log: method, path, status, time. Never logs bodies (passwords).
@@ -150,6 +188,30 @@ export function createApp({ engine, sessions, limiter, logger = console }) {
   // ── customer tracking page (public) ────────────────────────────────
   route('get', '/api/track/:code', 'public', (req) => api.getOrderByTrackingCode(req.params.code))
   route('get', '/api/shop-contact', 'public', () => api.getShopContact())
+
+  // Customer taps "Pay online" on the tracking page: a PayMongo checkout for the
+  // order's exact total (the same link is reused while the total is unchanged).
+  app.post('/api/track/:code/pay', async (req, res) => {
+    try {
+      if (!paymongo?.enabled) throw new HttpError(503, 'Online payment is not available. Pay at the shop or to the rider.')
+      const o = await engine.transact(() => api.getOnlinePayableOrder(req.params.code))
+      if (o.checkout?.url && o.checkout.amount === o.total) return res.json({ url: o.checkout.url })
+      const base = publicUrl || `${req.protocol}://${req.get('host')}`
+      const checkout = await paymongo.createCheckout({
+        orderId: o.id,
+        amount: o.total,
+        description: `Laundry order ${o.id}`,
+        successUrl: `${base}/t/${o.trackingCode}?paid=1`,
+        cancelUrl: `${base}/t/${o.trackingCode}`,
+      })
+      await engine.transact(() => api.saveOnlineCheckout(o.id, { ...checkout, amount: o.total }))
+      res.json({ url: checkout.url })
+    } catch (err) {
+      const status = statusFor(err)
+      logger.error?.('[payments] checkout:', err.message)
+      res.status(status).json({ error: status >= 500 && status !== 502 && status !== 503 ? 'Something went wrong on the server. Try again.' : err.message })
+    }
+  })
 
   // ── orders (owner + staff) ─────────────────────────────────────────
   route('get', '/api/orders', 'staff', (req) =>

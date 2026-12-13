@@ -21,30 +21,7 @@ import OrderDialogs, { dialogForAction } from '../dialogs/OrderDialogs.jsx'
 import ActionNotice, { useMarkReady, useUndo } from '../components/ActionNotice.jsx'
 import { useConfirm } from '../components/ConfirmProvider.jsx'
 import { TEXT_KINDS, getOrder, getSettings, markReady, textToSend, trackingLink, updateOrder } from '../api/index.js'
-import {
-  CANNOT_CANCEL_MESSAGE,
-  PAYMENT_METHODS,
-  STATUSES,
-  canCancel,
-  canUndoPayment,
-  statusLabel,
-  undoInfo,
-  canChangeRider,
-  canEditOrder,
-  canReschedulePickup,
-  openTripIssue,
-  otherStaffActions,
-  canRecordPayment,
-  isClosed,
-  isHomeDelivery,
-  isPaid,
-  nextAction,
-  paymentOptionLabel,
-  showCannotCancel,
-  statusHeadline,
-  statusSteps,
-  isWeighed,
-} from '../utils/orderRules.js'
+import { CANNOT_CANCEL_MESSAGE, STATUSES, canCancel, canUndoPayment, statusLabel, undoInfo, canChangeRider, canEditOrder, canReschedulePickup, openTripIssue, otherStaffActions, canRecordPayment, isClosed, isHomeDelivery, isPaid, nextAction, paymentOptionLabel, showCannotCancel, statusHeadline, statusSteps, isWeighed, methodLabel } from '../utils/orderRules.js'
 import { rebookLink } from '../utils/rebook.js'
 import { liveLocation } from '../utils/location.js'
 import { sessionsNeeded, washDay } from '../utils/capacity.js'
@@ -118,7 +95,7 @@ export default function OrderDetails() {
   const steps = statusSteps(o)
   const stepNo = steps.findIndex((s) => s.state === 'current') + 1
   const paid = isPaid(o)
-  const method = PAYMENT_METHODS.find((m) => m.id === o.payment?.method)?.label
+  const method = methodLabel(o.payment?.method)
   const kg = roundKg(o.kg)
 
   async function runAction() {
@@ -470,6 +447,7 @@ export default function OrderDetails() {
                 </Row>
               )}
             </dl>
+            {o.onlinePaymentIssue && <Notice tone="danger">Online payment {o.onlinePaymentIssue.reference}: {o.onlinePaymentIssue.problem}</Notice>}
             {cashWithRider(o) && (
               <Notice tone="warning">
                 {o.rider?.name ?? 'The rider'} collected {formatPeso(o.riderCash.amount)} cash on {formatDateTime(o.riderCash.at)}. Record the payment when it’s handed in.
