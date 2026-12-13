@@ -51,6 +51,7 @@ import { sessionsNeeded, washDay } from '../utils/capacity.js'
 import { formatPeso, orderPrice, roundKg, sessionsFor } from '../utils/pricing.js'
 import { formatDateTime, formatLongDay, formatMobile, formatShortDate, fromDateKey } from '../utils/format.js'
 import { useBackTo } from '../components/backTo.js'
+import { paymentCheck } from '../utils/payments.js'
 
 function SectionCard({ title, action, children, className }) {
   return (
@@ -453,6 +454,12 @@ export default function OrderDetails() {
                   <Row label="Collected by">
                     {[o.collectedByName ?? 'Shop', formatDateTime(o.payment.paidAt)].join(' · ')}
                   </Row>
+                  {paymentCheck(o) && (
+                    <Row label="Check">
+                      <Badge tone={paymentCheck(o).tone}>{paymentCheck(o).text}</Badge>
+                    </Row>
+                  )}
+                  {o.payment.problem && <p className="text-[13px] text-danger-fg">{o.payment.problem.note}</p>}
                 </>
               ) : o.status === 'cancelled' ? (
                 <Row label="Amount due" strong>

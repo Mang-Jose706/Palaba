@@ -47,6 +47,8 @@ The app starts empty: no accounts, customers or orders.
 
 **Forgotten password:** the owner uses **Forgot password?** with their username or mobile number; a 6-digit code (with the username) is texted to the owner's phone (in the demo it's printed in the server window as `[SMS stub]`). Codes expire in 10 minutes, allow 5 tries, at most 3 per hour, and are stored hashed. Staff and riders are reset by the owner in Settings. Lost phone: stop the server and run `npm run reset-owner-password` on the server computer; it shows the owner's username and sets a temporary password.
 
+**Payment checks (Payments page):** cash a rider collects stays "with the rider" until staff count it at the end of the day (a short count needs a note and shows in Reports); GCash, Maya and bank payments stay "to verify" until staff find them in the shop's account, or flag them as not received. The customer gets a receipt text for every payment except cash at the counter.
+
 **Where data lives:** MySQL (`server/db/schema.sql`). Passwords are stored as bcrypt hashes; each login gets a token kept in the `sessions` table; the server checks the role (owner / staff / rider) on every request. Texts are not really sent: the server logs them to its terminal (`[SMS stub]`).
 
 **Phones and GPS (demo over the internet):** browsers share location only over HTTPS. `npm run demo` builds the app, opens a free Cloudflare quick tunnel and starts the server with that address, then prints a public `https://….trycloudflare.com` link for staff, riders and customers. Needs MySQL running in XAMPP and `cloudflared` (path in `CLOUDFLARED` in `server/.env`). Stop `npm run server` first (both use port 3001). The address changes every run; Ctrl+C stops it. For a real shop, deploy to cloud hosting instead.
@@ -67,8 +69,8 @@ The app starts empty: no accounts, customers or orders.
 |---|---|
 | Public | `POST /api/auth/login` (any role), `POST /api/auth/signup` (owner of a new shop only), `GET /api/setup`, `POST /api/auth/password-reset[/confirm]`, `GET /api/track/:code`, `GET /api/shop-contact`, `GET /api/health` |
 | Signed in | `GET /api/auth/me`, `POST /api/auth/logout`, `POST /api/auth/change-password`, `GET /api/settings` |
-| Owner + staff | `GET/POST /api/orders`, `GET/PATCH /api/orders/:id`, `PUT /api/orders/:id/details`, `PUT /api/orders/:id/clothes`, `POST /api/orders/:id/status`, `POST /api/orders/:id/undo-status`, `POST /api/orders/:id/cancel`, `POST /api/orders/:id/weight`, `POST/DELETE /api/orders/:id/payment`, `GET /api/dashboard`, `GET /api/slots`, `GET/POST /api/customers`, `GET/PATCH/DELETE /api/customers/:id`, `GET /api/customers/by-mobile/:mobile`, `GET /api/riders` |
-| Owner | `PATCH /api/settings`, `GET /api/staff`, `POST /api/users`, `PATCH/DELETE /api/users/:id`, `POST /api/users/:id/active`, `GET /api/reports` |
+| Owner + staff | `GET /api/payment-checks`, `POST /api/riders/:id/cash-turnover`, `POST /api/orders/:id/payment/verify`, `POST /api/orders/:id/payment/not-received`, `GET/POST /api/orders`, `GET/PATCH /api/orders/:id`, `PUT /api/orders/:id/details`, `PUT /api/orders/:id/clothes`, `POST /api/orders/:id/status`, `POST /api/orders/:id/undo-status`, `POST /api/orders/:id/cancel`, `POST /api/orders/:id/weight`, `POST/DELETE /api/orders/:id/payment`, `GET /api/dashboard`, `GET /api/slots`, `GET/POST /api/customers`, `GET/PATCH/DELETE /api/customers/:id`, `GET /api/customers/by-mobile/:mobile`, `GET /api/riders` |
+| Owner | `POST /api/orders/:id/payment/resolve`, `PATCH /api/settings`, `GET /api/staff`, `POST /api/users`, `PATCH/DELETE /api/users/:id`, `POST /api/users/:id/active`, `GET /api/reports` |
 | Rider (own trips only) | `GET /api/rider/day`, `GET /api/rider/trips/:id`, `POST /api/rider/trips/:id/{call,pickup,payment,delivered,problem}`, `PUT/DELETE /api/rider/trips/:id/location` |
 
 ## Folders

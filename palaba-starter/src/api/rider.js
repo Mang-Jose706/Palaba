@@ -7,6 +7,8 @@ import { toDateKey } from '../utils/format.js'
 import { TRIP_STATUSES, isValidCoords } from '../utils/location.js'
 import { getData, mutate, respond, snapshot } from './store.js'
 import { getOrder, changeStatus } from './orders.js'
+import { sendOrderText } from './sms.js'
+import { cashWithRider } from '../utils/payments.js'
 
 /** Payment methods a rider can take at the door. */
 export const RIDER_PAYMENT_METHODS = [
@@ -59,6 +61,8 @@ export async function getRiderDay(riderId, now = new Date()) {
     later,
     done,
     toCollectOnDelivery: nowTrips.filter((o) => !isPaid(o)).reduce((s, o) => s + (orderTotal(o) ?? 0), 0),
+    // Cash this rider collected and still has to hand to the shop.
+    cashToTurnOver: data.orders.filter((o) => cashWithRider(o) && o.payment.recordedBy === riderId).reduce((s, o) => s + o.payment.amount, 0),
     pickups: later.length,
     tripCount: nowTrips.length + later.length,
   })
@@ -123,12 +127,15 @@ export async function stopSharingLocation(id, { riderId }) {
 export async function recordDeliveryPayment(id, { riderId, method, reference = '' }) {
   if (!RIDER_PAYMENT_METHODS.some((m) => m.id === method)) throw new Error('Choose how the customer paid')
   if (method !== 'cash' && !reference.trim()) throw new Error('Enter the reference number')
-  mutate((data) => {
+  const updated = mutate((data) => {
     const o = findRiderOrder(data, id, riderId)
     if (o.status !== 'out_for_delivery') throw new Error('This order is not out for delivery.')
     if (isPaid(o)) throw new Error('This order is already paid.')
     o.payment = { method, reference: reference.trim(), amount: orderTotal(o), paidAt: new Date().toISOString(), recordedBy: riderId }
+    return snapshot(o)
   })
+  // Receipt text: the customer confirms the rider really took the money.
+  await sendOrderText('payment_received', updated)
   return getOrder(id)
 }
 

@@ -24,6 +24,6 @@ export const settings = {
   unclaimedAfterDays: 3,
 }
 
-export const mockData = { settings, customers: [], staff: [], riders: [], orders: [] }
+export const mockData = { settings, customers: [], staff: [], riders: [], orders: [], turnovers: [] }
 
 export default mockData

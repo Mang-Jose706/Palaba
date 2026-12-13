@@ -407,7 +407,7 @@ export async function undoPayment(id, { by = null } = {}) {
  * @param {{ method: 'cash'|'gcash'|'maya'|'bank', reference?: string, amount?: number, by?: string }} payment
  */
 export async function recordPayment(id, { method, reference = '', amount, by = null }) {
-  mutate((data) => {
+  const updated = mutate((data) => {
     const order = findOrder(data, id)
     if (!canRecordPayment(order)) throw new Error('This order cannot take a payment right now.')
     if (!PAYMENT_METHODS.some((m) => m.id === method)) throw new Error('Choose a payment method')
@@ -416,7 +416,10 @@ export async function recordPayment(id, { method, reference = '', amount, by = n
       throw new Error('Full payment only — the amount must match the total.')
     }
     order.payment = { method, reference, amount: total, paidAt: new Date().toISOString(), recordedBy: by }
+    return snapshot(order)
   })
+  // Receipt text when the customer paid away from the counter (e-wallet or bank).
+  if (method !== 'cash') await sendOrderText('payment_received', updated)
   return getOrder(id)
 }
 

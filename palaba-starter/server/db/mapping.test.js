@@ -8,6 +8,8 @@ import {
   rowToUser,
   rowsToOrder,
   rowsToSettings,
+  rowToTurnover,
+  turnoverToRow,
   settingsToRows,
   userToRow,
 } from './mapping.js'
@@ -52,6 +54,22 @@ describe('database mapping keeps every field', () => {
     expect(children.payments).toHaveLength(2)
     expect(JSON.parse(order.extra)).toEqual({ someFutureField: { kept: true } })
     same(o, rowsToOrder(viaDb(order), viaDb(children)))
+  })
+
+  it('payment checks: cash turnover, verification and not-received notes', () => {
+    const o = {
+      ...structuredClone(sample.orders[0]),
+      payment: {
+        method: 'gcash', reference: '77', amount: 250, paidAt: '2026-12-13T03:00:00.000Z', recordedBy: 'r-01',
+        turnoverId: 't-1', verifiedAt: '2026-12-13T09:00:00.000Z', verifiedBy: 'u-02',
+        problem: { note: 'No payment found', at: '2026-12-13T08:00:00.000Z', by: 'u-02' },
+      },
+    }
+    const { order, children } = orderToRows(o)
+    expect(children.payments[0]).toMatchObject({ turnover_id: 't-1', verified_by: 'u-02', problem_note: 'No payment found' })
+    same(o, rowsToOrder(viaDb(order), viaDb(children)))
+    const t = { id: 't-1', riderId: 'r-01', at: '2026-12-13T10:00:00.000Z', by: 'u-02', expected: 500, received: 400, note: 'short' }
+    same(t, rowToTurnover(viaDb(turnoverToRow({ ...t, orderIds: ['LT-1'] }))))
   })
 
   it('stores times in UTC as DATETIME text', () => {

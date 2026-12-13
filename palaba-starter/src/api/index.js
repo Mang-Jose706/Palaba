@@ -12,6 +12,7 @@ import * as settings from './settings.js'
 import * as reports from './reports.js'
 import * as rider from './rider.js'
 import * as sms from './sms.js'
+import * as collections from './collections.js'
 import * as store from './store.js'
 
 // Pure helpers (labels, text previews, tracking links) come from these in both modes.
@@ -22,10 +23,11 @@ export * from './settings.js'
 export * from './reports.js'
 export * from './rider.js'
 export * from './sms.js'
+export * from './collections.js'
 
 export const SERVER_MODE = import.meta.env?.VITE_API_MODE === 'server'
 
-const local = { ...orders, ...customers, ...staff, ...settings, ...reports, ...rider, ...sms, subscribe: store.subscribe, resetData: store.resetData }
+const local = { ...orders, ...customers, ...staff, ...settings, ...reports, ...rider, ...sms, ...collections, subscribe: store.subscribe, resetData: store.resetData }
 const pick = (name) => (SERVER_MODE ? http[name] : local[name])
 
 export const subscribe = pick('subscribe')
@@ -76,6 +78,11 @@ export const updateUser = pick('updateUser')
 export const setUserActive = pick('setUserActive')
 export const deleteUser = pick('deleteUser')
 export const getReport = pick('getReport')
+export const getPaymentChecks = pick('getPaymentChecks')
+export const receiveRiderCash = pick('receiveRiderCash')
+export const verifyPayment = pick('verifyPayment')
+export const reportPaymentNotReceived = pick('reportPaymentNotReceived')
+export const resolvePaymentProblem = pick('resolvePaymentProblem')
 export const getRiderDay = pick('getRiderDay')
 export const getRiderTrip = pick('getRiderTrip')
 export const logRiderCall = pick('logRiderCall')

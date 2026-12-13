@@ -14,9 +14,9 @@ import mockData from '../../src/data/mock.js'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const args = new Set(process.argv.slice(2))
-const TABLES = ['rider_locations', 'rider_calls', 'trip_issues', 'order_texts', 'order_items', 'order_status_history', 'payments', 'orders', 'customers', 'sessions', 'users', 'service_prices', 'settings']
+const TABLES = ['rider_locations', 'rider_calls', 'trip_issues', 'order_texts', 'order_items', 'order_status_history', 'payments', 'cash_turnovers', 'orders', 'customers', 'sessions', 'users', 'service_prices', 'settings']
 
-const empty = { settings: {}, staff: [], riders: [], customers: [], orders: [] }
+const empty = { settings: {}, staff: [], riders: [], customers: [], orders: [], turnovers: [] }
 
 async function main() {
   const { database, ...server } = dbConfig()

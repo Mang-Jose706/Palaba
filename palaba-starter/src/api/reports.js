@@ -4,6 +4,7 @@ import { orderTotal } from '../utils/pricing.js'
 import { PAYMENT_METHODS, isClosed, isPaid, isUnclaimed, unclaimedLabel } from '../utils/orderRules.js'
 import { toDateKey } from '../utils/format.js'
 import { getData, respond } from './store.js'
+import { riderMoney } from './collections.js'
 
 /** Payments that count as money collected (not refunded). */
 function collected(orders) {
@@ -67,5 +68,6 @@ export async function getReport(now = new Date()) {
     toCollectTotal: toCollect.reduce((s, o) => s + o.amount, 0),
     unclaimedCount: orders.filter((o) => isUnclaimed(o, settings, now)).length,
     unclaimedAfterDays: settings.unclaimedAfterDays,
+    riders: riderMoney(getData(), todayKey),
   })
 }

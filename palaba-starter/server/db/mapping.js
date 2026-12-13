@@ -224,7 +224,26 @@ const paymentCodec = codec([
   ['refundedBy', 'refunded_by', 'text'],
   ['removedAt', 'removed_at', 'datetime'],
   ['removedBy', 'removed_by', 'text'],
+  ['turnoverId', 'turnover_id', 'text'],
+  ['verifiedAt', 'verified_at', 'datetime'],
+  ['verifiedBy', 'verified_by', 'text'],
+  ['problem.note', 'problem_note', 'text'],
+  ['problem.at', 'problem_at', 'datetime'],
+  ['problem.by', 'problem_by', 'text'],
 ])
+
+const turnoverCodec = codec(
+  [
+    ['id', 'id', 'text'],
+    ['riderId', 'rider_id', 'text'],
+    ['at', 'at', 'datetime'],
+    ['by', 'by_user', 'text'],
+    ['expected', 'expected', 'number'],
+    ['received', 'received', 'number'],
+    ['note', 'note', 'text'],
+  ],
+  ['orderIds'], // rebuilt from payments.turnover_id
+)
 
 const historyCodec = codec([
   ['status', 'status', 'text'],
@@ -290,6 +309,7 @@ export const TABLE_COLUMNS = {
   trip_issues: ['order_id', ...tripIssueCodec.columns],
   rider_calls: ['order_id', ...callCodec.columns],
   rider_locations: ['order_id', ...locationCodec.columns],
+  cash_turnovers: turnoverCodec.columns,
 }
 
 // ── whole records ────────────────────────────────────────────────────
@@ -310,6 +330,8 @@ export function rowsToSettings(row, priceRows) {
 export const userToRow = (u) => userCodec.toRow(u)
 export const rowToUser = (r) => userCodec.fromRow(r)
 export const customerToRow = (c) => customerCodec.toRow(c)
+export const turnoverToRow = (t) => turnoverCodec.toRow(t)
+export const rowToTurnover = (r) => turnoverCodec.fromRow(r)
 export const rowToCustomer = (r) => customerCodec.fromRow(r)
 
 /** One order → its `orders` row plus rows for every child table. */

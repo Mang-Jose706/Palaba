@@ -15,6 +15,7 @@ export const TEXT_KINDS = {
   amount_after_weighing: 'Amount after weighing',
   order_received: 'Order received',
   washing_started: 'Washing started',
+  payment_received: 'Payment received',
 }
 
 export function trackingLink(order) {
@@ -29,7 +30,7 @@ function payInstruction(order, shopPhone, ebankInfo) {
   return order.returnMethod === 'home_delivery' ? `${digital}, or pay the rider cash on delivery.` : `${digital}, or pay at the shop.`
 }
 
-function messageFor(kind, order, shopName, shopPhone = '', ebankInfo = '') {
+function messageFor(kind, order, shopName, shopPhone = '', ebankInfo = '', extra = {}) {
   const link = trackingLink(order)
   const due = formatPeso(orderTotal(order))
   switch (kind) {
@@ -49,6 +50,14 @@ function messageFor(kind, order, shopName, shopPhone = '', ebankInfo = '') {
       return `${shopName}: We received your laundry ${order.id}. Track: ${link}`
     case 'washing_started':
       return `${shopName}: We started washing ${order.id}. Track: ${link}`
+    case 'payment_received': {
+      // Receipt: the customer is the second check on money the shop didn't see arrive.
+      const p = order.payment ?? {}
+      const how = { cash: 'cash', gcash: 'GCash', maya: 'Maya', bank: 'bank transfer' }[p.method] ?? p.method
+      const from = extra.riderName ? ` to rider ${extra.riderName.split(' ')[0]}` : ''
+      const ask = shopPhone ? ` Not correct? Call ${shopPhone}.` : ''
+      return `${shopName}: Payment received for ${order.id}: ${formatPeso(p.amount)} by ${how}${from}.${ask}`
+    }
     default:
       return ''
   }
@@ -93,7 +102,7 @@ export function previewOrderText(kind, order, settings = getData().settings) {
 }
 
 /** Texts the system always sends (rule 5: only when the customer must act). Order received and Washing started are never sent. */
-export const SYSTEM_TEXTS = ['ready_for_pickup', 'pickup_scheduled', 'out_for_delivery', 'amount_after_weighing']
+export const SYSTEM_TEXTS = ['ready_for_pickup', 'pickup_scheduled', 'out_for_delivery', 'amount_after_weighing', 'payment_received']
 
 export function isTextEnabled(kind) {
   return SYSTEM_TEXTS.includes(kind)
@@ -108,7 +117,8 @@ export async function sendOrderText(kind, order) {
   if (!isTextEnabled(kind)) return { sent: false }
   const customer = data.customers.find((c) => c.id === order.customerId)
   if (!customer?.mobile) return { sent: false }
-  const message = messageFor(kind, order, data.settings.shopName || 'Your laundry shop', data.settings.shopPhone, data.settings.ebankInfo)
+  const riderName = data.riders.find((r) => r.id === order.payment?.recordedBy)?.name
+  const message = messageFor(kind, order, data.settings.shopName || 'Your laundry shop', data.settings.shopPhone, data.settings.ebankInfo, { riderName })
   console.log(`[SMS stub] ${TEXT_KINDS[kind]} → ${customer.mobile}: ${message}`)
   const entry = { kind, to: customer.mobile, at: new Date().toISOString() }
   mutate((d) => {

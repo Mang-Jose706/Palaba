@@ -113,6 +113,12 @@ describe('login and roles', () => {
     if (other) expect((await call('GET', `/api/rider/trips/${other.id}`, undefined, rider)).status).toBeGreaterThanOrEqual(400)
   })
 
+  it('payment checks are for owner and staff, never riders', async () => {
+    expect((await call('GET', '/api/payment-checks', undefined, await login('arnel', 'rider'))).status).toBe(403)
+    expect((await call('GET', '/api/payment-checks', undefined, await login('bea'))).status).toBe(200)
+    expect((await call('POST', '/api/orders/LT-1045/payment/resolve', {}, await login('bea'))).status).toBe(403)
+  })
+
   it('logging out ends the session', async () => {
     const t = await login('bea')
     await call('POST', '/api/auth/logout', {}, t)
