@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { addUser, signIn, signUp, updateUser } from './staff.js'
+import { addUser, signIn, updateUser } from './staff.js'
 import { resetData } from './store.js'
 import sampleData from '../test/sampleData.js'
 
@@ -48,6 +48,5 @@ describe('one account per mobile number', () => {
 
   it('a username can’t look like a mobile number', async () => {
     await expect(addUser({ ...staff, username: '09175550000', mobile: '09175550001' })).rejects.toThrow(/can’t be a mobile number/)
-    await expect(signUp({ ...staff, username: '09175550000', mobile: '09175550001' })).rejects.toThrow(/can’t be a mobile number/)
   })
 })

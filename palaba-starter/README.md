@@ -36,9 +36,9 @@ npm start                         # build the app and serve app + API together o
 
 The app starts empty: no accounts, customers or orders.
 
-1. Open the app and click **Create the owner account** (or go to `/signup`). The first account of a new shop is the **owner** and is signed in right away.
+1. Open the app and click **Create the owner account** (or go to `/signup`). This is the only sign-up: it works once, for the shop's **owner**, who is signed in right away.
 2. Follow **Shop setup** on the Dashboard: add the shop name, mobile number and address in **Settings**, check the prices and fees (defaults: ₱140 / ₱175 per session, ₱50 pickup and delivery fees), and add staff and riders.
-3. Staff and riders can also sign up themselves at `/signup`; the owner approves them in **Settings → Staff and riders**.
+3. There is no public sign-up for staff and riders: the owner creates their accounts in **Settings → Staff and riders** with a temporary password, which they must change at their first login.
 
 | Who | Logs in at (username **or** mobile number) |
 |---|---|
@@ -65,10 +65,10 @@ The app starts empty: no accounts, customers or orders.
 
 | Who | Routes |
 |---|---|
-| Public | `POST /api/auth/login` (any role), `POST /api/auth/signup`, `GET /api/setup`, `POST /api/auth/password-reset[/confirm]`, `GET /api/track/:code`, `GET /api/shop-contact`, `GET /api/health` |
+| Public | `POST /api/auth/login` (any role), `POST /api/auth/signup` (owner of a new shop only), `GET /api/setup`, `POST /api/auth/password-reset[/confirm]`, `GET /api/track/:code`, `GET /api/shop-contact`, `GET /api/health` |
 | Signed in | `GET /api/auth/me`, `POST /api/auth/logout`, `POST /api/auth/change-password`, `GET /api/settings` |
 | Owner + staff | `GET/POST /api/orders`, `GET/PATCH /api/orders/:id`, `PUT /api/orders/:id/details`, `PUT /api/orders/:id/clothes`, `POST /api/orders/:id/status`, `POST /api/orders/:id/undo-status`, `POST /api/orders/:id/cancel`, `POST /api/orders/:id/weight`, `POST/DELETE /api/orders/:id/payment`, `GET /api/dashboard`, `GET /api/slots`, `GET/POST /api/customers`, `GET/PATCH/DELETE /api/customers/:id`, `GET /api/customers/by-mobile/:mobile`, `GET /api/riders` |
-| Owner | `PATCH /api/settings`, `GET /api/staff`, `POST /api/users`, `PATCH/DELETE /api/users/:id`, `POST /api/users/:id/active`, `POST /api/users/:id/approve`, `POST /api/users/:id/reject`, `GET /api/reports` |
+| Owner | `PATCH /api/settings`, `GET /api/staff`, `POST /api/users`, `PATCH/DELETE /api/users/:id`, `POST /api/users/:id/active`, `GET /api/reports` |
 | Rider (own trips only) | `GET /api/rider/day`, `GET /api/rider/trips/:id`, `POST /api/rider/trips/:id/{call,pickup,payment,delivered,problem}`, `PUT/DELETE /api/rider/trips/:id/location` |
 
 ## Folders

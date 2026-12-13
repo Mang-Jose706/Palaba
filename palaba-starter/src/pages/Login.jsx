@@ -61,14 +61,8 @@ export default function Login() {
       bubbles
       title="Log in"
       footer={
-        <>
-          <p>
-            Don’t have an account?{' '}
-            <Link to="/signup" className={linkClass}>
-              Sign up
-            </Link>
-          </p>
-        </>
+        // No public sign-up: the owner creates staff and rider accounts in Settings.
+        setup.data?.hasOwner !== false && <p>No account? Ask the shop owner to create one for you.</p>
       }
     >
       {setup.data && !setup.data.hasOwner && (

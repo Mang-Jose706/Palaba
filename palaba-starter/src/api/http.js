@@ -119,6 +119,7 @@ export async function getCurrentUser() {
   }
 }
 
+/** Only while the shop has no owner: creates the owner account. */
 export const signUp = (input) => post('/auth/signup', input)
 export const getSetupState = () => get('/setup')
 export const changePassword = (id, { current, next }) => post('/auth/change-password', { current, next })
@@ -187,8 +188,6 @@ export const listRiders = ({ activeOnly = false } = {}) => get(`/riders${qs({ ac
 export const addUser = (input) => post('/users', input)
 export const updateUser = (id, changes) => patch(`/users/${enc(id)}`, changes)
 export const setUserActive = (id, active) => post(`/users/${enc(id)}/active`, { active })
-export const approveUser = (id) => post(`/users/${enc(id)}/approve`)
-export const rejectSignUp = (id) => post(`/users/${enc(id)}/reject`)
 export const deleteUser = (id) => del(`/users/${enc(id)}`)
 export const getReport = () => get('/reports')
 

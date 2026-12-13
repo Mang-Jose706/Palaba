@@ -1,10 +1,9 @@
 import { useState } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { AtSign, CircleCheck, Phone, User } from 'lucide-react'
+import { Link, Navigate, useNavigate } from 'react-router-dom'
+import { AtSign, Phone, User } from 'lucide-react'
 import AuthCard, { AuthError, PasswordInput } from '../components/AuthCard.jsx'
 import Input from '../components/Input.jsx'
 import Button from '../components/Button.jsx'
-import SegmentedControl from '../components/SegmentedControl.jsx'
 import { useAuth } from '../components/AuthProvider.jsx'
 import { linkClass } from './Login.jsx'
 import { getSetupState, signUp } from '../api/index.js'
@@ -12,25 +11,24 @@ import useApiData from '../components/useApiData.js'
 import { formatMobile, isValidMobile } from '../utils/format.js'
 
 /**
- * Sign up (same layout as Log in). New accounts wait for the owner's approval
- * before they can sign in; the very first account of a new shop becomes the
- * owner and is signed in right away.
+ * Create the owner account of a brand-new shop. This is the only sign-up:
+ * once the shop has an owner, the owner creates staff and rider accounts in
+ * Settings, and this page sends people to the log in.
  */
 export default function SignUp() {
   const navigate = useNavigate()
   const { signIn } = useAuth()
-  const [params] = useSearchParams()
-  const [role, setRole] = useState(params.get('role') === 'rider' ? 'rider' : 'staff')
   const [form, setForm] = useState({ name: '', mobile: '', username: '', password: '', again: '' })
   const [errors, setErrors] = useState({})
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
-  const [done, setDone] = useState(null) // { name, username, role }
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }))
-  const loginPath = '/login'
   const setup = useApiData(() => getSetupState(), [])
-  // A brand-new shop: this first account becomes the owner.
-  const firstOwner = setup.data ? !setup.data.hasOwner : false
+
+  if (setup.loading) return null
+  if (setup.data?.hasOwner && !busy) {
+    return <Navigate to="/login" replace state={{ message: 'This shop already has an owner. Ask the owner to create your account.' }} />
+  }
 
   function validate() {
     const e = {}
@@ -50,70 +48,30 @@ export default function SignUp() {
     if (Object.keys(e).length) return
     setBusy(true)
     try {
-      const { user, pending } = await signUp({ role, name: form.name, mobile: form.mobile, username: form.username, password: form.password })
-      if (!pending) {
-        // First account of a new shop: the owner. Sign in and go to the dashboard.
-        await signIn(form.username, form.password)
-        navigate('/', { replace: true })
-        return
-      }
-      setDone({ name: user.name, username: user.username, role: user.role })
+      await signUp({ name: form.name, mobile: form.mobile, username: form.username, password: form.password })
+      await signIn(form.username, form.password)
+      navigate('/', { replace: true })
     } catch (err) {
       setError(err.message)
       setBusy(false)
     }
   }
 
-  if (done) {
-    return (
-      <AuthCard bubbles title="Request sent" srTitle="Sign up request sent">
-        <div className="flex flex-col items-center gap-4 text-center">
-          <CircleCheck className="size-12 text-success-fg" aria-hidden="true" />
-          <p className="text-sm text-navy">
-            Thanks, {done.name.split(' ')[0]}! Your {done.role === 'rider' ? 'rider' : 'staff'} account <strong>@{done.username}</strong> was created.
-          </p>
-          <p className="text-sm text-muted">
-            The shop owner needs to approve it first (Settings → Staff and riders). You can log in once it’s approved.
-          </p>
-          <Button fullWidth className="min-h-12" onClick={() => navigate('/login', { state: { username: done.username } })}>
-            Back to log in
-          </Button>
-        </div>
-      </AuthCard>
-    )
-  }
-
   return (
     <AuthCard
       bubbles
-      title="Sign up"
-      subtitle={firstOwner ? 'You’re setting up a new shop. This first account is the owner.' : undefined}
+      title="Create the owner account"
+      subtitle="You’re setting up a new shop. After this, you add your staff and riders in Settings."
       footer={
         <p>
           Already have an account?{' '}
-          <Link to={loginPath} className={linkClass}>
+          <Link to="/login" className={linkClass}>
             Log in
           </Link>
         </p>
       }
     >
       <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
-        {!firstOwner && (
-          <div className="flex flex-col gap-1.5">
-            <span className="text-[13px] font-medium text-navy">I am a</span>
-            <SegmentedControl
-              label="Account type"
-              options={[
-                { value: 'staff', label: 'Staff' },
-                { value: 'rider', label: 'Rider' },
-              ]}
-              value={role}
-              onChange={setRole}
-              size="lg"
-            />
-          </div>
-        )}
-
         <Input label="Full name" icon={User} placeholder="Enter your full name" autoComplete="name" value={form.name} onChange={set('name')} error={errors.name} />
         <Input
           label="Mobile number"
@@ -126,6 +84,7 @@ export default function SignUp() {
           onChange={set('mobile')}
           onBlur={() => isValidMobile(form.mobile) && setForm((f) => ({ ...f, mobile: formatMobile(f.mobile) }))}
           error={errors.mobile}
+          hint="Also used to log in and to text you a code if you forget your password."
         />
         <Input
           label="Username"
@@ -155,7 +114,7 @@ export default function SignUp() {
 
         <AuthError>{error}</AuthError>
         <Button type="submit" fullWidth disabled={busy} className="mt-2 min-h-12">
-          {busy ? 'Creating account…' : firstOwner ? 'Create owner account' : 'Create account'}
+          {busy ? 'Creating account…' : 'Create owner account'}
         </Button>
       </form>
     </AuthCard>

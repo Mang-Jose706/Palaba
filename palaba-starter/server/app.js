@@ -124,6 +124,7 @@ export function createApp({ engine, sessions, limiter, logger = console }) {
       res.status(status).json({ error: status >= 500 ? 'Something went wrong on the server. Try again.' : err.message })
     }
   })
+  // Only while the shop has no owner: creates the owner. Staff and riders are added by the owner.
   route('post', '/api/auth/signup', 'public', (req) => api.signUp(req.body ?? {}))
   route('get', '/api/setup', 'public', () => api.getSetupState())
   // `login` = username or mobile number (`username` still accepted)
@@ -192,8 +193,6 @@ export function createApp({ engine, sessions, limiter, logger = console }) {
     if (!user.active) await sessions.removeForUser(user.id) // signed out on every device
     return user
   })
-  route('post', '/api/users/:id/approve', 'owner', (req) => api.approveUser(id(req)))
-  route('post', '/api/users/:id/reject', 'owner', (req) => api.rejectSignUp(id(req)))
   route('delete', '/api/users/:id', 'owner', (req) => api.deleteUser(id(req)))
 
   // ── reports (owner) ────────────────────────────────────────────────

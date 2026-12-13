@@ -129,43 +129,39 @@ export async function signIn(username, password) {
 }
 
 /**
- * Sign up (public). The account can't sign in until the owner approves it
- * (Settings → Staff and riders), so strangers can't give themselves access.
- * Exception: when the shop has no owner yet, the first sign-up becomes the
- * owner and is active right away.
- * @param {{ role: 'staff'|'rider', name, mobile, username, password }} input
- * @returns {{ user, pending: boolean }}
+ * Create the OWNER account of a brand-new shop (public, only while the shop
+ * has no owner). There is no public sign-up for staff or riders: the owner
+ * creates their accounts in Settings (addUser), with a temporary password.
+ * @param {{ name, mobile, username, password }} input
+ * @returns {{ user, pending: false }}
  */
-export async function signUp({ role = 'staff', name, mobile, username, password }) {
-  if (!['staff', 'rider'].includes(role)) throw new Error('Choose staff or rider')
+export async function signUp({ name, mobile, username, password }) {
+  if (getData().staff.some((u) => u.role === 'owner')) {
+    throw new Error('Sign-up is closed. Ask the shop owner to create your account.')
+  }
   if (!name?.trim()) throw new Error('Enter your full name')
   if (!isValidMobile(mobile)) throw new Error('Enter an 11-digit mobile number starting with 09')
   if (!/^[a-z0-9._-]{3,}$/i.test(username?.trim() ?? '')) throw new Error('Username: at least 3 letters or numbers, no spaces')
   if (!password || password.length < 6) throw new Error('Password: at least 6 characters')
   checkUsername(username)
-  const result = mutate((data) => {
-    const uname = username.trim().toLowerCase()
-    if (allUsers(data).some((u) => u.username.toLowerCase() === uname)) throw new Error('That username is taken')
-    if (allUsers(data).some((u) => normalizeMobile(u.mobile) === normalizeMobile(mobile))) {
-      throw new Error('An account with this mobile number already exists')
-    }
-    const firstOwner = !data.staff.some((u) => u.role === 'owner' && u.active)
-    const finalRole = firstOwner ? 'owner' : role
+  const user = mutate((data) => {
+    if (data.staff.some((u) => u.role === 'owner')) throw new Error('Sign-up is closed. Ask the shop owner to create your account.')
+    if (allUsers(data).some((u) => u.username.toLowerCase() === username.trim().toLowerCase())) throw new Error('That username is taken')
+    checkMobileFree(data, mobile)
     const u = {
-      id: newId(finalRole === 'rider' ? 'r' : 'u'),
-      role: finalRole,
+      id: newId('u'),
+      role: 'owner',
       name: name.trim(),
       mobile: normalizeMobile(mobile),
       username: username.trim(),
       password: hashPassword(password),
-      active: firstOwner,
-      pending: !firstOwner,
+      active: true,
       createdAt: new Date().toISOString(),
     }
-    data[finalRole === 'rider' ? 'riders' : 'staff'].push(u)
-    return { user: u, pending: !firstOwner }
+    data.staff.push(u)
+    return u
   })
-  return respond({ user: publicUser(result.user), pending: result.pending })
+  return respond({ user: publicUser(user), pending: false })
 }
 
 /** Public: does this shop have an owner yet? (A new shop shows "Create the owner account".) */
@@ -195,23 +191,6 @@ export async function deleteUser(id) {
     data.riders = data.riders.filter((x) => x.id !== id)
   })
   return respond(true)
-}
-
-/** Owner rejects a sign-up request: the waiting account is deleted. */
-export async function rejectSignUp(id) {
-  mutate((data) => {
-    const u = allUsers(data).find((x) => x.id === id)
-    if (!u) throw new Error('User not found')
-    if (!u.pending) throw new Error('Only accounts waiting for approval can be rejected. Turn this account off instead.')
-    data.staff = data.staff.filter((x) => x.id !== id)
-    data.riders = data.riders.filter((x) => x.id !== id)
-  })
-  return respond(true)
-}
-
-/** Owner approves a signed-up account so it can sign in. */
-export async function approveUser(id) {
-  return updateUser(id, { active: true })
 }
 
 /**

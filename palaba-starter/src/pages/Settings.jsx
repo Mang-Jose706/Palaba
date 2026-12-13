@@ -15,7 +15,7 @@ import { cx, focusRing, pageShell } from '../components/cx.js'
 import useApiData from '../components/useApiData.js'
 import AddStaffOrRiderDialog from '../dialogs/AddStaffOrRiderDialog.jsx'
 import { useConfirm } from '../components/ConfirmProvider.jsx'
-import { approveUser, deleteUser, rejectSignUp, getSettings, listRiders, listStaff, updateSettings } from '../api/index.js'
+import { deleteUser, getSettings, listRiders, listStaff, updateSettings } from '../api/index.js'
 import { SERVICES, SESSION_KG, extraKgPrice, formatPeso, serviceLabel } from '../utils/pricing.js'
 import { formatMobile, isValidMobile } from '../utils/format.js'
 
@@ -273,8 +273,8 @@ function Accounts() {
   const riders = useApiData(() => listRiders(), [])
   const [dialog, setDialog] = useState(null) // { account? }
   const [msg, setMsg] = useFlash()
-  // Sign-ups waiting for approval first.
-  const people = [...(staff.data ?? []), ...(riders.data ?? [])].sort((a, b) => Number(Boolean(b.pending)) - Number(Boolean(a.pending)))
+  // Accounts are created here by the owner (there is no public sign-up).
+  const people = [...(staff.data ?? []), ...(riders.data ?? [])]
   const roleLabel = { owner: 'Owner', staff: 'Staff', rider: 'Rider' }
 
   return (
@@ -305,59 +305,20 @@ function Accounts() {
               <Td className="text-navy">{roleLabel[p.role]}</Td>
               <Td className="whitespace-nowrap text-muted">{formatMobile(p.mobile)}</Td>
               <Td>
-                {p.pending ? (
-                  <Badge tone="warning">Waiting for approval</Badge>
-                ) : p.active ? (
+                {p.active ? (
                   <Badge tone="info">Active</Badge>
                 ) : (
                   <Badge tone="neutral">Inactive</Badge>
                 )}
               </Td>
               <Td align="right">
-                {p.pending && (
-                  <TextButton
-                    aria-label={`Approve ${p.name}`}
-                    onClick={async () => {
-                      const ok = await confirm({
-                        title: `Approve ${p.name}?`,
-                        message: `${p.name} (@${p.username}) will be able to log in as ${p.role === 'rider' ? 'a rider' : 'staff'}.`,
-                        confirmLabel: 'Approve',
-                        tone: 'primary',
-                      })
-                      if (!ok) return
-                      await approveUser(p.id)
-                      setMsg({ tone: 'success', text: `${p.name} can now log in.` })
-                    }}
-                  >
-                    Approve
-                  </TextButton>
-                )}
-                {p.pending && (
-                  <TextButton
-                    aria-label={`Reject ${p.name}`}
-                    className="text-danger-fg hover:bg-danger-bg"
-                    onClick={async () => {
-                      const ok = await confirm({
-                        title: `Reject ${p.name}’s sign-up?`,
-                        message: `The request from @${p.username} will be deleted.`,
-                        confirmLabel: 'Reject and delete',
-                        tone: 'danger',
-                      })
-                      if (!ok) return
-                      await rejectSignUp(p.id)
-                      setMsg({ tone: 'neutral', text: `${p.name}’s sign-up was rejected.` })
-                    }}
-                  >
-                    Reject
-                  </TextButton>
-                )}
                 <TextButton
                   aria-label={`Edit ${p.name}`}
                   onClick={() => setDialog({ account: p })}
                 >
                   Edit
                 </TextButton>
-                {p.role !== 'owner' && !p.pending && (
+                {p.role !== 'owner' && (
                   <TextButton
                     aria-label={`Delete ${p.name}`}
                     className="text-danger-fg hover:bg-danger-bg"
@@ -416,14 +377,9 @@ const TABS = [
 // Owner only (route guarded in App.jsx). One group of settings at a time: ?tab=shop|pricing|staff.
 export default function Settings() {
   const settings = useApiData(() => getSettings(), [])
-  const staff = useApiData(() => listStaff(), [])
-  const riders = useApiData(() => listRiders(), [])
   const [params, setParams] = useSearchParams()
   const tabId = TABS.some((t) => t.id === params.get('tab')) ? params.get('tab') : 'shop'
   const s = settings.data
-  // A sign-up waiting for approval must not hide inside another tab.
-  const waiting = [...(staff.data ?? []), ...(riders.data ?? [])].filter((p) => p.pending).length
-  const tabs = TABS.map((t) => (t.id === 'staff' && waiting ? { ...t, label: `Staff and riders (${waiting} waiting)` } : t))
 
   return (
     <main className={pageShell}>
@@ -431,7 +387,7 @@ export default function Settings() {
       <Tabs
         label="Settings"
         variant="segment"
-        tabs={tabs}
+        tabs={TABS}
         value={tabId}
         onChange={(id) => setParams(id === 'shop' ? {} : { tab: id }, { replace: true })}
         className="mt-6 md:max-w-xl"

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { approveUser, getSetupState, signIn, signUp } from './staff.js'
+import { addUser, getSetupState, signIn, signUp } from './staff.js'
 import { getData } from './store.js'
-import { mutate, resetData } from './store.js'
+import { resetData } from './store.js'
 import sampleData from '../test/sampleData.js'
 
 const store = {}
@@ -15,40 +15,19 @@ beforeEach(() => {
   })
 })
 
-const form = { role: 'staff', name: 'Mia Torres', mobile: '0917 222 3333', username: 'mia', password: 'secret1' }
+const form = { name: 'Mia Torres', mobile: '0917 222 3333', username: 'mia', password: 'secret1' }
 
-describe('sign up', () => {
-  it('creates an account that waits for the owner’s approval', async () => {
-    const { user, pending } = await signUp(form)
-    expect(pending).toBe(true)
-    expect(user.active).toBe(false)
-    await expect(signIn('mia', 'secret1')).rejects.toThrow(/approval/)
-    await approveUser(user.id)
-    const signedIn = await signIn('mia', 'secret1')
-    expect(signedIn.username).toBe('mia')
+describe('no public sign-up', () => {
+  it('is closed once the shop has an owner: staff and riders are added by the owner', async () => {
+    await expect(signUp(form)).rejects.toThrow(/Ask the shop owner/)
+    await expect(signUp({ ...form, role: 'rider' })).rejects.toThrow(/Ask the shop owner/)
+    expect(getData().staff.some((u) => u.username === 'mia')).toBe(false)
   })
 
-  it('riders sign up as riders and log in at the same page as everyone', async () => {
-    const { user } = await signUp({ ...form, role: 'rider', username: 'mia.rider', mobile: '09172224444' })
-    await approveUser(user.id)
+  it('the owner adds staff and riders with a temporary password they must change', async () => {
+    const rider = await addUser({ ...form, role: 'rider', username: 'mia.rider', mobile: '09172224444' })
+    expect(rider.mustChangePassword).toBe(true)
     expect((await signIn('mia.rider', 'secret1')).role).toBe('rider')
-  })
-
-  it('rejects taken usernames, used mobile numbers and weak input', async () => {
-    await expect(signUp({ ...form, username: 'ANA' })).rejects.toThrow(/taken/)
-    await expect(signUp({ ...form, mobile: '09181110002' })).rejects.toThrow(/mobile/)
-    await expect(signUp({ ...form, password: '123' })).rejects.toThrow(/6 characters/)
-    await expect(signUp({ ...form, mobile: '12345' })).rejects.toThrow(/11-digit/)
-  })
-
-  it('the first account of a shop with no owner becomes the active owner', async () => {
-    mutate((d) => {
-      d.staff = []
-    })
-    const { user, pending } = await signUp(form)
-    expect(pending).toBe(false)
-    expect(user.role).toBe('owner')
-    expect((await signIn('mia', 'secret1')).role).toBe('owner')
   })
 
   it('usernames are not case-sensitive at log in', async () => {
@@ -56,7 +35,7 @@ describe('sign up', () => {
   })
 })
 
-describe('fresh start (no sample data)', () => {
+describe('first owner of a new shop', () => {
   it('the app starts with an empty shop and no accounts', async () => {
     resetData() // the real starting data, not the test sample
     const d = getData()
@@ -69,25 +48,26 @@ describe('fresh start (no sample data)', () => {
     expect((await getSetupState()).hasOwner).toBe(false)
   })
 
-  it('the first sign-up becomes the owner; the next one waits for approval', async () => {
+  it('the only sign-up creates the active owner; then sign-up closes', async () => {
     resetData()
-    const first = await signUp(form)
-    expect(first.user.role).toBe('owner')
-    expect(first.pending).toBe(false)
-    const second = await signUp({ ...form, username: 'bea2', mobile: '09175556666' })
-    expect(second.pending).toBe(true)
+    const { user, pending } = await signUp({ ...form, role: 'staff' }) // a role sent by the page is ignored
+    expect(pending).toBe(false)
+    expect(user.role).toBe('owner')
+    expect(user.active).toBe(true)
+    expect((await signIn('mia', 'secret1')).role).toBe('owner')
+    expect((await getSetupState()).hasOwner).toBe(true)
+    await expect(signUp({ ...form, username: 'bea2', mobile: '09175556666' })).rejects.toThrow(/Ask the shop owner/)
+  })
+
+  it('checks the owner’s details', async () => {
+    resetData()
+    await expect(signUp({ ...form, password: '123' })).rejects.toThrow(/6 characters/)
+    await expect(signUp({ ...form, mobile: '12345' })).rejects.toThrow(/11-digit/)
+    await expect(signUp({ ...form, username: '09175550000' })).rejects.toThrow(/can’t be a mobile number/)
   })
 })
 
 describe('deleting', () => {
-  it('rejecting a sign-up deletes only waiting accounts', async () => {
-    const { rejectSignUp } = await import('./staff.js')
-    const { user } = await signUp(form)
-    await rejectSignUp(user.id)
-    await expect(signIn('mia', 'secret1')).rejects.toThrow(/Wrong/)
-    await expect(rejectSignUp('u-02')).rejects.toThrow(/Turn this account off/)
-  })
-
   it('a customer can be deleted only when they have no orders', async () => {
     const { createCustomer, deleteCustomer } = await import('./customers.js')
     await expect(deleteCustomer('c-01')).rejects.toThrow(/has orders/)
@@ -114,8 +94,7 @@ describe('owner deletes staff or rider accounts', () => {
   it('a rider with trips ahead must have them reassigned first', async () => {
     const { deleteUser, listRiders } = await import('./staff.js')
     await expect(deleteUser('r-01')).rejects.toThrow(/LT-1052/)
-    const { user } = await signUp({ ...form, role: 'rider', username: 'newrider', mobile: '09170001111' })
-    await approveUser(user.id)
+    const user = await addUser({ ...form, role: 'rider', username: 'newrider', mobile: '09170001111' })
     await deleteUser(user.id)
     expect((await listRiders()).some((r) => r.id === user.id)).toBe(false)
   })
