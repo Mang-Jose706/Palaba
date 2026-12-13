@@ -322,7 +322,7 @@ export function daysSinceReady(order, now = new Date()) {
 export function isUnclaimed(order, settings = {}, now = new Date()) {
   // Only orders the customer must come and claim (not ones waiting for delivery).
   if (order.status !== 'ready' || !order.readyAt || isHomeDelivery(order)) return false
-  const limit = settings.unclaimedAfterDays ?? 3
+  const limit = settings?.unclaimedAfterDays ?? 3 // settings may still be loading (null)
   const ms = new Date(now).getTime() - new Date(order.readyAt).getTime()
   return ms > limit * DAY_MS
 }

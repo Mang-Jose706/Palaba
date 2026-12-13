@@ -22,7 +22,7 @@ function Row({ label, children }) {
 export default function ClaimSlip({ order, settings, trackingUrl, className }) {
   const price = orderPrice(order)
   const paid = isPaid(order)
-  const methodLabel = methodLabel(order.payment?.method)
+  const paidWith = methodLabel(order.payment?.method)
   const isPickup = order.type === 'home_pickup'
 
   return (
@@ -82,7 +82,7 @@ export default function ClaimSlip({ order, settings, trackingUrl, className }) {
           <dt>Payment</dt>
           <dd className="text-right">
             {paid
-              ? `Paid · ${methodLabel ?? ''}`
+              ? `Paid · ${paidWith}`
               : price.total == null
                 ? `Unpaid · ${paymentOptionLabel(order.paymentOption)}`
                 : `${paymentLabel(order)} · ${paymentOptionLabel(order.paymentOption)}`}
