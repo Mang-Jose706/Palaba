@@ -137,7 +137,7 @@ export async function signIn(username, password) {
  */
 export async function signUp({ name, mobile, username, password }) {
   if (getData().staff.some((u) => u.role === 'owner')) {
-    throw new Error('Sign-up is closed. Ask the shop owner to create your account.')
+    throw new Error('Sign-up is closed.')
   }
   if (!name?.trim()) throw new Error('Enter your full name')
   if (!isValidMobile(mobile)) throw new Error('Enter an 11-digit mobile number starting with 09')
@@ -145,7 +145,7 @@ export async function signUp({ name, mobile, username, password }) {
   if (!password || password.length < 6) throw new Error('Password: at least 6 characters')
   checkUsername(username)
   const user = mutate((data) => {
-    if (data.staff.some((u) => u.role === 'owner')) throw new Error('Sign-up is closed. Ask the shop owner to create your account.')
+    if (data.staff.some((u) => u.role === 'owner')) throw new Error('Sign-up is closed.')
     if (allUsers(data).some((u) => u.username.toLowerCase() === username.trim().toLowerCase())) throw new Error('That username is taken')
     checkMobileFree(data, mobile)
     const u = {

@@ -27,7 +27,7 @@ export default function SignUp() {
 
   if (setup.loading) return null
   if (setup.data?.hasOwner && !busy) {
-    return <Navigate to="/login" replace state={{ message: 'This shop already has an owner. Ask the owner to create your account.' }} />
+    return <Navigate to="/login" replace />
   }
 
   function validate() {

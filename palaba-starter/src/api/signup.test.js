@@ -19,8 +19,8 @@ const form = { name: 'Mia Torres', mobile: '0917 222 3333', username: 'mia', pas
 
 describe('no public sign-up', () => {
   it('is closed once the shop has an owner: staff and riders are added by the owner', async () => {
-    await expect(signUp(form)).rejects.toThrow(/Ask the shop owner/)
-    await expect(signUp({ ...form, role: 'rider' })).rejects.toThrow(/Ask the shop owner/)
+    await expect(signUp(form)).rejects.toThrow(/Sign-up is closed/)
+    await expect(signUp({ ...form, role: 'rider' })).rejects.toThrow(/Sign-up is closed/)
     expect(getData().staff.some((u) => u.username === 'mia')).toBe(false)
   })
 
@@ -56,7 +56,7 @@ describe('first owner of a new shop', () => {
     expect(user.active).toBe(true)
     expect((await signIn('mia', 'secret1')).role).toBe('owner')
     expect((await getSetupState()).hasOwner).toBe(true)
-    await expect(signUp({ ...form, username: 'bea2', mobile: '09175556666' })).rejects.toThrow(/Ask the shop owner/)
+    await expect(signUp({ ...form, username: 'bea2', mobile: '09175556666' })).rejects.toThrow(/Sign-up is closed/)
   })
 
   it('checks the owner’s details', async () => {

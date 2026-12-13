@@ -60,10 +60,6 @@ export default function Login() {
     <AuthCard
       bubbles
       title="Log in"
-      footer={
-        // No public sign-up: the owner creates staff and rider accounts in Settings.
-        setup.data?.hasOwner !== false && <p>No account? Ask the shop owner to create one for you.</p>
-      }
     >
       {setup.data && !setup.data.hasOwner && (
         <div className="mb-5 rounded-control bg-info-bg p-4 text-sm text-info-fg">
