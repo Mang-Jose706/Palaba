@@ -1,21 +1,13 @@
 // Rider API (mock): today's trips, pickups at the door, deliveries, problems.
 // Business rules come from src/utils; the API enforces them.
 
-import { orderPrice, orderTotal } from '../utils/pricing.js'
+import { formatPeso, orderPrice, orderTotal } from '../utils/pricing.js'
 import { isPaid } from '../utils/orderRules.js'
 import { toDateKey } from '../utils/format.js'
 import { TRIP_STATUSES, isValidCoords } from '../utils/location.js'
 import { getData, mutate, respond, snapshot } from './store.js'
 import { getOrder, changeStatus } from './orders.js'
-import { sendOrderText } from './sms.js'
 import { cashWithRider } from '../utils/payments.js'
-
-/** Payment methods a rider can take at the door. */
-export const RIDER_PAYMENT_METHODS = [
-  { id: 'cash', label: 'Cash' },
-  { id: 'gcash', label: 'GCash' },
-  { id: 'maya', label: 'Maya' },
-]
 
 function withPeople(data, o) {
   return {
@@ -61,8 +53,8 @@ export async function getRiderDay(riderId, now = new Date()) {
     later,
     done,
     toCollectOnDelivery: nowTrips.filter((o) => !isPaid(o)).reduce((s, o) => s + (orderTotal(o) ?? 0), 0),
-    // Cash this rider collected and still has to hand to the shop.
-    cashToTurnOver: data.orders.filter((o) => cashWithRider(o) && o.payment.recordedBy === riderId).reduce((s, o) => s + o.payment.amount, 0),
+    // Cash this rider collected at the door and still has to hand in at the shop.
+    cashToHandIn: data.orders.filter((o) => cashWithRider(o) && o.riderCash.by === riderId).reduce((s, o) => s + o.riderCash.amount, 0),
     pickups: later.length,
     tripCount: nowTrips.length + later.length,
   })
@@ -123,25 +115,23 @@ export async function stopSharingLocation(id, { riderId }) {
   return respond(true)
 }
 
-/** Record the FULL payment at the door on delivery (rule 2). */
-export async function recordDeliveryPayment(id, { riderId, method, reference = '' }) {
-  if (!RIDER_PAYMENT_METHODS.some((m) => m.id === method)) throw new Error('Choose how the customer paid')
-  if (method !== 'cash' && !reference.trim()) throw new Error('Enter the reference number')
-  const updated = mutate((data) => {
-    const o = findRiderOrder(data, id, riderId)
-    if (o.status !== 'out_for_delivery') throw new Error('This order is not out for delivery.')
-    if (isPaid(o)) throw new Error('This order is already paid.')
-    o.payment = { method, reference: reference.trim(), amount: orderTotal(o), paidAt: new Date().toISOString(), recordedBy: riderId }
-    return snapshot(o)
-  })
-  // Receipt text: the customer confirms the rider really took the money.
-  await sendOrderText('payment_received', updated)
-  return getOrder(id)
-}
-
-/** Mark delivered — refused while unpaid (rule 2, enforced in changeStatus too). */
-export async function completeDelivery(id, { riderId }) {
-  findRiderOrder(getData(), id, riderId)
+/**
+ * Mark delivered. Riders never record payments: when the order is unpaid, the
+ * rider confirms they collected the full amount in CASH (`cashCollected`), and
+ * the order stays unpaid, "cash with rider", until staff record it when the
+ * cash is handed in at the shop (rule 2).
+ * @param {{ riderId, cashCollected?: boolean }} input
+ */
+export async function completeDelivery(id, { riderId, cashCollected = false }) {
+  const o = findRiderOrder(getData(), id, riderId)
+  if (o.status !== 'out_for_delivery') throw new Error('This order is not out for delivery.')
+  if (!isPaid(o)) {
+    if (!cashCollected) throw new Error(`Collect the full ${formatPeso(orderTotal(o))} in cash first.`)
+    mutate((data) => {
+      const x = findRiderOrder(data, id, riderId)
+      x.riderCash = { amount: orderTotal(x), at: new Date().toISOString(), by: riderId }
+    })
+  }
   return changeStatus(id, 'delivered', { by: riderId })
 }
 

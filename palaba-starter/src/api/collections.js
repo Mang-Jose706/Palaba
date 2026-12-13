@@ -1,9 +1,10 @@
-// Payment checks (staff): cash turnover from riders, and e-wallet verification.
+// Payment checks (staff): cash riders must hand in, and e-wallet verification.
+// Riders never record payments; staff record the cash when it is handed in.
 
-import { getData, mutate, newId, respond } from './store.js'
-import { formatPeso } from '../utils/pricing.js'
-import { cashWithRider, EWALLET_METHODS, needsVerification } from '../utils/payments.js'
+import { getData, mutate, respond } from './store.js'
+import { cashWithRider, needsVerification } from '../utils/payments.js'
 import { toDateKey } from '../utils/format.js'
+import { recordPayment } from './orders.js'
 
 const METHOD_LABELS = { cash: 'Cash', gcash: 'GCash', maya: 'Maya', bank: 'Bank' }
 
@@ -11,16 +12,17 @@ function nameOf(data, id) {
   return [...data.staff, ...data.riders].find((u) => u.id === id)?.name ?? null
 }
 
-function line(data, o) {
+const customerName = (data, o) => data.customers.find((c) => c.id === o.customerId)?.name ?? ''
+
+function paymentLine(data, o) {
   return {
     orderId: o.id,
-    customerName: data.customers.find((c) => c.id === o.customerId)?.name ?? '',
+    customerName: customerName(data, o),
     amount: o.payment.amount,
     method: o.payment.method,
     methodLabel: METHOD_LABELS[o.payment.method] ?? o.payment.method,
     reference: o.payment.reference ?? '',
     paidAt: o.payment.paidAt,
-    recordedBy: o.payment.recordedBy ?? null,
     recordedByName: nameOf(data, o.payment.recordedBy),
   }
 }
@@ -31,69 +33,45 @@ function findOrder(data, id) {
   return o
 }
 
-/** Cash each rider still has to turn over (oldest first). */
-function pendingCashByRider(data) {
+/** Cash each rider collected at the door and still has to hand in (oldest first). */
+function cashByRider(data) {
   return data.riders
     .map((r) => {
       const items = data.orders
-        .filter((o) => cashWithRider(o) && o.payment.recordedBy === r.id)
-        .map((o) => line(data, o))
-        .sort((a, b) => a.paidAt.localeCompare(b.paidAt))
+        .filter((o) => cashWithRider(o) && o.riderCash.by === r.id)
+        .map((o) => ({ orderId: o.id, customerName: customerName(data, o), amount: o.riderCash.amount, at: o.riderCash.at }))
+        .sort((a, b) => a.at.localeCompare(b.at))
       return { rider: { id: r.id, name: r.name }, items, total: items.reduce((s, i) => s + i.amount, 0) }
     })
     .filter((r) => r.items.length)
 }
 
 /**
- * Everything staff must check: riders' cash to receive, e-wallet payments to
+ * Everything staff must check: cash riders still hold, e-wallet payments to
  * verify, and payments marked not received.
  */
 export async function getPaymentChecks() {
   const data = getData()
-  const toVerify = data.orders.filter(needsVerification).map((o) => line(data, o)).sort((a, b) => a.paidAt.localeCompare(b.paidAt))
+  const cash = cashByRider(data)
+  const toVerify = data.orders.filter(needsVerification).map((o) => paymentLine(data, o)).sort((a, b) => a.paidAt.localeCompare(b.paidAt))
   const problems = data.orders
     .filter((o) => o.payment?.problem && !o.payment.refundedAt)
-    .map((o) => ({ ...line(data, o), problem: { ...o.payment.problem, byName: nameOf(data, o.payment.problem.by) } }))
-  const turnovers = [...(data.turnovers ?? [])]
-    .sort((a, b) => b.at.localeCompare(a.at))
-    .slice(0, 10)
-    .map((t) => ({ ...t, riderName: nameOf(data, t.riderId), byName: nameOf(data, t.by) }))
-  const cash = pendingCashByRider(data)
-  return respond({ cash, toVerify, problems, turnovers, count: cash.length + toVerify.length })
+    .map((o) => ({ ...paymentLine(data, o), problem: { ...o.payment.problem, byName: nameOf(data, o.payment.problem.by) } }))
+  return respond({ cash, toVerify, problems, count: cash.reduce((s, r) => s + r.items.length, 0) + toVerify.length })
 }
 
 /**
- * Staff counted the cash a rider handed over. Every cash payment the rider
- * still held is marked turned over. When the count differs from what the
- * rider recorded, a note is required and the difference is kept.
- * @param {{ received: number, note?: string, by?: string }} input
+ * The rider handed in all the cash they hold: staff record every one of those
+ * orders as paid in cash at once.
+ * @returns {Promise<{ count: number, total: number }>}
  */
-export async function receiveRiderCash(riderId, { received, note = '', by = null } = {}) {
-  const amount = Number(received)
-  if (received === '' || received == null || !Number.isFinite(amount) || amount < 0) throw new Error('Enter the cash you counted.')
-  const turnover = mutate((data) => {
-    if (!data.riders.some((r) => r.id === riderId)) throw new Error('Rider not found')
-    const orders = data.orders.filter((o) => cashWithRider(o) && o.payment.recordedBy === riderId)
-    if (!orders.length) throw new Error('This rider has no cash to turn over.')
-    const expected = orders.reduce((s, o) => s + o.payment.amount, 0)
-    if (amount !== expected && !note.trim()) {
-      throw new Error(`The rider recorded ${formatPeso(expected)}. Add a note explaining the difference.`)
-    }
-    const t = {
-      id: newId('t'),
-      riderId,
-      at: new Date().toISOString(),
-      by,
-      expected,
-      received: amount,
-      note: note.trim(),
-      orderIds: orders.map((o) => o.id),
-    }
-    data.turnovers = [...(data.turnovers ?? []), t]
-    for (const o of orders) o.payment.turnoverId = t.id
-    return t
-  })
-  return respond(turnover)
+export async function recordRiderCash(riderId, { by = null } = {}) {
+  const data = getData()
+  if (!data.riders.some((r) => r.id === riderId)) throw new Error('Rider not found')
+  const orders = data.orders.filter((o) => cashWithRider(o) && o.riderCash.by === riderId)
+  if (!orders.length) throw new Error('This rider has no cash to hand in.')
+  for (const o of orders) await recordPayment(o.id, { method: 'cash', by })
+  return respond({ count: orders.length, total: orders.reduce((s, o) => s + o.riderCash.amount, 0) })
 }
 
 /** Staff found this e-wallet / bank payment in the shop's account. */
@@ -130,25 +108,24 @@ export async function resolvePaymentProblem(orderId, { by = null } = {}) {
   return respond(true)
 }
 
-/** Per-rider money for one day (Reports). */
+/** Per-rider cash for one day (Reports): collected at the door, handed in, still with the rider. */
 export function riderMoney(data, day = toDateKey(new Date())) {
   return data.riders
     .map((r) => {
-      const mine = data.orders.filter((o) => o.payment && !o.payment.refundedAt && o.payment.recordedBy === r.id)
-      const today = mine.filter((o) => toDateKey(o.payment.paidAt) === day)
-      const sum = (list) => list.reduce((s, o) => s + o.payment.amount, 0)
-      const turnovers = (data.turnovers ?? []).filter((t) => t.riderId === r.id && toDateKey(t.at) === day)
+      const mine = data.orders.filter((o) => o.riderCash?.by === r.id)
+      const sum = (list, f) => list.reduce((s, o) => s + f(o), 0)
+      const collectedToday = mine.filter((o) => toDateKey(o.riderCash.at) === day)
+      const handedInToday = mine.filter((o) => o.riderCash.handedInAt && toDateKey(o.riderCash.handedInAt) === day)
+      const withRider = mine.filter(cashWithRider)
       return {
         riderId: r.id,
         name: r.name,
-        cashCollected: sum(today.filter((o) => o.payment.method === 'cash')),
-        ewalletCollected: sum(today.filter((o) => EWALLET_METHODS.includes(o.payment.method))),
-        turnedOver: turnovers.reduce((s, t) => s + t.received, 0),
-        short: turnovers.reduce((s, t) => s + Math.max(0, t.expected - t.received), 0),
-        cashWithRider: sum(mine.filter((o) => cashWithRider(o))),
-        payments: today.length,
+        cashCollected: sum(collectedToday, (o) => o.riderCash.amount),
+        handedIn: sum(handedInToday, (o) => o.riderCash.amount),
+        cashWithRider: sum(withRider, (o) => o.riderCash.amount),
+        deliveries: collectedToday.length,
       }
     })
-    .filter((r) => r.payments || r.cashWithRider || r.turnedOver)
+    .filter((r) => r.cashCollected || r.handedIn || r.cashWithRider)
 }
 

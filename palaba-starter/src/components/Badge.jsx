@@ -1,5 +1,7 @@
 import { cx } from './cx.js'
 import { STATUSES, isOverdue, isPaid, paymentLabel, unclaimedLabel } from '../utils/orderRules.js'
+import { cashWithRider } from '../utils/payments.js'
+import { formatPeso } from '../utils/pricing.js'
 
 const TONES = {
   success: 'bg-success-bg text-success-fg',
@@ -39,6 +41,14 @@ export function StatusBadge({ status, className }) {
 
 /** Rule 6: "Paid" (green) or "Unpaid · ₱175 due" (amber). */
 export function PaymentBadge({ order, className }) {
+  // Delivered, the rider has the customer's cash: staff record it when handed in.
+  if (cashWithRider(order)) {
+    return (
+      <Badge tone="warning" className={className}>
+        Cash with rider · {formatPeso(order.riderCash.amount)}
+      </Badge>
+    )
+  }
   const paid = isPaid(order)
   return (
     <Badge tone={paid ? 'success' : 'warning'} className={className}>

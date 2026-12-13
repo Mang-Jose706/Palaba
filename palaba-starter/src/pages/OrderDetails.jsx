@@ -51,7 +51,7 @@ import { sessionsNeeded, washDay } from '../utils/capacity.js'
 import { formatPeso, orderPrice, roundKg, sessionsFor } from '../utils/pricing.js'
 import { formatDateTime, formatLongDay, formatMobile, formatShortDate, fromDateKey } from '../utils/format.js'
 import { useBackTo } from '../components/backTo.js'
-import { paymentCheck } from '../utils/payments.js'
+import { cashWithRider, paymentCheck } from '../utils/payments.js'
 
 function SectionCard({ title, action, children, className }) {
   return (
@@ -471,6 +471,11 @@ export default function OrderDetails() {
                 </Row>
               )}
             </dl>
+            {cashWithRider(o) && (
+              <Notice tone="warning">
+                {o.rider?.name ?? 'The rider'} collected {formatPeso(o.riderCash.amount)} cash on {formatDateTime(o.riderCash.at)}. Record the payment when it’s handed in.
+              </Notice>
+            )}
             {!paid && !isClosed(o) && price.total != null && (
               <Notice tone="warning">
                 {isHomeDelivery(o)

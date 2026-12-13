@@ -4,11 +4,11 @@ import {
   completePickup,
   getRiderDay,
   getRiderTrip,
-  recordDeliveryPayment,
   reportTripProblem,
 } from './rider.js'
 import { changeStatus, getOrder } from './orders.js'
 import { resetData } from './store.js'
+import { getData } from './store.js'
 import sampleData from '../test/sampleData.js'
 
 beforeEach(() => {
@@ -33,21 +33,21 @@ describe('rider pickup', () => {
 })
 
 describe('rider delivery', () => {
-  it('cannot mark delivered until the full amount is recorded (rule 2)', async () => {
+  it('a paid order is simply delivered', async () => {
     await changeStatus('LT-1044', 'out_for_delivery')
-    await expect(completeDelivery('LT-1044', { riderId: 'r-01' })).rejects.toThrow(/paid/)
-    await recordDeliveryPayment('LT-1044', { riderId: 'r-01', method: 'cash' })
+    getData().orders.find((o) => o.id === 'LT-1044').payment = { method: 'gcash', reference: '1', amount: 300, paidAt: new Date().toISOString(), recordedBy: 'u-02' }
     const done = await completeDelivery('LT-1044', { riderId: 'r-01' })
     expect(done.status).toBe('delivered')
-    expect(done.payment.amount).toBe(300)
+    expect(done.riderCash).toBeUndefined()
   })
 
-  it('digital payment to the rider needs a reference number; cash does not', async () => {
+  it('an unpaid order needs the rider to confirm the cash; it stays unpaid until staff record it (rule 2)', async () => {
     await changeStatus('LT-1044', 'out_for_delivery')
-    await expect(recordDeliveryPayment('LT-1044', { riderId: 'r-01', method: 'gcash' })).rejects.toThrow(/reference/)
-    const o = await recordDeliveryPayment('LT-1044', { riderId: 'r-01', method: 'gcash', reference: '1009 223 4456' })
-    expect(o.payment.method).toBe('gcash')
-    expect(o.payment.reference).toBe('1009 223 4456')
+    await expect(completeDelivery('LT-1044', { riderId: 'r-01' })).rejects.toThrow(/Collect the full ₱300 in cash/)
+    const done = await completeDelivery('LT-1044', { riderId: 'r-01', cashCollected: true })
+    expect(done.status).toBe('delivered')
+    expect(done.payment).toBeNull()
+    expect(done.riderCash).toMatchObject({ amount: 300, by: 'r-01' })
   })
 })
 

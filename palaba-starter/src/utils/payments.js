@@ -1,42 +1,35 @@
-// Payment checks: a second person confirms money the shop didn't see arrive.
-//   - Cash a rider collected stays "with the rider" until staff count it at
-//     the end of the day (cash turnover).
+// Payment checks. Only staff record payments:
+//   - At the door the rider takes CASH only and marks the order delivered with
+//     "cash collected" (order.riderCash). The order stays unpaid, "cash with
+//     rider", until the rider hands the cash in and staff record the payment.
 //   - E-wallet and bank payments stay "to verify" until staff find them in the
 //     shop's GCash / Maya / bank app.
 // Pure functions, used by the API and the screens.
 
 export const EWALLET_METHODS = ['gcash', 'maya', 'bank']
 
-/** Recorded by a rider (rider ids start with "r-"). */
-export function collectedByRider(payment) {
-  return typeof payment?.recordedBy === 'string' && payment.recordedBy.startsWith('r-')
-}
-
-const live = (order) => (order.payment && !order.payment.refundedAt ? order.payment : null)
-
-/** Cash a rider collected that hasn't been turned over to the shop yet. */
+/** The rider collected cash at the door and hasn't handed it in yet. */
 export function cashWithRider(order) {
-  const p = live(order)
-  return Boolean(p && p.method === 'cash' && collectedByRider(p) && !p.turnoverId)
+  return Boolean(order.riderCash && !order.riderCash.handedInAt && !order.payment)
 }
 
 /** An e-wallet or bank payment nobody has checked in the shop's account yet. */
 export function needsVerification(order) {
-  const p = live(order)
+  const p = order.payment && !order.payment.refundedAt ? order.payment : null
   return Boolean(p && EWALLET_METHODS.includes(p.method) && !p.verifiedAt && !p.problem)
 }
 
 /**
  * Where the payment stands, for badges and the Payment card, or null when
- * there is nothing to check (cash taken at the counter).
+ * there is nothing to show (cash taken at the counter).
  * @returns {{ tone: 'warning'|'success'|'danger', text: string } | null}
  */
 export function paymentCheck(order) {
-  const p = live(order)
-  if (!p) return null
-  if (p.problem) return { tone: 'danger', text: 'Payment not received' }
   if (cashWithRider(order)) return { tone: 'warning', text: 'Cash with rider' }
-  if (p.turnoverId) return { tone: 'success', text: 'Cash turned over' }
+  const p = order.payment && !order.payment.refundedAt ? order.payment : null
+  if (!p) return null
+  if (p.problem && !p.problem.resolvedAt) return { tone: 'danger', text: 'Payment not received' }
+  if (p.handedInBy) return { tone: 'success', text: 'Cash handed in by rider' }
   if (needsVerification(order)) return { tone: 'warning', text: 'To verify' }
   if (p.verifiedAt) return { tone: 'success', text: 'Verified' }
   return null

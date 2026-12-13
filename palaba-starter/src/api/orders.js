@@ -27,6 +27,7 @@ import { sendOrderText, textKindFor, textToSend } from './sms.js'
 import { cleanClothes } from '../utils/clothes.js'
 import { liveLocation } from '../utils/location.js'
 import { hasRoom, sessionsNeeded, slotsFor, slotsLabel } from '../utils/capacity.js'
+import { cashWithRider } from '../utils/payments.js'
 
 // ── helpers ───────────────────────────────────────────────────────────
 
@@ -68,8 +69,9 @@ function newTrackingCode() {
 
 /** Who took the money: 'rider', 'shop', or null while unpaid. */
 function collectorRole(order) {
+  if (cashWithRider(order)) return 'rider'
   if (!order.payment || order.payment.refundedAt) return null
-  return String(order.payment.recordedBy ?? '').startsWith('r-') ? 'rider' : 'shop'
+  return order.payment.handedInBy || String(order.payment.recordedBy ?? '').startsWith('r-') ? 'rider' : 'shop'
 }
 
 /** Rule: a full washing day takes no more orders. */
@@ -135,7 +137,8 @@ export async function getOrderByTrackingCode(code) {
     service: order.service,
     kg: order.kg,
     paymentOption: order.paymentOption,
-    paid: Boolean(order.payment) && !order.payment.refundedAt,
+    // The customer paid the rider: paid, from the customer's side.
+    paid: (Boolean(order.payment) && !order.payment.refundedAt) || cashWithRider(order),
     paymentMethod: order.payment?.method ?? null,
     weighedBy: order.weighedBy ?? null,
     location: liveLocation(order),
@@ -411,15 +414,24 @@ export async function recordPayment(id, { method, reference = '', amount, by = n
     const order = findOrder(data, id)
     if (!canRecordPayment(order)) throw new Error('This order cannot take a payment right now.')
     if (!PAYMENT_METHODS.some((m) => m.id === method)) throw new Error('Choose a payment method')
+    const fromRider = cashWithRider(order)
+    if (fromRider && method !== 'cash') throw new Error('The rider collected cash for this order. Record it as cash.')
     const total = orderTotal(order)
     if (amount != null && Number(amount) !== total) {
       throw new Error('Full payment only — the amount must match the total.')
     }
-    order.payment = { method, reference, amount: total, paidAt: new Date().toISOString(), recordedBy: by }
+    const now = new Date().toISOString()
+    order.payment = { method, reference, amount: total, paidAt: now, recordedBy: by }
+    if (fromRider) {
+      // Cash the rider collected at the door, now handed in to staff.
+      order.payment.handedInBy = order.riderCash.by
+      order.riderCash = { ...order.riderCash, handedInAt: now }
+    }
     return snapshot(order)
   })
-  // Receipt text when the customer paid away from the counter (e-wallet or bank).
-  if (method !== 'cash') await sendOrderText('payment_received', updated)
+  // Receipt text when the customer paid away from the counter: e-wallet, bank,
+  // or cash the rider took at the door (it also confirms the rider handed it in).
+  if (method !== 'cash' || updated.payment.handedInBy) await sendOrderText('payment_received', updated)
   return getOrder(id)
 }
 

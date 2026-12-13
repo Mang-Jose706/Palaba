@@ -58,11 +58,11 @@ export default function TodaysTrips() {
               caption={d.pickups ? 'Scheduled for today' : 'None left today'}
               className="min-h-0 p-4 [&>span:nth-child(2)]:text-2xl"
             />
-            {d.cashToTurnOver > 0 && (
+            {d.cashToHandIn > 0 && (
               <StatCard
-                label="Cash to turn over"
-                value={formatPeso(d.cashToTurnOver)}
-                caption="Hand it to the shop at the end of your shift"
+                label="Cash to hand in"
+                value={formatPeso(d.cashToHandIn)}
+                caption="Give it to the shop staff when you get back"
                 className="col-span-2 min-h-0 border-warning-fg/40 bg-warning-bg p-4 [&>span:nth-child(2)]:text-2xl"
               />
             )}

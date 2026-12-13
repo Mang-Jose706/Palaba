@@ -9,8 +9,6 @@ import {
   TABLE_COLUMNS,
   customerToRow,
   orderToRows,
-  rowToTurnover,
-  turnoverToRow,
   rowToCustomer,
   rowToUser,
   rowsToOrder,
@@ -56,13 +54,12 @@ const ORDER_CHILD_TABLES = ['payments', 'order_status_history', 'order_items', '
 
 export async function loadAll(db = getPool()) {
   const q = async (sql) => (await db.query(sql))[0]
-  const [settingsRows, priceRows, userRows, customerRows, orderRows, turnoverRows] = await Promise.all([
+  const [settingsRows, priceRows, userRows, customerRows, orderRows] = await Promise.all([
     q('SELECT * FROM settings WHERE id = 1'),
     q('SELECT * FROM service_prices ORDER BY service_id'),
     q('SELECT * FROM users ORDER BY created_at, id'),
     q('SELECT * FROM customers ORDER BY created_at, id'),
     q('SELECT * FROM orders ORDER BY created_at, id'),
-    q('SELECT * FROM cash_turnovers ORDER BY at, id'),
   ])
   const children = {}
   await Promise.all(
@@ -73,19 +70,12 @@ export async function loadAll(db = getPool()) {
   )
   const users = userRows.map(rowToUser)
   const orders = orderRows.map((r) => rowsToOrder(r, children[r.id]))
-  // Which orders each turnover covered comes from payments.turnover_id.
-  const turnovers = turnoverRows.map((r) => {
-    const t = rowToTurnover(r)
-    t.orderIds = orders.filter((o) => o.payment?.turnoverId === t.id).map((o) => o.id)
-    return t
-  })
   return {
     settings: rowsToSettings(settingsRows[0], priceRows),
     staff: users.filter((u) => u.role !== 'rider'),
     riders: users.filter((u) => u.role === 'rider'),
     customers: customerRows.map(rowToCustomer),
     orders,
-    turnovers,
   }
 }
 
@@ -157,10 +147,6 @@ export async function saveChanges(before, after, db = getPool()) {
     const customers = diffById(before.customers, after.customers)
     for (const c of customers.changed) await upsert(conn, 'customers', customerToRow(c))
 
-    // Turnovers before orders: payments point at them.
-    const turnovers = diffById(before.turnovers ?? [], after.turnovers ?? [])
-    for (const t of turnovers.changed) await upsert(conn, 'cash_turnovers', turnoverToRow(t))
-
     const orders = diffById(before.orders, after.orders)
     for (const o of orders.changed) await writeOrder(conn, o)
     if (orders.removed.length) await conn.query('DELETE FROM orders WHERE id IN (?)', [orders.removed])
@@ -203,25 +189,39 @@ export async function migrate(db = getPool()) {
       notes.push('users.mobile is now unique (one account per number)')
     }
   }
-  // Payment checks (cash turnover, e-wallet verification).
-  await q(
-    "CREATE TABLE IF NOT EXISTS cash_turnovers (id VARCHAR(40) NOT NULL PRIMARY KEY, rider_id VARCHAR(40) NOT NULL, at DATETIME(3) NOT NULL, by_user VARCHAR(40) NULL, expected DECIMAL(10,2) NOT NULL, received DECIMAL(10,2) NOT NULL, note VARCHAR(255) NULL, extra JSON NULL, INDEX idx_turnovers_rider (rider_id, at))",
-  )
-  const have = new Set(
-    (await q("SELECT COLUMN_NAME AS c FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'payments'")).map((r) => r.c),
-  )
-  const add = [
-    ['turnover_id', 'VARCHAR(40) NULL'],
-    ['verified_at', 'DATETIME(3) NULL'],
-    ['verified_by', 'VARCHAR(40) NULL'],
-    ['problem_note', 'VARCHAR(255) NULL'],
-    ['problem_at', 'DATETIME(3) NULL'],
-    ['problem_by', 'VARCHAR(40) NULL'],
-  ].filter(([c]) => !have.has(c))
-  for (const [c, type] of add) await q(`ALTER TABLE payments ADD COLUMN ${c} ${type} AFTER removed_by`)
-  if (add.length) {
-    await q('ALTER TABLE payments ADD CONSTRAINT fk_payments_turnover FOREIGN KEY (turnover_id) REFERENCES cash_turnovers(id)')
-    notes.push('payments: cash turnover and e-wallet check columns added')
+  // Payment checks: riders' cash handed in to staff, e-wallet verification.
+  const columns = async (table) =>
+    new Set((await q('SELECT COLUMN_NAME AS c FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?', [table])).map((r) => r.c))
+  const addColumns = async (table, list, after) => {
+    const have = await columns(table)
+    const missing = list.filter(([c]) => !have.has(c))
+    for (const [c, type] of missing) await q(`ALTER TABLE ${table} ADD COLUMN ${c} ${type} AFTER ${after}`)
+    return missing.length
+  }
+  if (
+    await addColumns(
+      'payments',
+      [['problem_by', 'VARCHAR(40) NULL'], ['problem_at', 'DATETIME(3) NULL'], ['problem_note', 'VARCHAR(255) NULL'], ['verified_by', 'VARCHAR(40) NULL'], ['verified_at', 'DATETIME(3) NULL'], ['handed_in_by', 'VARCHAR(40) NULL']],
+      'removed_by',
+    )
+  ) notes.push('payments: hand-in and e-wallet check columns added')
+  if (
+    await addColumns(
+      'orders',
+      [['rider_cash_handed_in_at', 'DATETIME(3) NULL'], ['rider_cash_by', 'VARCHAR(40) NULL'], ['rider_cash_at', 'DATETIME(3) NULL'], ['rider_cash_amount', 'DECIMAL(10,2) NULL']],
+      'closed_at',
+    )
+  ) notes.push('orders: rider cash columns added')
+  // The earlier cash-turnover design is gone: drop its link, column and table.
+  const fk = await q("SELECT CONSTRAINT_NAME AS n FROM information_schema.TABLE_CONSTRAINTS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'payments' AND CONSTRAINT_NAME = 'fk_payments_turnover'")
+  if (fk.length) await q('ALTER TABLE payments DROP FOREIGN KEY fk_payments_turnover')
+  if ((await columns('payments')).has('turnover_id')) {
+    await q('ALTER TABLE payments DROP COLUMN turnover_id')
+    notes.push('payments.turnover_id removed (cash turnover replaced by staff recording handed-in cash)')
+  }
+  if ((await q("SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cash_turnovers'")).length) {
+    await q('DROP TABLE cash_turnovers')
+    notes.push('cash_turnovers table removed')
   }
   return notes
 }

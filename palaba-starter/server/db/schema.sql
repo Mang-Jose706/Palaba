@@ -100,24 +100,16 @@ CREATE TABLE IF NOT EXISTS orders (
   started_at         DATETIME(3)   NULL,
   ready_at           DATETIME(3)   NULL,
   closed_at          DATETIME(3)   NULL,
+  -- cash the rider collected at the door; the order stays unpaid until staff record it
+  rider_cash_amount  DECIMAL(10,2) NULL,
+  rider_cash_at      DATETIME(3)   NULL,
+  rider_cash_by      VARCHAR(40)   NULL,
+  rider_cash_handed_in_at DATETIME(3) NULL,
   extra              JSON          NULL,
   FOREIGN KEY (customer_id) REFERENCES customers(id),
   INDEX idx_orders_status (status),
   INDEX idx_orders_created (created_at),
   INDEX idx_orders_wash_date (wash_date)
-);
-
--- Cash a rider handed to the shop at the end of the day, counted by staff.
-CREATE TABLE IF NOT EXISTS cash_turnovers (
-  id          VARCHAR(40)   NOT NULL PRIMARY KEY,
-  rider_id    VARCHAR(40)   NOT NULL,
-  at          DATETIME(3)   NOT NULL,
-  by_user     VARCHAR(40)   NULL,                      -- staff who counted it
-  expected    DECIMAL(10,2) NOT NULL,                  -- what the rider recorded
-  received    DECIMAL(10,2) NOT NULL,                  -- what staff counted
-  note        VARCHAR(255)  NULL,                      -- required when they differ
-  extra       JSON          NULL,
-  INDEX idx_turnovers_rider (rider_id, at)
 );
 
 -- Payments: at most one current payment per order (removed_at IS NULL).
@@ -134,15 +126,14 @@ CREATE TABLE IF NOT EXISTS payments (
   refunded_by  VARCHAR(40)   NULL,
   removed_at   DATETIME(3)   NULL,
   removed_by   VARCHAR(40)   NULL,
-  turnover_id  VARCHAR(40)   NULL,                     -- rider cash: counted in this turnover
+  handed_in_by VARCHAR(40)   NULL,                     -- cash the rider collected at the door, handed in to staff
   verified_at  DATETIME(3)   NULL,                     -- e-wallet / bank: found in the shop's account
   verified_by  VARCHAR(40)   NULL,
   problem_note VARCHAR(255)  NULL,                     -- e-wallet / bank: NOT found
   problem_at   DATETIME(3)   NULL,
   problem_by   VARCHAR(40)   NULL,
   extra        JSON          NULL,
-  FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE,
-  FOREIGN KEY (turnover_id) REFERENCES cash_turnovers(id)
+  FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE
 );
 
 -- Every status change (who and when), including undos.

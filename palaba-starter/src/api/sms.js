@@ -117,7 +117,7 @@ export async function sendOrderText(kind, order) {
   if (!isTextEnabled(kind)) return { sent: false }
   const customer = data.customers.find((c) => c.id === order.customerId)
   if (!customer?.mobile) return { sent: false }
-  const riderName = data.riders.find((r) => r.id === order.payment?.recordedBy)?.name
+  const riderName = data.riders.find((r) => r.id === (order.payment?.handedInBy ?? order.payment?.recordedBy))?.name
   const message = messageFor(kind, order, data.settings.shopName || 'Your laundry shop', data.settings.shopPhone, data.settings.ebankInfo, { riderName })
   console.log(`[SMS stub] ${TEXT_KINDS[kind]} → ${customer.mobile}: ${message}`)
   const entry = { kind, to: customer.mobile, at: new Date().toISOString() }

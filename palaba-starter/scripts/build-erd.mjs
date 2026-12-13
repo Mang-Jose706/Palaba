@@ -28,16 +28,13 @@ const T = {
     ['weighed_by', 'VARCHAR(10)'], ['weighed_by_id', 'VARCHAR(40)'], ['weighed_at', 'DATETIME(3)'], ['pickup_date', 'DATE'], ['pickup_address', 'VARCHAR(255)'],
     ['pickup_landmark', 'VARCHAR(255)'], ['delivery_address', 'VARCHAR(255)'], ['delivery_landmark', 'VARCHAR(255)'], ['notes', 'TEXT'], ['cancel_reason', 'VARCHAR(255)'],
     ['cancel_note', 'VARCHAR(255)'], ['created_at', 'DATETIME(3)', '', 1], ['picked_up_at', 'DATETIME(3)'], ['started_at', 'DATETIME(3)'], ['ready_at', 'DATETIME(3)'], ['closed_at', 'DATETIME(3)'],
+    ['rider_cash_amount', 'DECIMAL(10,2)', '', 1], ['rider_cash_at', 'DATETIME(3)'], ['rider_cash_by', 'VARCHAR(40)'], ['rider_cash_handed_in_at', 'DATETIME(3)'],
   ],
   payments: [
     ['id', 'INT AUTO_INCREMENT', 'PK', 1], ['order_id', 'VARCHAR(20)', 'FK', 1], ['method', 'VARCHAR(20)', '', 1], ['reference', 'VARCHAR(60)'], ['amount', 'DECIMAL(10,2)', '', 1],
     ['paid_at', 'DATETIME(3)', '', 1], ['recorded_by', 'VARCHAR(40)'], ['refunded_at', 'DATETIME(3)'], ['refunded_by', 'VARCHAR(40)'], ['removed_at', 'DATETIME(3)', '', 1], ['removed_by', 'VARCHAR(40)'],
-    ['turnover_id', 'VARCHAR(40)', 'FK', 1], ['verified_at', 'DATETIME(3)', '', 1], ['verified_by', 'VARCHAR(40)'],
+    ['handed_in_by', 'VARCHAR(40)', '', 1], ['verified_at', 'DATETIME(3)', '', 1], ['verified_by', 'VARCHAR(40)'],
     ['problem_note', 'VARCHAR(255)'], ['problem_at', 'DATETIME(3)'], ['problem_by', 'VARCHAR(40)'],
-  ],
-  cash_turnovers: [
-    ['id', 'VARCHAR(40)', 'PK', 1], ['rider_id', 'VARCHAR(40)', 'FK*', 1], ['at', 'DATETIME(3)', '', 1], ['by_user', 'VARCHAR(40)', '', 1],
-    ['expected', 'DECIMAL(10,2)', '', 1], ['received', 'DECIMAL(10,2)', '', 1], ['note', 'VARCHAR(255)'],
   ],
   order_status_history: [['id', 'INT AUTO_INCREMENT', 'PK', 1], ['order_id', 'VARCHAR(20)', 'FK', 1], ['status', 'VARCHAR(30)', '', 1], ['at', 'DATETIME(3)', '', 1], ['by_user', 'VARCHAR(40)', '', 1], ['is_undo', 'TINYINT(1)'], ['undid', 'VARCHAR(30)']],
   order_items: [['id', 'INT AUTO_INCREMENT', 'PK', 1], ['order_id', 'VARCHAR(20)', 'FK', 1], ['name', 'VARCHAR(120)', '', 1], ['qty', 'INT', '', 1]],
@@ -150,10 +147,9 @@ function build({ slide }) {
   // shop configuration (no links to orders: prices are copied into each order)
   entity('settings', X4, TOP, { config: true })
   entity('service_prices', X4, box.settings.b + 70, { config: true })
-  entity('cash_turnovers', X4, box.service_prices.b + (slide ? 60 : 70))
 
   // children of orders, below it
-  const belowY = Math.max(box.orders.b, box[RIGHT.at(-1)].b, box.sessions.b - (slide ? -20 : 40), box.cash_turnovers.b - 20) + 80
+  const belowY = Math.max(box.orders.b, box[RIGHT.at(-1)].b, box.sessions.b - (slide ? -20 : 40)) + 80
   if (slide) {
     const bw = 236, gap = (X4 + W - X1 - BOTTOM.length * bw) / (BOTTOM.length - 1)
     BOTTOM.forEach((name, i) => entity(name, X1 + i * (bw + gap), belowY, { w: bw }))
@@ -210,14 +206,6 @@ function build({ slide }) {
     rel([[o.r - 20, o.b], [o.r - 20, gpsY], [box.rider_locations.cx, gpsY], [box.rider_locations.cx, box.rider_locations.y]], 'one', 'zeroOne', 'live GPS', { labelAt: 0.85 })
   }
   rel([[box.settings.cx, box.settings.b], [box.settings.cx, box.service_prices.y]], 'one', 'oneMany', 'price list', { dashed: true })
-  {
-    // rider cash counted at the end of the day: one turnover covers many cash payments
-    const yy = box.cash_turnovers.y + HEAD + ROW
-    const midX = box.payments.r + (box.cash_turnovers.x - box.payments.r) / 2
-    const py = box.payments.rowY('turnover_id')
-    rel([[box.cash_turnovers.x, yy], [midX, yy], [midX, py], [box.payments.r, py]], 'zeroOne', 'zeroMany', 'cash turnover', { labelSeg: 1, labelAt: slide ? 0.75 : (box.payments.b + 32 - py) / (yy - py), labelLeft: true })
-  }
-
   // ── title, legend ──────────────────────────────────────────────────
   const width = X4 + W + 30
   const height = Math.max(...BOTTOM.map((n) => box[n].b), box.service_prices.b) + (slide ? 120 : 140)
@@ -237,7 +225,6 @@ function build({ slide }) {
   ]
   notes.forEach((t, i) => legend.push(`<text x="${X1}" y="${ly + 56 + i * (FS + 6)}" font-size="${FS - 1.5}" fill="${MUTED}">${esc(t)}</text>`))
   legend.push(`<text x="${X4}" y="${TOP - 10}" font-size="${FS - 1}" font-weight="700" fill="${MUTED}">Shop configuration</text>`)
-  legend.push(`<text x="${X4}" y="${box.cash_turnovers.y - 10}" font-size="${FS - 1}" font-weight="700" fill="${MUTED}">Payment checks</text>`)
 
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" font-family="Arial, Helvetica, sans-serif"><rect width="100%" height="100%" fill="#fff"/>${legend.join('')}${parts.join('')}</svg>`
 }

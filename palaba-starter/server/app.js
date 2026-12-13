@@ -195,9 +195,9 @@ export function createApp({ engine, sessions, limiter, logger = console }) {
   })
   route('delete', '/api/users/:id', 'owner', (req) => api.deleteUser(id(req)))
 
-  // ── payment checks: cash from riders, e-wallet verification (owner + staff) ──
+  // ── payment checks: cash riders hand in, e-wallet verification (owner + staff) ──
   route('get', '/api/payment-checks', 'staff', () => api.getPaymentChecks())
-  route('post', '/api/riders/:id/cash-turnover', 'staff', (req) => api.receiveRiderCash(id(req), { ...req.body, by: me(req) }))
+  route('post', '/api/riders/:id/cash/record', 'staff', (req) => api.recordRiderCash(id(req), { by: me(req) }))
   route('post', '/api/orders/:id/payment/verify', 'staff', (req) => api.verifyPayment(id(req), { by: me(req) }))
   route('post', '/api/orders/:id/payment/not-received', 'staff', (req) => api.reportPaymentNotReceived(id(req), { ...req.body, by: me(req) }))
   route('post', '/api/orders/:id/payment/resolve', 'owner', (req) => api.resolvePaymentProblem(id(req), { by: me(req) }))
@@ -212,8 +212,8 @@ export function createApp({ engine, sessions, limiter, logger = console }) {
   route('post', '/api/rider/trips/:id/pickup', 'rider', (req) => api.completePickup(id(req), { ...req.body, riderId: me(req) }))
   route('put', '/api/rider/trips/:id/location', 'rider', (req) => api.shareLocation(id(req), { ...req.body, riderId: me(req) }))
   route('delete', '/api/rider/trips/:id/location', 'rider', (req) => api.stopSharingLocation(id(req), { riderId: me(req) }))
-  route('post', '/api/rider/trips/:id/payment', 'rider', (req) => api.recordDeliveryPayment(id(req), { ...req.body, riderId: me(req) }))
-  route('post', '/api/rider/trips/:id/delivered', 'rider', (req) => api.completeDelivery(id(req), { riderId: me(req) }))
+  // Riders never record payments: they only confirm they collected the cash.
+  route('post', '/api/rider/trips/:id/delivered', 'rider', (req) => api.completeDelivery(id(req), { riderId: me(req), cashCollected: req.body?.cashCollected === true }))
   route('post', '/api/rider/trips/:id/problem', 'rider', (req) => api.reportTripProblem(id(req), { ...req.body, riderId: me(req) }))
 
   app.use('/api', (req, res) => res.status(404).json({ error: 'No such API route.' }))

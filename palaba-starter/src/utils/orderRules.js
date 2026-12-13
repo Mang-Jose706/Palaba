@@ -2,6 +2,7 @@
 // no React, no storage — so they can be tested and reused by the API layer.
 
 import { formatPeso, orderTotal } from './pricing.js'
+import { cashWithRider } from './payments.js'
 
 export const STATUSES = {
   pickup_scheduled: { label: 'Pickup scheduled', tone: 'info' },
@@ -89,14 +90,18 @@ export function canRelease(order) {
   return order.status === 'ready' && !isHomeDelivery(order) && isPaid(order)
 }
 
-/** Rule 2: mark delivered only when out for delivery and fully paid. */
+/**
+ * Rule 2: mark delivered only when out for delivery and fully paid, or when the
+ * rider collected the full amount in cash (staff record it when it's handed in).
+ */
 export function canDeliver(order) {
-  return order.status === 'out_for_delivery' && isPaid(order)
+  return order.status === 'out_for_delivery' && (isPaid(order) || cashWithRider(order))
 }
 
 /** A payment can be recorded once, for the full amount, on a weighed, open order. */
 export function canRecordPayment(order) {
-  return !isPaid(order) && !isClosed(order) && isWeighed(order)
+  // A delivered order can still take the cash the rider brings back.
+  return !isPaid(order) && isWeighed(order) && (!isClosed(order) || cashWithRider(order))
 }
 
 /**

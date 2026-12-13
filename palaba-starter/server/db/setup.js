@@ -16,7 +16,7 @@ const here = path.dirname(fileURLToPath(import.meta.url))
 const args = new Set(process.argv.slice(2))
 const TABLES = ['rider_locations', 'rider_calls', 'trip_issues', 'order_texts', 'order_items', 'order_status_history', 'payments', 'cash_turnovers', 'orders', 'customers', 'sessions', 'users', 'service_prices', 'settings']
 
-const empty = { settings: {}, staff: [], riders: [], customers: [], orders: [], turnovers: [] }
+const empty = { settings: {}, staff: [], riders: [], customers: [], orders: [] }
 
 async function main() {
   const { database, ...server } = dbConfig()

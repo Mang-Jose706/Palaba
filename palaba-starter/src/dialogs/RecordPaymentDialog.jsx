@@ -8,6 +8,7 @@ import { serviceSummary } from '../components/OrderRow.jsx'
 import { recordPayment } from '../api/index.js'
 import { PAYMENT_METHODS, canRecordPayment } from '../utils/orderRules.js'
 import { formatPeso, orderTotal } from '../utils/pricing.js'
+import { cashWithRider } from '../utils/payments.js'
 import { ErrorNotice, useSubmit } from './shared.jsx'
 
 /** Rule 2: record the FULL amount. The amount can't be edited. */
@@ -18,6 +19,9 @@ export default function RecordPaymentDialog({ order, user, onClose, onDone }) {
   const { busy, error, run } = useSubmit()
   const total = orderTotal(order)
   const allowed = canRecordPayment(order)
+  // Cash the rider collected at the door: it can only be recorded as cash.
+  const fromRider = cashWithRider(order)
+  const methods = fromRider ? PAYMENT_METHODS.filter((m) => m.id === 'cash') : PAYMENT_METHODS
 
   function submit() {
     if (method !== 'cash' && !reference.trim()) {
@@ -59,6 +63,8 @@ export default function RecordPaymentDialog({ order, user, onClose, onDone }) {
         <span className="text-[13px] text-muted">Full payment only</span>
       </div>
 
+      {fromRider && <Notice tone="neutral">The rider collected this in cash at the door. Record it when the rider hands it in.</Notice>}
+
       {!allowed && (
         <Notice tone="warning">
           {order.payment ? 'This order is already paid.' : total == null ? 'Weigh the order first.' : 'This order cannot take a payment.'}
@@ -71,7 +77,7 @@ export default function RecordPaymentDialog({ order, user, onClose, onDone }) {
         </span>
         <SegmentedControl
           label="Payment method"
-          options={PAYMENT_METHODS.map((m) => ({ value: m.id, label: m.label }))}
+          options={methods.map((m) => ({ value: m.id, label: m.label }))}
           value={method}
           onChange={(v) => {
             setMethod(v)

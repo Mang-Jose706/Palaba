@@ -75,14 +75,12 @@ export default function Reports() {
           {r.riders?.length > 0 && (
             <>
               <h2 className="mt-8 text-lg font-semibold text-navy">Riders today</h2>
-              <Table caption="Money collected by riders today" className="mt-3">
+              <Table caption="Cash collected by riders today" className="mt-3">
                 <thead>
                   <tr>
                     <Th>Rider</Th>
-                    <Th align="right">Cash collected</Th>
-                    <Th align="right">E-wallet collected</Th>
-                    <Th align="right">Cash turned over</Th>
-                    <Th align="right">Short</Th>
+                    <Th align="right">Cash collected at the door</Th>
+                    <Th align="right">Handed in</Th>
                     <Th align="right">Cash still with rider</Th>
                   </tr>
                 </thead>
@@ -91,9 +89,7 @@ export default function Reports() {
                     <tr key={x.riderId}>
                       <Td className="font-medium text-navy">{x.name}</Td>
                       <Td align="right">{formatPeso(x.cashCollected)}</Td>
-                      <Td align="right">{formatPeso(x.ewalletCollected)}</Td>
-                      <Td align="right">{formatPeso(x.turnedOver)}</Td>
-                      <Td align="right">{x.short > 0 ? <Badge tone="danger">{formatPeso(x.short)}</Badge> : '—'}</Td>
+                      <Td align="right">{formatPeso(x.handedIn)}</Td>
                       <Td align="right">{x.cashWithRider > 0 ? <Badge tone="warning">{formatPeso(x.cashWithRider)}</Badge> : '—'}</Td>
                     </tr>
                   ))}
