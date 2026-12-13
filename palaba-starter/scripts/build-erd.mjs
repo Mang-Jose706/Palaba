@@ -33,8 +33,7 @@ const T = {
   payments: [
     ['id', 'INT AUTO_INCREMENT', 'PK', 1], ['order_id', 'VARCHAR(20)', 'FK', 1], ['method', 'VARCHAR(20)', '', 1], ['reference', 'VARCHAR(60)'], ['amount', 'DECIMAL(10,2)', '', 1],
     ['paid_at', 'DATETIME(3)', '', 1], ['recorded_by', 'VARCHAR(40)'], ['refunded_at', 'DATETIME(3)'], ['refunded_by', 'VARCHAR(40)'], ['removed_at', 'DATETIME(3)', '', 1], ['removed_by', 'VARCHAR(40)'],
-    ['handed_in_by', 'VARCHAR(40)', '', 1], ['verified_at', 'DATETIME(3)', '', 1], ['verified_by', 'VARCHAR(40)'],
-    ['problem_note', 'VARCHAR(255)'], ['problem_at', 'DATETIME(3)'], ['problem_by', 'VARCHAR(40)'],
+    ['handed_in_by', 'VARCHAR(40)', '', 1],
   ],
   order_status_history: [['id', 'INT AUTO_INCREMENT', 'PK', 1], ['order_id', 'VARCHAR(20)', 'FK', 1], ['status', 'VARCHAR(30)', '', 1], ['at', 'DATETIME(3)', '', 1], ['by_user', 'VARCHAR(40)', '', 1], ['is_undo', 'TINYINT(1)'], ['undid', 'VARCHAR(30)']],
   order_items: [['id', 'INT AUTO_INCREMENT', 'PK', 1], ['order_id', 'VARCHAR(20)', 'FK', 1], ['name', 'VARCHAR(120)', '', 1], ['qty', 'INT', '', 1]],

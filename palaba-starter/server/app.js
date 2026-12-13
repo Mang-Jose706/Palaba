@@ -195,13 +195,6 @@ export function createApp({ engine, sessions, limiter, logger = console }) {
   })
   route('delete', '/api/users/:id', 'owner', (req) => api.deleteUser(id(req)))
 
-  // ── payment checks: cash riders hand in, e-wallet verification (owner + staff) ──
-  route('get', '/api/payment-checks', 'staff', () => api.getPaymentChecks())
-  route('post', '/api/riders/:id/cash/record', 'staff', (req) => api.recordRiderCash(id(req), { by: me(req) }))
-  route('post', '/api/orders/:id/payment/verify', 'staff', (req) => api.verifyPayment(id(req), { by: me(req) }))
-  route('post', '/api/orders/:id/payment/not-received', 'staff', (req) => api.reportPaymentNotReceived(id(req), { ...req.body, by: me(req) }))
-  route('post', '/api/orders/:id/payment/resolve', 'owner', (req) => api.resolvePaymentProblem(id(req), { by: me(req) }))
-
   // ── reports (owner) ────────────────────────────────────────────────
   route('get', '/api/reports', 'owner', () => api.getReport())
 

@@ -459,7 +459,6 @@ export default function OrderDetails() {
                       <Badge tone={paymentCheck(o).tone}>{paymentCheck(o).text}</Badge>
                     </Row>
                   )}
-                  {o.payment.problem && <p className="text-[13px] text-danger-fg">{o.payment.problem.note}</p>}
                 </>
               ) : o.status === 'cancelled' ? (
                 <Row label="Amount due" strong>

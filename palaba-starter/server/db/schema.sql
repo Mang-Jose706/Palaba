@@ -127,11 +127,6 @@ CREATE TABLE IF NOT EXISTS payments (
   removed_at   DATETIME(3)   NULL,
   removed_by   VARCHAR(40)   NULL,
   handed_in_by VARCHAR(40)   NULL,                     -- cash the rider collected at the door, handed in to staff
-  verified_at  DATETIME(3)   NULL,                     -- e-wallet / bank: found in the shop's account
-  verified_by  VARCHAR(40)   NULL,
-  problem_note VARCHAR(255)  NULL,                     -- e-wallet / bank: NOT found
-  problem_at   DATETIME(3)   NULL,
-  problem_by   VARCHAR(40)   NULL,
   extra        JSON          NULL,
   FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE
 );

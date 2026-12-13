@@ -189,7 +189,7 @@ export async function migrate(db = getPool()) {
       notes.push('users.mobile is now unique (one account per number)')
     }
   }
-  // Payment checks: riders' cash handed in to staff, e-wallet verification.
+  // Rider cash handed in to staff.
   const columns = async (table) =>
     new Set((await q('SELECT COLUMN_NAME AS c FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?', [table])).map((r) => r.c))
   const addColumns = async (table, list, after) => {
@@ -201,10 +201,10 @@ export async function migrate(db = getPool()) {
   if (
     await addColumns(
       'payments',
-      [['problem_by', 'VARCHAR(40) NULL'], ['problem_at', 'DATETIME(3) NULL'], ['problem_note', 'VARCHAR(255) NULL'], ['verified_by', 'VARCHAR(40) NULL'], ['verified_at', 'DATETIME(3) NULL'], ['handed_in_by', 'VARCHAR(40) NULL']],
+      [['handed_in_by', 'VARCHAR(40) NULL']],
       'removed_by',
     )
-  ) notes.push('payments: hand-in and e-wallet check columns added')
+  ) notes.push('payments: hand-in column added')
   if (
     await addColumns(
       'orders',
@@ -215,10 +215,15 @@ export async function migrate(db = getPool()) {
   // The earlier cash-turnover design is gone: drop its link, column and table.
   const fk = await q("SELECT CONSTRAINT_NAME AS n FROM information_schema.TABLE_CONSTRAINTS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'payments' AND CONSTRAINT_NAME = 'fk_payments_turnover'")
   if (fk.length) await q('ALTER TABLE payments DROP FOREIGN KEY fk_payments_turnover')
-  if ((await columns('payments')).has('turnover_id')) {
+  const paymentCols = await columns('payments')
+  if (paymentCols.has('turnover_id')) {
     await q('ALTER TABLE payments DROP COLUMN turnover_id')
     notes.push('payments.turnover_id removed (cash turnover replaced by staff recording handed-in cash)')
   }
+  // E-wallet verification was removed too.
+  const old = ['verified_at', 'verified_by', 'problem_note', 'problem_at', 'problem_by'].filter((c) => paymentCols.has(c))
+  for (const c of old) await q(`ALTER TABLE payments DROP COLUMN ${c}`)
+  if (old.length) notes.push('payments: e-wallet verification columns removed')
   if ((await q("SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cash_turnovers'")).length) {
     await q('DROP TABLE cash_turnovers')
     notes.push('cash_turnovers table removed')

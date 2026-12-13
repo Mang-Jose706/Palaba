@@ -191,13 +191,6 @@ export const setUserActive = (id, active) => post(`/users/${enc(id)}/active`, { 
 export const deleteUser = (id) => del(`/users/${enc(id)}`)
 export const getReport = () => get('/reports')
 
-// ── payment checks (staff) ───────────────────────────────────────────
-
-export const getPaymentChecks = () => get('/payment-checks')
-export const recordRiderCash = (riderId) => post(`/riders/${enc(riderId)}/cash/record`)
-export const verifyPayment = (orderId) => post(`/orders/${enc(orderId)}/payment/verify`)
-export const reportPaymentNotReceived = (orderId, { note }) => post(`/orders/${enc(orderId)}/payment/not-received`, { note })
-export const resolvePaymentProblem = (orderId) => post(`/orders/${enc(orderId)}/payment/resolve`)
 
 // ── rider app ────────────────────────────────────────────────────────
 

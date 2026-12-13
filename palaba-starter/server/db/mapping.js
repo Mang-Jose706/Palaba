@@ -229,11 +229,6 @@ const paymentCodec = codec([
   ['removedAt', 'removed_at', 'datetime'],
   ['removedBy', 'removed_by', 'text'],
   ['handedInBy', 'handed_in_by', 'text'],
-  ['verifiedAt', 'verified_at', 'datetime'],
-  ['verifiedBy', 'verified_by', 'text'],
-  ['problem.note', 'problem_note', 'text'],
-  ['problem.at', 'problem_at', 'datetime'],
-  ['problem.by', 'problem_by', 'text'],
 ])
 
 const historyCodec = codec([

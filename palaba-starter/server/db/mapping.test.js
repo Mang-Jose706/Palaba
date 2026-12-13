@@ -54,19 +54,17 @@ describe('database mapping keeps every field', () => {
     same(o, rowsToOrder(viaDb(order), viaDb(children)))
   })
 
-  it('payment checks: rider cash, hand-in, verification and not-received notes', () => {
+  it('rider cash and hand-in', () => {
     const o = {
       ...structuredClone(sample.orders[0]),
       riderCash: { amount: 300, at: '2026-12-13T05:00:00.000Z', by: 'r-01', handedInAt: '2026-12-13T09:30:00.000Z' },
       payment: {
         method: 'cash', reference: '', amount: 300, paidAt: '2026-12-13T09:30:00.000Z', recordedBy: 'u-02', handedInBy: 'r-01',
-        verifiedAt: '2026-12-13T09:00:00.000Z', verifiedBy: 'u-02',
-        problem: { note: 'No payment found', at: '2026-12-13T08:00:00.000Z', by: 'u-02' },
       },
     }
     const { order, children } = orderToRows(o)
     expect(order).toMatchObject({ rider_cash_amount: 300, rider_cash_by: 'r-01' })
-    expect(children.payments[0]).toMatchObject({ handed_in_by: 'r-01', verified_by: 'u-02', problem_note: 'No payment found' })
+    expect(children.payments[0]).toMatchObject({ handed_in_by: 'r-01' })
     same(o, rowsToOrder(viaDb(order), viaDb(children)))
   })
 
