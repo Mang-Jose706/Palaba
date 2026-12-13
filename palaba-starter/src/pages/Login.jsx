@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { Info, User } from 'lucide-react'
 import AuthCard, { AuthError, PasswordInput } from '../components/AuthCard.jsx'
@@ -29,6 +29,12 @@ export default function Login() {
   const navigate = useNavigate()
   const location = useLocation()
   const [username, setUsername] = useState(location.state?.username ?? '')
+  // A one-time note (e.g. "Password changed") is shown once, then removed from
+  // the tab's history so a refresh doesn't bring it back.
+  const [message] = useState(location.state?.message ?? '')
+  useEffect(() => {
+    if (location.state?.message) navigate(location.pathname, { replace: true, state: { ...location.state, message: undefined } })
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -70,9 +76,9 @@ export default function Login() {
           </Button>
         </div>
       )}
-      {location.state?.message && (
+      {message && (
         <p role="status" className="mb-4 rounded-control bg-success-bg px-3 py-2 text-sm text-success-fg">
-          {location.state.message}
+          {message}
         </p>
       )}
       <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
