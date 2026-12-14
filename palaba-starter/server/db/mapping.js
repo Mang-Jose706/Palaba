@@ -261,9 +261,6 @@ const textCodec = codec([
   ['kind', 'kind', 'text'],
   ['to', 'sent_to', 'text'],
   ['at', 'at', 'datetime'],
-  ['message', 'message', 'text'],
-  ['status', 'status', 'text'], // outbox | sent | failed
-  ['error', 'error', 'text'],
 ])
 
 const tripIssueCodec = codec([

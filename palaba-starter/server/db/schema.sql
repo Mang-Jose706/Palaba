@@ -186,9 +186,6 @@ CREATE TABLE IF NOT EXISTS order_texts (
   kind       VARCHAR(40)  NOT NULL,
   sent_to    VARCHAR(20)  NULL,
   at         DATETIME(3)  NOT NULL,
-  message    TEXT         NULL,           -- the full text, as the customer gets it
-  status     VARCHAR(10)  NULL,           -- outbox (demo, not sent) | sent | failed
-  error      VARCHAR(200) NULL,
   extra      JSON         NULL,
   FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE
 );

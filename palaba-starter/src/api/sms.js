@@ -1,10 +1,5 @@
-// Customer texts (CLAUDE.md rule 5).
-//
-// Every text is written in full and saved on the order (order_texts). Then:
-//   - outbox mode (default): nothing leaves the system; the owner sees it on the
-//     Texts page exactly as the customer would get it (the demo);
-//   - Semaphore mode: the server also sends it as a real SMS, when
-//     SEMAPHORE_API_KEY is set in server/.env (see server/semaphore.js).
+// SMS stub (CLAUDE.md rule 5). In the front end a text is only logged to the
+// console. The real back end will send it through Semaphore.
 //
 // Texts go out only when the customer must act. The system always sends the four
 // kinds in SYSTEM_TEXTS; "order_received" and "washing_started" are never sent.
@@ -117,44 +112,6 @@ export function isTextEnabled(kind) {
   return SYSTEM_TEXTS.includes(kind)
 }
 
-// Set by the server when an SMS gateway is configured: async (to, message) => { id? }
-let smsSender = null
-export function setSmsSender(sender) {
-  smsSender = sender
-}
-
-/** 'semaphore' when real texts go out, otherwise 'outbox' (saved and shown, not sent). */
-export function smsMode() {
-  return smsSender ? 'semaphore' : 'outbox'
-}
-
-/**
- * All texts, newest first, for the Texts page: what each customer received (or
- * would receive in outbox mode).
- */
-export async function listTexts({ limit = 200 } = {}) {
-  const data = getData()
-  const list = []
-  for (const o of data.orders) {
-    const customer = data.customers.find((c) => c.id === o.customerId)
-    for (const t of o.texts ?? []) {
-      list.push({
-        orderId: o.id,
-        customerName: customer?.name ?? '',
-        kind: t.kind,
-        kindLabel: TEXT_KINDS[t.kind] ?? t.kind,
-        to: t.to,
-        at: t.at,
-        message: t.message ?? null,
-        status: t.status ?? 'outbox',
-        error: t.error ?? null,
-      })
-    }
-  }
-  list.sort((a, b) => String(b.at).localeCompare(String(a.at)))
-  return { mode: smsMode(), texts: list.slice(0, limit) }
-}
-
 /**
  * Send a text about an order. The system decides which kinds go out (SYSTEM_TEXTS).
  * @returns {Promise<{ sent: boolean, to?: string, message?: string }>}
@@ -166,18 +123,8 @@ export async function sendOrderText(kind, order) {
   if (!customer?.mobile) return { sent: false }
   const riderName = data.riders.find((r) => r.id === (order.payment?.handedInBy ?? order.payment?.recordedBy))?.name
   const message = messageFor(kind, order, data.settings.shopName || 'Your laundry shop', data.settings.shopPhone, data.settings.ebankInfo, { riderName })
-  const entry = { kind, to: customer.mobile, at: new Date().toISOString(), message, status: 'outbox' }
-  if (smsSender) {
-    try {
-      await smsSender(customer.mobile, message)
-      entry.status = 'sent'
-    } catch (err) {
-      // The order still goes through; the Texts page shows the failure.
-      entry.status = 'failed'
-      entry.error = String(err?.message ?? err).slice(0, 200)
-    }
-  }
-  console.log(`[SMS ${entry.status}] ${TEXT_KINDS[kind]} → ${customer.mobile}: ${message}`)
+  console.log(`[SMS stub] ${TEXT_KINDS[kind]} → ${customer.mobile}: ${message}`)
+  const entry = { kind, to: customer.mobile, at: new Date().toISOString() }
   mutate((d) => {
     const o = d.orders.find((x) => x.id === order.id)
     if (o) o.texts = [...(o.texts ?? []), entry]

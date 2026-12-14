@@ -274,7 +274,6 @@ export function createApp({ engine, sessions, limiter, logger = console, paymong
 
   // ── reports (owner) ────────────────────────────────────────────────
   route('get', '/api/reports', 'owner', () => api.getReport())
-  route('get', '/api/texts', 'staff', () => api.listTexts())
 
   // ── rider app: only the rider's own trips ──────────────────────────
   route('get', '/api/rider/day', 'rider', (req) => api.getRiderDay(me(req)))
