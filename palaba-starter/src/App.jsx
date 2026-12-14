@@ -1,4 +1,5 @@
-import { Routes, Route } from 'react-router-dom'
+import { useRef } from 'react'
+import { Routes, Route, useLocation } from 'react-router-dom'
 
 import AppLayout from './components/AppLayout.jsx'
 import { RequireAuth, RequireRider } from './components/AuthProvider.jsx'
@@ -28,8 +29,18 @@ import Tracking from './pages/track/Tracking.jsx'
 import ForgotPassword from './pages/ForgotPassword.jsx'
 
 export default function App() {
+  // New order opens as an overlay ON TOP of the page staff were on: the routes
+  // below keep showing that page (or the Dashboard when /orders/new is opened
+  // directly), and the overlay is drawn over it.
+  const location = useLocation()
+  const behind = useRef(null)
+  const newOrder = location.pathname === '/orders/new'
+  if (!newOrder) behind.current = location
+  const pageLocation = newOrder ? (behind.current ?? { pathname: '/', search: '', hash: '', state: null, key: 'behind' }) : location
+
   return (
-    <Routes>
+    <>
+    <Routes location={pageLocation}>
       <Route path="/login" element={<Login />} />
       <Route path="/signup" element={<SignUp />} />
       <Route path="/forgot-password" element={<ForgotPassword />} />
@@ -45,7 +56,6 @@ export default function App() {
       >
         <Route path="/" element={<Dashboard />} />
         <Route path="/orders" element={<Orders />} />
-        <Route path="/orders/new" element={<NewOrder />} />
         <Route path="/orders/:id" element={<OrderDetails />} />
         <Route path="/orders/:id/created" element={<OrderCreated />} />
         <Route path="/customers" element={<Customers />} />
@@ -71,5 +81,11 @@ export default function App() {
 
       <Route path="*" element={<NotFound />} />
     </Routes>
+    {newOrder && (
+      <RequireAuth>
+        <NewOrder />
+      </RequireAuth>
+    )}
+    </>
   )
 }

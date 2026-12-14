@@ -1,19 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
-import { MobileTopBar } from '../components/MobileHeader.jsx'
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import Notice from '../components/Notice.jsx'
 import Badge from '../components/Badge.jsx'
-import { cx, pageShell } from '../components/cx.js'
+import { cx, focusRing } from '../components/cx.js'
 import CustomerSearchInput from '../components/CustomerSearchInput.jsx'
-import BackLink from '../components/BackLink.jsx'
 import { useBackTo } from '../components/backTo.js'
 import Button from '../components/Button.jsx'
-import Card from '../components/Card.jsx'
 import ChoiceCards from '../components/ChoiceCards.jsx'
 import Input from '../components/Input.jsx'
 import Checkbox from '../components/Checkbox.jsx'
 import TextButton from '../components/TextButton.jsx'
-import { Plus } from 'lucide-react'
+import { Check, Plus, X } from 'lucide-react'
 import ClothesInput from '../components/ClothesInput.jsx'
 import Select from '../components/Select.jsx'
 import SegmentedControl from '../components/SegmentedControl.jsx'
@@ -28,22 +25,16 @@ import { PAYMENT_METHODS, paymentOptionsFor } from '../utils/orderRules.js'
 import { formatMobile, fromDateKey, isValidMobile, normalizeMobile, upcomingDays } from '../utils/format.js'
 
 const TYPES = [
-  {
-    value: 'drop_off',
-    label: (
-      <>
-        <span className="md:hidden">Drop-off</span>
-        <span className="max-md:hidden">Drop-off</span>
-      </>
-    ),
-  },
-  { value: 'home_pickup', label: 'Home pickup' },
+  { value: 'drop_off', title: 'Drop-off', caption: 'The customer brings the laundry to the shop' },
+  { value: 'home_pickup', title: 'Home pickup', caption: 'A rider collects it from the customer' },
 ]
 
 const RETURN_METHODS = [
-  { value: 'home_delivery', label: 'Delivery' },
-  { value: 'shop_pickup', label: 'Shop pickup' },
+  { value: 'shop_pickup', title: 'Shop pickup', caption: 'The customer collects it at the shop' },
+  { value: 'home_delivery', title: 'Delivery', caption: 'A rider brings it back home' },
 ]
+
+const STEPS = ['Type', 'Customer', 'Service', 'Schedule', 'Review']
 
 // Promised pickup times for drop-offs: 8:00 AM – 8:00 PM, every hour.
 const PROMISE_TIMES = Array.from({ length: 13 }, (_, i) => {
@@ -53,15 +44,21 @@ const PROMISE_TIMES = Array.from({ length: 13 }, (_, i) => {
 })
 
 
-function SectionCard({ title, action, children }) {
+function Section({ title, children }) {
   return (
-    <Card as="section" className="flex flex-col gap-4">
-      <div className="flex items-center gap-1">
-        <h2 className="text-lg font-semibold text-navy">{title}</h2>
-        {action}
-      </div>
+    <section className="flex flex-col gap-4">
+      {title && <h3 className="text-base font-semibold text-navy">{title}</h3>}
       {children}
-    </Card>
+    </section>
+  )
+}
+
+function ReviewRow({ label, children }) {
+  return (
+    <div className="flex justify-between gap-4 text-sm">
+      <dt className="text-muted">{label}</dt>
+      <dd className="text-right text-navy">{children}</dd>
+    </div>
   )
 }
 
@@ -69,7 +66,10 @@ export default function NewOrder() {
   const backTo = useBackTo('/')
   const { user } = useAuth()
   const navigate = useNavigate()
+  const location = useLocation()
   const [params, setParams] = useSearchParams()
+  const [step, setStep] = useState(1)
+  const [reached, setReached] = useState(1) // furthest step opened; earlier ones can be clicked
   const type = params.get('type') === 'pickup' ? 'home_pickup' : 'drop_off'
   const isPickup = type === 'home_pickup'
 
@@ -226,12 +226,6 @@ export default function NewOrder() {
     rushFee: s?.rushFee ?? 0,
   })
   const billableKg = roundKg(kg)
-  // What is still missing before the order can be saved (shown under the button).
-  const missing = [
-    !name.trim() && 'name',
-    !mobile.trim() && 'mobile',
-    !isPickup && !billableKg && 'weight',
-  ].filter(Boolean)
 
   function switchType(next) {
     setParams(next === 'home_pickup' ? { type: 'pickup' } : {}, { replace: true })
@@ -255,60 +249,68 @@ export default function NewOrder() {
     return e
   }
 
+  /** Which step a field error belongs to. */
+  function stepOf(key) {
+    if (key === 'name' || key === 'mobile') return 2
+    if (key === 'address') return isPickup ? 2 : 4
+    if (key === 'kg') return 3
+    if (key === 'reference') return 5
+    return 4 // day, promise, riderId
+  }
+
+  function goTo(n) {
+    setStep(n)
+    setReached((r) => Math.max(r, n))
+    setFormError('')
+  }
+
+  /** Next: check only this step's fields. */
+  function next() {
+    const mine = Object.fromEntries(Object.entries(validate()).filter(([k]) => stepOf(k) === step))
+    setErrors(mine)
+    if (Object.keys(mine).length) return
+    goTo(step + 1)
+  }
+
+  const dirty = Boolean(name.trim() || mobile.trim() || kg || address.trim() || notes.trim() || items.length)
+
+  async function close() {
+    if (busy) return
+    if (dirty && !(await confirm({ title: 'Discard this order?', message: 'What you typed will be lost.', confirmLabel: 'Discard', tone: 'danger' }))) return
+    // Back to the page underneath (or the Dashboard when opened directly).
+    if (location.key !== 'default') navigate(-1)
+    else navigate(backTo, { replace: true })
+  }
+
+  // Escape closes; the page behind doesn't scroll while the overlay is open.
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key !== 'Escape' || e.defaultPrevented) return
+      if (e.target?.getAttribute?.('aria-expanded') === 'true') return // Escape closes the name suggestions first
+      if (document.querySelectorAll('[aria-modal="true"], [role="alertdialog"]').length > 1) return // a confirm is on top
+      close()
+    }
+    document.addEventListener('keydown', onKey)
+    const overflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      document.body.style.overflow = overflow
+    }
+  })
+
   async function handleSubmit(ev) {
     ev.preventDefault()
+    if (step < STEPS.length) return next() // Enter moves to the next step
     const e = validate()
     setErrors(e)
     setFormError('')
     if (Object.keys(e).length) {
+      // Go back to the first step that needs fixing.
+      setStep(Math.min(...Object.keys(e).map(stepOf)))
       setFormError('Please fix the highlighted fields.')
       return
     }
-    // Check the summary before saving (money may be collected now).
-    const methodLabel = PAYMENT_METHODS.find((m) => m.id === method)?.label
-    const riderName = riders.data?.find((x) => x.id === riderId)?.name
-    const dayLabel = days.find((d) => d.value === pickupDay)?.label
-    const ok = await confirm({
-      title: isPickup ? `Schedule a pickup for ${name.trim()}?` : `Create the order for ${name.trim()}?`,
-      message: (
-        <dl className="flex flex-col gap-1.5">
-          <div className="flex justify-between gap-4">
-            <dt className="text-muted">Service</dt>
-            <dd className="text-right">
-              {SERVICES[service].label}
-              {!isPickup && ` · ${billableKg} kg`}
-            </dd>
-          </div>
-          {rush && (
-            <div className="flex justify-between gap-4">
-              <dt className="text-muted">Rush</dt>
-              <dd className="text-right">{formatPeso(price.rushFee)} fee</dd>
-            </div>
-          )}
-          {isPickup ? (
-            <>
-              <div className="flex justify-between gap-4">
-                <dt className="text-muted">Pickup</dt>
-                <dd className="text-right">
-                  {dayLabel}
-                </dd>
-              </div>
-              <div className="flex justify-between gap-4">
-                <dt className="text-muted">Rider</dt>
-                <dd className="text-right">{riderName}</dd>
-              </div>
-            </>
-          ) : null}
-          <div className="flex justify-between gap-4 font-semibold">
-            <dt>{!isPickup && paymentOption === 'pay_now' ? `Collect now · ${methodLabel}` : 'Total'}</dt>
-            <dd>{price.total == null ? 'After weighing' : formatPeso(price.total)}</dd>
-          </div>
-        </dl>
-      ),
-      confirmLabel: isPickup ? 'Schedule pickup' : paymentOption === 'pay_now' ? `Collect ${formatPeso(price.total)} and create` : 'Create order',
-      tone: 'primary',
-    })
-    if (!ok) return
     setBusy(true)
     try {
       // Saved customer whose name or number was corrected here: update their record first,
@@ -365,218 +367,313 @@ export default function NewOrder() {
     caption: `${formatPeso(s?.prices?.[svc.id])} per session`,
   }))
 
+  const riderOptions = (riders.data ?? []).map((r) => ({ value: r.id, label: r.name }))
+  const riderName = riders.data?.find((x) => x.id === riderId)?.name
+  const dayLabel = (key) => days.find((d) => d.value === key)?.label ?? key
+  const timeLabel = PROMISE_TIMES.find((t) => t.value === promiseTime)?.label
+  const methodLabel = PAYMENT_METHODS.find((m) => m.id === method)?.label
+  const summary = [SERVICES[service].label, !isPickup && billableKg ? `${billableKg} kg` : null, price.total == null ? 'price after weighing' : formatPeso(price.total)]
+    .filter(Boolean)
+    .join(' · ')
+  const last = step === STEPS.length
+  const submitLabel = busy
+    ? 'Saving…'
+    : isPickup
+      ? 'Schedule pickup'
+      : paymentOption === 'pay_now' && price.total != null
+        ? `Collect ${formatPeso(price.total)} and create`
+        : 'Create order'
+
   return (
-    <>
-    <MobileTopBar title="New order" back="/" />
-    <main className={pageShell}>
-      <BackLink to={backTo} className="max-md:hidden" />
-      <h1 className="mt-2 text-2xl font-bold tracking-tight text-navy max-md:sr-only">New order</h1>
+    <div className="fixed inset-0 z-50 flex items-stretch justify-center bg-navy/40 md:items-center md:p-6" role="presentation">
+      <form
+        onSubmit={handleSubmit}
+        noValidate
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="new-order-title"
+        className="flex h-full w-full flex-col bg-surface md:h-auto md:max-h-full md:max-w-[760px] md:rounded-card md:shadow-2xl"
+      >
+        {/* Header: title, close, steps */}
+        <header className="shrink-0 border-b border-line px-5 pt-4 pb-3 md:px-6">
+          <div className="flex items-center justify-between gap-4">
+            <h2 id="new-order-title" className="text-xl font-bold text-navy">
+              {isPickup ? 'New home pickup' : 'New order'}
+            </h2>
+            <button type="button" onClick={close} aria-label="Close" className={cx('rounded-control p-2 text-muted hover:bg-tint hover:text-navy', focusRing)}>
+              <X className="size-5" aria-hidden="true" />
+            </button>
+          </div>
+          <ol className="mt-3 flex items-center gap-1.5" aria-label="Steps">
+            {STEPS.map((label, i) => {
+              const n = i + 1
+              const done = n < step
+              const current = n === step
+              const canGo = n <= reached && !current
+              return (
+                <li key={label} className="flex min-w-0 flex-1 items-center gap-1.5">
+                  <button
+                    type="button"
+                    disabled={!canGo}
+                    onClick={() => goTo(n)}
+                    aria-current={current ? 'step' : undefined}
+                    className={cx('flex min-w-0 items-center gap-1.5 rounded-control py-1 text-left disabled:cursor-default', canGo && 'hover:text-accent', focusRing)}
+                  >
+                    <span
+                      className={cx(
+                        'grid size-6 shrink-0 place-items-center rounded-full text-[12px] font-semibold',
+                        current ? 'bg-accent text-white' : done ? 'bg-tint text-accent' : 'bg-[#EEF2F7] text-muted',
+                      )}
+                    >
+                      {done ? <Check className="size-3.5" aria-hidden="true" /> : n}
+                    </span>
+                    <span className={cx('truncate text-[13px] max-sm:hidden', current ? 'font-semibold text-navy' : 'text-muted')}>{label}</span>
+                  </button>
+                  {n < STEPS.length && <span className="h-px min-w-2 flex-1 bg-line" aria-hidden="true" />}
+                </li>
+              )
+            })}
+          </ol>
+        </header>
 
-      {rebookedFrom && (
-        <Notice tone="neutral" className="mt-4">
-          Rebooking from {rebookedFrom}. Check the details, then enter the weight and date.
-        </Notice>
-      )}
+        {/* Body: the current step (only this part scrolls) */}
+        <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-5 py-5 md:px-6">
+          {rebookedFrom && step === 1 && <Notice tone="neutral">Rebooking from {rebookedFrom}. Check the details, then enter the weight and date.</Notice>}
 
-      <form onSubmit={handleSubmit} noValidate className="mt-6 grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
-        {/* ── Left: details ─────────────────────────────── */}
-        <div className="flex flex-col gap-4">
-          {/* Both travel questions together: coming in and going back. */}
-          <SectionCard title="Order type">
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div className="flex flex-col gap-1.5">
-                <span className="text-[13px] font-semibold text-navy">In</span>
-                <SegmentedControl label="In" options={TYPES} value={type} onChange={switchType} size="lg" />
-              </div>
-              <div className="flex flex-col gap-1.5">
-                <span className="text-[13px] font-semibold text-navy">Out</span>
-                <SegmentedControl label="Out" options={RETURN_METHODS} value={returnMethod} onChange={setReturnMethod} size="lg" />
-              </div>
-            </div>
-          </SectionCard>
-
-          <SectionCard title="Customer">
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <CustomerSearchInput
-                value={name}
-                onChange={(text) => {
-                  setName(text)
-                  if (!text.trim()) setReturning(null)
-                }}
-                onSelect={selectCustomer}
-                selectedId={returning?.id}
-                error={errors.name}
-                hint={
-                  nameChanged
-                    ? `The saved name “${returning.name}” will be updated.`
-                    : returning
-                      ? `Returning customer · ${returning.orderCount} ${returning.orderCount === 1 ? 'order' : 'orders'}`
-                      : ''
-                }
-              />
-              <Input
-                label="Mobile"
-                type="tel"
-                inputMode="tel"
-                autoComplete="off"
-                placeholder=""
-                value={mobile}
-                onChange={(e) => setMobile(e.target.value)}
-                onBlur={() => isValidMobile(mobile) && setMobile(formatMobile(mobile))}
-                error={errors.mobile}
-                hint={mobileChanged ? `Their saved number ${formatMobile(returning.mobile)} will be updated.` : undefined}
-              />
-            </div>
-            {returning && (
-              <button
-                type="button"
-                onClick={clearCustomer}
-                className="self-start rounded-control px-1 text-sm font-medium text-accent hover:underline focus-visible:outline-2 focus-visible:outline-accent"
-              >
-                Not {returning.name}? Start a new customer
-              </button>
-            )}
-          </SectionCard>
-
-          {isPickup && (
-            <SectionCard title="Pickup address">
-              <Input label="Address" value={address} onChange={(e) => setAddress(e.target.value)} error={errors.address} placeholder="Street, barangay" />
-              <Input label="Landmark" value={landmark} onChange={(e) => setLandmark(e.target.value)} placeholder="Optional" />
-              <Select label="Pickup date" value={pickupDay} onChange={(e) => setPickupDay(e.target.value)} options={dayChoices} error={errors.day} />
-              <Select
-                label="Rider"
-                value={riderId}
-                onChange={(e) => setRiderId(e.target.value)}
-                error={errors.riderId}
-                placeholder={riders.data?.length ? undefined : 'No active riders'}
-                options={(riders.data ?? []).map((r) => ({ value: r.id, label: r.name }))}
-              />
-            </SectionCard>
+          {step === 1 && (
+            <>
+              <Section title="How does the laundry get to the shop?">
+                <ChoiceCards label="To the shop" options={TYPES} value={type} onChange={switchType} />
+              </Section>
+              <Section title="How does it get back?">
+                <ChoiceCards label="Back to the customer" options={RETURN_METHODS} value={returnMethod} onChange={setReturnMethod} />
+              </Section>
+            </>
           )}
 
-          <SectionCard title="Service">
-            <ChoiceCards label="Service" options={serviceOptions} value={service} onChange={setService} />
-            <div className="grid grid-cols-1 items-end gap-4 sm:grid-cols-2">
-            {!isPickup && (
-              <Input
-                label="Weight (kg)"
-                type="number"
-                inputMode="decimal"
-                min="0"
-                step="0.1"
-                suffix="kg"
-                placeholder="0"
-                value={kg}
-                onChange={(e) => setKg(e.target.value)}
-                error={errors.kg}
-              />
-            )}
-            <Checkbox checked={rush} onChange={setRush} className="sm:mb-0.5">
-              Rush (+{formatPeso(s?.rushFee ?? 0)})
-            </Checkbox>
-            </div>
-          </SectionCard>
-
-          {!isPickup && deliveredHome && (
-            <SectionCard title="Delivery address">
-              <Input label="Address" value={address} onChange={(e) => setAddress(e.target.value)} error={errors.address} placeholder="Street, barangay" />
-              <Input label="Landmark" value={landmark} onChange={(e) => setLandmark(e.target.value)} placeholder="Optional" />
-              <Select
-                label="Rider"
-                value={riderId}
-                onChange={(e) => setRiderId(e.target.value)}
-                error={errors.riderId}
-                placeholder={riders.data?.length ? undefined : 'No active riders'}
-                options={(riders.data ?? []).map((r) => ({ value: r.id, label: r.name }))}
-              />
-            </SectionCard>
-          )}
-
-          {!isPickup && (
-            <SectionCard title="Schedule">
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <Select className="sm:col-span-2" label="Wash day" value={washDate} onChange={(e) => setWashDate(e.target.value)} options={dayChoices} error={errors.day} />
-                <Select label={deliveredHome ? 'Delivery date' : 'Pickup date'} value={promiseDay} onChange={(e) => setPromiseDay(e.target.value)} options={days.filter((d) => d.value >= washDate)} error={errors.promise} />
-                <Select label="Time" value={promiseTime} onChange={(e) => setPromiseTime(e.target.value)} options={PROMISE_TIMES} />
-              </div>
-            </SectionCard>
-          )}
-
-          <SectionCard title="Notes">
-            {clothesOpen || items.length > 0 ? (
-              <ClothesInput value={items} onChange={setItems} />
-            ) : (
-              <TextButton className="self-start" onClick={() => setClothesOpen(true)}>
-                <Plus className="mr-1 size-4" aria-hidden="true" />
-                Add clothes list
-              </TextButton>
-            )}
-            <Input label="Staff note" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Optional" />
-          </SectionCard>
-        </div>
-
-        {/* ── Right: summary, payment, submit ───────────── */}
-        <div className="flex flex-col gap-4 lg:sticky lg:top-6">
-          <SectionCard title={isPickup ? 'Charges' : 'Summary'}>
-            {!isPickup && !billableKg ? (
-              <p className="text-sm text-muted">Enter weight to see price.</p>
-            ) : (
-              <PriceLines price={price} service={service} sessionPrice={sessionPrice} />
-            )}
-          </SectionCard>
-
-          <SectionCard title="Payment">
-            {isPickup ? (
-              <div className="flex flex-col gap-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-sm font-semibold text-navy">Status</span>
-                  <Badge tone="warning">Unpaid</Badge>
+          {step === 2 && (
+            <>
+              <Section title="Customer">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <CustomerSearchInput
+                    value={name}
+                    onChange={(text) => {
+                      setName(text)
+                      if (!text.trim()) setReturning(null)
+                    }}
+                    onSelect={selectCustomer}
+                    selectedId={returning?.id}
+                    error={errors.name}
+                    hint={
+                      nameChanged
+                        ? `The saved name “${returning.name}” will be updated.`
+                        : returning
+                          ? `Returning customer · ${returning.orderCount} ${returning.orderCount === 1 ? 'order' : 'orders'}`
+                          : ''
+                    }
+                  />
+                  <Input
+                    label="Mobile"
+                    type="tel"
+                    inputMode="tel"
+                    autoComplete="off"
+                    value={mobile}
+                    onChange={(e) => setMobile(e.target.value)}
+                    onBlur={() => isValidMobile(mobile) && setMobile(formatMobile(mobile))}
+                    error={errors.mobile}
+                    hint={mobileChanged ? `Their saved number ${formatMobile(returning.mobile)} will be updated.` : undefined}
+                  />
                 </div>
-              </div>
-            ) : (
-              <>
-                <SegmentedControl
-                  label="Payment"
-                  options={options.map((o) => ({ value: o.id, label: o.label }))}
-                  value={paymentOption}
-                  onChange={setPaymentOption}
-                />
-                {paymentOption === 'pay_now' && (
-                  <>
-                    <Select
-                      label="Method"
-                      value={method}
-                      onChange={(e) => setMethod(e.target.value)}
-                      options={PAYMENT_METHODS.map((m) => ({ value: m.id, label: m.label }))}
+                {returning && (
+                  <button
+                    type="button"
+                    onClick={clearCustomer}
+                    className="self-start rounded-control px-1 text-sm font-medium text-accent hover:underline focus-visible:outline-2 focus-visible:outline-accent"
+                  >
+                    Not {returning.name}? Start a new customer
+                  </button>
+                )}
+              </Section>
+              {isPickup && (
+                <Section title="Pickup address">
+                  <Input label="Address" value={address} onChange={(e) => setAddress(e.target.value)} error={errors.address} placeholder="Street, barangay" />
+                  <Input label="Landmark" value={landmark} onChange={(e) => setLandmark(e.target.value)} placeholder="Optional" />
+                </Section>
+              )}
+            </>
+          )}
+
+          {step === 3 && (
+            <>
+              <Section title="Service">
+                <ChoiceCards label="Service" options={serviceOptions} value={service} onChange={setService} />
+                <div className="grid grid-cols-1 items-end gap-4 sm:grid-cols-2">
+                  {!isPickup && (
+                    <Input
+                      label="Weight (kg)"
+                      type="number"
+                      inputMode="decimal"
+                      min="0"
+                      step="0.1"
+                      suffix="kg"
+                      placeholder="0"
+                      value={kg}
+                      onChange={(e) => setKg(e.target.value)}
+                      error={errors.kg}
+                      data-autofocus
                     />
-                    {method !== 'cash' && (
-                      <Input label="Reference number" value={reference} onChange={(e) => setReference(e.target.value)} error={errors.reference} />
+                  )}
+                  <Checkbox checked={rush} onChange={setRush} className="sm:mb-0.5">
+                    Rush (+{formatPeso(s?.rushFee ?? 0)})
+                  </Checkbox>
+                </div>
+                {isPickup && <p className="text-[13px] text-muted">Staff weigh it at the shop; the customer gets the amount by text.</p>}
+              </Section>
+              <Section title="Notes">
+                {clothesOpen || items.length > 0 ? (
+                  <ClothesInput value={items} onChange={setItems} />
+                ) : (
+                  <TextButton className="self-start" onClick={() => setClothesOpen(true)}>
+                    <Plus className="mr-1 size-4" aria-hidden="true" />
+                    Add clothes list
+                  </TextButton>
+                )}
+                <Input label="Staff note" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Optional" />
+              </Section>
+            </>
+          )}
+
+          {step === 4 && (
+            <>
+              {isPickup ? (
+                <Section title="Pickup">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <Select label="Pickup date" value={pickupDay} onChange={(e) => setPickupDay(e.target.value)} options={dayChoices} error={errors.day} />
+                    <Select
+                      label="Rider"
+                      value={riderId}
+                      onChange={(e) => setRiderId(e.target.value)}
+                      error={errors.riderId}
+                      placeholder={riders.data?.length ? undefined : 'No active riders'}
+                      options={riderOptions}
+                    />
+                  </div>
+                </Section>
+              ) : (
+                <Section title="Schedule">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <Select className="sm:col-span-2" label="Wash day" value={washDate} onChange={(e) => setWashDate(e.target.value)} options={dayChoices} error={errors.day} />
+                    <Select
+                      label={deliveredHome ? 'Delivery date' : 'Pickup date'}
+                      value={promiseDay}
+                      onChange={(e) => setPromiseDay(e.target.value)}
+                      options={days.filter((d) => d.value >= washDate)}
+                      error={errors.promise}
+                    />
+                    <Select label="Time" value={promiseTime} onChange={(e) => setPromiseTime(e.target.value)} options={PROMISE_TIMES} />
+                  </div>
+                </Section>
+              )}
+              {!isPickup && deliveredHome && (
+                <Section title="Delivery address">
+                  <Input label="Address" value={address} onChange={(e) => setAddress(e.target.value)} error={errors.address} placeholder="Street, barangay" />
+                  <Input label="Landmark" value={landmark} onChange={(e) => setLandmark(e.target.value)} placeholder="Optional" />
+                  <Select
+                    label="Rider"
+                    value={riderId}
+                    onChange={(e) => setRiderId(e.target.value)}
+                    error={errors.riderId}
+                    placeholder={riders.data?.length ? undefined : 'No active riders'}
+                    options={riderOptions}
+                  />
+                </Section>
+              )}
+            </>
+          )}
+
+          {step === 5 && (
+            <>
+              <Section title="Review">
+                <dl className="flex flex-col gap-2 rounded-control border border-line p-4">
+                  <ReviewRow label="Customer">
+                    {name.trim()} · {mobile}
+                  </ReviewRow>
+                  <ReviewRow label="Order type">
+                    {isPickup ? 'Home pickup' : 'Drop-off'} → {deliveredHome ? 'Delivery' : 'Shop pickup'}
+                  </ReviewRow>
+                  {(isPickup || deliveredHome) && (
+                    <ReviewRow label="Address">{[address.trim(), landmark.trim()].filter(Boolean).join(' · ')}</ReviewRow>
+                  )}
+                  {isPickup ? (
+                    <ReviewRow label="Pickup">
+                      {dayLabel(pickupDay)} · {riderName ?? 'No rider'}
+                    </ReviewRow>
+                  ) : (
+                    <>
+                      <ReviewRow label="Wash day">{dayLabel(washDate)}</ReviewRow>
+                      <ReviewRow label={deliveredHome ? 'Delivery' : 'Ready for pickup'}>
+                        {dayLabel(promiseDay)}, {timeLabel}
+                        {deliveredHome && riderName ? ` · ${riderName}` : ''}
+                      </ReviewRow>
+                    </>
+                  )}
+                  {items.length > 0 && <ReviewRow label="Clothes">{items.reduce((n, i) => n + Number(i.qty || 0), 0)} items</ReviewRow>}
+                </dl>
+                <PriceLines price={price} service={service} sessionPrice={sessionPrice} />
+              </Section>
+              <Section title="Payment">
+                {isPickup ? (
+                  <div className="flex items-center justify-between text-sm">
+                    <span className="text-muted">Paid after weighing at the shop</span>
+                    <Badge tone="warning">Unpaid</Badge>
+                  </div>
+                ) : (
+                  <>
+                    <SegmentedControl label="Payment" options={options.map((o) => ({ value: o.id, label: o.label }))} value={paymentOption} onChange={setPaymentOption} />
+                    {paymentOption === 'pay_now' && (
+                      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                        <Select label="Method" value={method} onChange={(e) => setMethod(e.target.value)} options={PAYMENT_METHODS.map((m) => ({ value: m.id, label: m.label }))} />
+                        {method !== 'cash' && <Input label="Reference number" value={reference} onChange={(e) => setReference(e.target.value)} error={errors.reference} />}
+                      </div>
                     )}
+                    <div className="flex justify-between border-t border-line pt-3 font-semibold text-navy">
+                      <span>{paymentOption === 'pay_now' ? `Collect now${method ? ` · ${methodLabel}` : ''}` : 'Due later'}</span>
+                      <span>{price.total == null ? '—' : formatPeso(price.total)}</span>
+                    </div>
                   </>
                 )}
-                <div className="mt-2 flex justify-between border-t border-line pt-3 font-semibold">
-                  <span>{paymentOption === 'pay_now' ? 'Collect now' : 'Due later'}</span>
-                  <span>{price.total == null ? '—' : formatPeso(price.total)}</span>
-                </div>
-              </>
-            )}
-          </SectionCard>
+              </Section>
+            </>
+          )}
 
           {formError && (
             <p role="alert" className="rounded-control bg-danger-bg px-3 py-2 text-sm text-danger-fg">
               {formError}
             </p>
           )}
-
-          <Button type="submit" fullWidth disabled={busy || settings.loading || missing.length > 0} className="min-h-12">
-            {busy ? 'Saving…' : isPickup ? 'Schedule pickup' : 'Create order'}
-          </Button>
-          {missing.length > 0 && (
-            <p className="-mt-2 text-center text-[13px] text-muted">Missing: {missing.join(', ')}.</p>
-          )}
         </div>
+
+        {/* Footer: running summary + Back / Next */}
+        <footer className="flex shrink-0 flex-wrap items-center gap-3 border-t border-line px-5 py-3 md:px-6">
+          <p className="min-w-0 flex-1 truncate text-sm text-muted" aria-live="polite">
+            {summary}
+          </p>
+          {step > 1 && (
+            <Button variant="secondary" onClick={() => goTo(step - 1)} disabled={busy}>
+              Back
+            </Button>
+          )}
+          {last ? (
+            <Button type="submit" disabled={busy || settings.loading} className="min-w-40">
+              {submitLabel}
+            </Button>
+          ) : (
+            <Button type="submit" className="min-w-28">
+              Next
+            </Button>
+          )}
+        </footer>
       </form>
-    </main>
-    </>
+    </div>
   )
 }
