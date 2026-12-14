@@ -110,7 +110,7 @@ export function useMarkReady() {
     const ok = await confirm({
       title: `Mark ${order.id} ready?`,
       message: sent
-        ? `${order.customer?.name ?? 'The customer'} gets a text now that the laundry is ready, with the amount due and the tracking link.`
+        ? `${order.customer?.name ?? 'The customer'} gets a text now that the laundry is ready, with the amount due.`
         : delivery
           ? 'No text is sent now. The customer gets a text when it is out for delivery.'
           : 'No text is sent.',

@@ -71,7 +71,7 @@ describe('payment receipt text to the customer', () => {
     await riderDeliversForCash()
     await recordPayment('LT-1044', { method: 'cash', by: 'u-02' })
     expect(order('LT-1044').texts.at(-1).kind).toBe('payment_received')
-    expect(console.log.mock.calls.at(-1)[0]).toMatch(/Payment received for LT-1044: ₱300 by cash to rider Arnel/)
+    expect(console.log.mock.calls.at(-1)[0]).toMatch(/Payment received for LT-1044: PHP 300 by cash to rider Arnel/)
   })
 
   it('is sent for an e-wallet payment, but not for cash at the counter', async () => {

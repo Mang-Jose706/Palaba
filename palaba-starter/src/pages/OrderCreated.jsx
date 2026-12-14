@@ -96,15 +96,15 @@ export default function OrderCreated() {
             <div className="flex flex-wrap items-center gap-2 text-[13px] text-muted">
               <Badge tone="success">Sent</Badge>
               <span>
-                Pickup confirmation sent to {formatMobile(text.to)} at {formatTime(text.at)}
+                Pickup confirmation sent to {formatMobile(text.to)} at {formatTime(text.at)}. To let them pin their location, send the link below by chat.
               </span>
             </div>
           ) : (
             <div className="flex flex-wrap items-center gap-2 text-[13px] text-muted">
               <Badge tone="neutral">No text sent</Badge>
               <span>
-                The customer gets a text with this link when the laundry is{' '}
-                {o.returnMethod === 'home_delivery' ? 'out for delivery' : 'ready'}.
+                The customer gets a text when the laundry is {o.returnMethod === 'home_delivery' ? 'out for delivery' : 'ready'}. Texts carry no
+                link (networks block them): the QR code on the slip opens tracking, or copy the link below and send it by chat.
               </span>
             </div>
           )}

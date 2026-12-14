@@ -20,7 +20,7 @@ const COPY = {
 const TEXT_NOTE = {
   order_received: 'The customer gets an "Order received" text.',
   washing_started: 'The customer gets a "Washing started" text.',
-  ready_for_pickup: 'The customer gets a text that it is ready, with the amount due and the tracking link.',
+  ready_for_pickup: 'The customer gets a text that it is ready, with the amount due.',
   out_for_delivery: 'The customer gets a text that it is on the way.',
 }
 

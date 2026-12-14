@@ -9,7 +9,6 @@
 import { formatPeso, orderTotal, roundKg } from '../utils/pricing.js'
 import { formatLongDay, fromDateKey } from '../utils/format.js'
 import { getData, mutate } from './store.js'
-import { onlinePaymentsEnabled } from './online.js'
 
 export const TEXT_KINDS = {
   ready_for_pickup: 'Ready for pickup',
@@ -33,36 +32,41 @@ function payInstruction(order, shopPhone, ebankInfo) {
   return order.returnMethod === 'home_delivery' ? `${digital}, or pay the rider cash on delivery.` : `${digital}, or pay at the shop.`
 }
 
+// NO LINKS in texts: Philippine networks silently drop person-to-person texts
+// that contain a link (anti-scam filtering), even when the delivery report says
+// "Delivered". The tracking page is reached from the QR code on the claim slip,
+// or a link staff copy from Order details and send by chat.
+// "PHP 1,250", not "₱1,250": the ₱ sign switches a text to Unicode, which fits
+// only 70 characters per SMS instead of 160 (one text would cost 2-3 SMS).
+const smsPeso = (amount) => (amount == null ? 'to be confirmed' : formatPeso(amount).replace('₱', 'PHP '))
+
 function messageFor(kind, order, shopName, shopPhone = '', ebankInfo = '', extra = {}) {
-  const link = trackingLink(order)
-  const due = formatPeso(orderTotal(order))
+  const due = smsPeso(orderTotal(order))
+  const call = shopPhone ? ` Questions? Call ${shopPhone}.` : ''
   switch (kind) {
     case 'ready_for_pickup':
       return order.payment
-        ? `${shopName}: Your laundry ${order.id} is ready for pickup. It's paid. Track: ${link}`
-        : `${shopName}: Your laundry ${order.id} is ready for pickup. Amount due: ${due}. Track: ${link}`
+        ? `${shopName}: Your laundry ${order.id} is ready for pickup. It's paid.`
+        : `${shopName}: Your laundry ${order.id} is ready for pickup. Amount due: ${due}.`
     case 'pickup_scheduled':
-      return `${shopName}: Pickup for ${order.id} is set on ${order.pickup?.date ? formatLongDay(fromDateKey(order.pickup.date)) : 'the scheduled day'}. Pin your exact location and track: ${link}`
+      return `${shopName}: Pickup for ${order.id} is set on ${order.pickup?.date ? formatLongDay(fromDateKey(order.pickup.date)) : 'the scheduled day'}. Please keep your phone on, our rider may call.${call}`
     case 'out_for_delivery':
       return order.payment
-        ? `${shopName}: Your laundry ${order.id} is on the way. Track: ${link}`
-        : `${shopName}: Your laundry ${order.id} is on the way. Please prepare ${due}. Track: ${link}`
+        ? `${shopName}: Your laundry ${order.id} is on the way.`
+        : `${shopName}: Your laundry ${order.id} is on the way. Please prepare ${due}.`
     case 'amount_after_weighing':
-      if (onlinePaymentsEnabled()) {
-        return `${shopName}: Your laundry ${order.id} weighs ${roundKg(order.kg)} kg. Amount due: ${due}. Pay online (GCash, Maya or card): ${link}`
-      }
-      return `${shopName}: Your laundry ${order.id} weighs ${roundKg(order.kg)} kg. Amount due: ${due}. ${payInstruction(order, shopPhone, ebankInfo)} Track: ${link}`
+      return `${shopName}: Your laundry ${order.id} weighs ${roundKg(order.kg)} kg. Amount due: ${due}. ${payInstruction(order, shopPhone, ebankInfo)}`
     case 'order_received':
-      return `${shopName}: We received your laundry ${order.id}. Track: ${link}`
+      return `${shopName}: We received your laundry ${order.id}.`
     case 'washing_started':
-      return `${shopName}: We started washing ${order.id}. Track: ${link}`
+      return `${shopName}: We started washing ${order.id}.`
     case 'payment_received': {
       // Receipt: the customer is the second check on money the shop didn't see arrive.
       const p = order.payment ?? {}
       const how = { cash: 'cash', gcash: 'GCash', maya: 'Maya', bank: 'bank transfer', card: 'card', online: 'online payment' }[p.method] ?? p.method
       const from = extra.riderName ? ` to rider ${extra.riderName.split(' ')[0]}` : ''
       const ask = shopPhone ? ` Not correct? Call ${shopPhone}.` : ''
-      return `${shopName}: Payment received for ${order.id}: ${formatPeso(p.amount)} by ${how}${from}.${ask}`
+      return `${shopName}: Payment received for ${order.id}: ${smsPeso(p.amount)} by ${how}${from}.${ask}`
     }
     default:
       return ''

@@ -34,7 +34,7 @@ export default function CustomerPinCard({ customer }) {
   if (!pin) {
     return (
       <div className="flex flex-col gap-3">
-        <p className="text-sm text-muted">Not pinned yet. The customer can pin it from their tracking link, or the rider at the door.</p>
+        <p className="text-sm text-muted">Not pinned yet. The customer can pin it from the tracking page (QR on the slip, or a link sent by chat), or the rider at the door.</p>
         <Button variant="secondary" icon={MapPin} onClick={() => setEditing(true)} className="self-start">
           Pin on map
         </Button>
