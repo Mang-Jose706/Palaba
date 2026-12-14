@@ -4,6 +4,7 @@ import { getData, mutate, newId, respond } from './store.js'
 import { formatMobile, isValidMobile, normalizeMobile } from '../utils/format.js'
 import { needsRider } from '../utils/orderRules.js'
 import { hashPassword, verifyPassword } from './passwords.js'
+import { canSendSms, sendSms } from './sms.js'
 
 const SESSION_KEY = 'palaba:session'
 
@@ -203,6 +204,10 @@ function findOwner(data, login) {
 // nobody can use this page to find out the owner's number.
 const RESET_SENT =
   'If this is the owner’s username or mobile number, we texted a 6-digit code to the owner’s phone. It expires in 10 minutes.'
+// When the code can't be texted, say so (waiting for a text that never comes helps no one).
+const LAST_RESORT = 'ask whoever runs the shop’s server to run "npm run reset-owner-password".'
+const NO_TEXTING = `Texting is off on this shop's server, so no code can be sent. Turn on the SMS phone, or ${LAST_RESORT}`
+const NOT_SENT = `The code could not be texted. Check that the shop's SMS phone is on and connected, then try again, or ${LAST_RESORT}`
 
 /**
  * Owner only: text a 6-digit reset code (and the username, in case they forgot
@@ -213,6 +218,8 @@ const RESET_SENT =
  */
 export async function requestPasswordReset(login) {
   if (!String(login ?? '').trim()) throw new Error('Enter your username or mobile number.')
+  // Same answer for any login, so it doesn't reveal which one is the owner's.
+  if (!canSendSms()) throw new Error(NO_TEXTING)
   const data = getData()
   const owner = findOwner(data, login)
   if (!owner) return respond({ message: RESET_SENT })
@@ -222,16 +229,21 @@ export async function requestPasswordReset(login) {
     throw new Error('Too many codes were sent in the last hour. Wait an hour, or ask whoever runs the shop’s server to reset the password.')
   }
   const code = String(Math.floor(100000 + Math.random() * 900000))
+  const shop = data.settings.shopName || 'Palaba'
+  const message = `${shop}: Your username is ${owner.username}. Your password reset code is ${code}. It expires in ${RESET_MINUTES} minutes. Don't share it with anyone.`
+  // Text it first: only a code that really went out is saved (and counted).
+  try {
+    await sendSms(owner.mobile, message)
+  } catch {
+    throw new Error(NOT_SENT)
+  }
   mutate((d) => {
     const u = d.staff.find((x) => x.id === owner.id)
     u.reset = { code: hashPassword(code), expiresAt: new Date(now + RESET_MINUTES * 60_000).toISOString(), tries: 0 }
     u.resetSentAt = [...recent, new Date(now).toISOString()]
   })
-  const shop = data.settings.shopName || 'Palaba'
-  // SMS stub (rule 5): the real back end sends this through an SMS gateway.
-  console.log(
-    `[SMS stub] Password reset → ${owner.mobile}: ${shop}: Your username is ${owner.username}. Your password reset code is ${code}. It expires in ${RESET_MINUTES} minutes. Don't share it with anyone.`,
-  )
+  // The code itself never goes into the server log.
+  console.log(`[SMS sent] Password reset code → ${owner.mobile}`)
   return respond({ message: RESET_SENT })
 }
 

@@ -120,6 +120,17 @@ export function setSmsSender(sender) {
   smsSender = sender
 }
 
+/** Texting is set up (the SMS phone is configured on the server). */
+export function canSendSms() {
+  return Boolean(smsSender)
+}
+
+/** Send one text through the SMS phone. Throws when there is none or it fails. */
+export async function sendSms(to, message) {
+  if (!smsSender) throw new Error('No SMS phone set up')
+  await smsSender(to, message)
+}
+
 /**
  * Send a text about an order. The system decides which kinds go out (SYSTEM_TEXTS).
  * @returns {Promise<{ sent: boolean, to?: string, message?: string }>}

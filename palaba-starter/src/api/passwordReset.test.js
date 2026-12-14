@@ -2,10 +2,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { getCurrentUser, requestPasswordReset, resetPasswordWithCode, signIn } from './staff.js'
 import { getData, resetData } from './store.js'
 import { isHashed } from './passwords.js'
+import { setSmsSender } from './sms.js'
 import sampleData from '../test/sampleData.js'
 
 const store = {}
+let phone = [] // texts the SMS phone sent: { to, message }
 beforeEach(() => {
+  phone = []
+  setSmsSender(async (to, message) => phone.push({ to, message }))
   resetData(sampleData)
   for (const k of Object.keys(store)) delete store[k]
   vi.stubGlobal('localStorage', {
@@ -16,20 +20,23 @@ beforeEach(() => {
   vi.spyOn(console, 'log').mockImplementation(() => {})
 })
 afterEach(() => {
+  setSmsSender(null)
   vi.useRealTimers()
   vi.restoreAllMocks()
 })
 
 const owner = () => getData().staff.find((u) => u.username === 'ana')
-/** The code from the last (stub) text, as the owner would read it on the phone. */
-const textedCode = () => console.log.mock.calls.at(-1)?.[0].match(/code is (\d{6})/)?.[1]
+/** The code from the last text, as the owner reads it on their phone. */
+const textedCode = () => phone.at(-1)?.message.match(/code is (\d{6})/)?.[1]
 const SENT = /If this is the owner’s username or mobile number/
 
 describe('owner password reset by code', () => {
   it('texts a 6-digit code and the username to the owner and lets them set a new password', async () => {
     const { message } = await requestPasswordReset('Ana')
     expect(message).toMatch(SENT)
-    expect(console.log.mock.calls.at(-1)[0]).toMatch(/09181110001.*Your username is ana/)
+    expect(phone.at(-1)).toMatchObject({ to: '09181110001', message: expect.stringMatching(/Your username is ana/) })
+    // The code goes only to the phone, never into the server log.
+    expect(console.log.mock.calls.flat().join(' ')).not.toContain(textedCode())
     const code = textedCode()
     expect(code).toMatch(/^\d{6}$/)
 
@@ -58,7 +65,23 @@ describe('owner password reset by code', () => {
     for (const login of ['bea', 'arnel', 'nobody', '09999999999']) {
       expect((await requestPasswordReset(login)).message).toMatch(SENT)
     }
-    expect(console.log).not.toHaveBeenCalled()
+    expect(phone).toEqual([])
+  })
+
+  it('says so when texting is off, the same for any login, and saves no code', async () => {
+    setSmsSender(null)
+    for (const login of ['ana', 'nobody']) await expect(requestPasswordReset(login)).rejects.toThrow(/Texting is off.*reset-owner-password/)
+    expect(owner().reset).toBeUndefined()
+  })
+
+  it('when the phone fails, says so and saves no code (it does not count toward the limit)', async () => {
+    setSmsSender(async () => {
+      throw new Error('Can’t reach the phone gateway.')
+    })
+    for (let i = 0; i < 4; i++) await expect(requestPasswordReset('ana')).rejects.toThrow(/could not be texted/)
+    expect(owner().reset).toBeUndefined()
+    setSmsSender(async (to, message) => phone.push({ to, message }))
+    expect((await requestPasswordReset('ana')).message).toMatch(SENT)
   })
 
   it('sends at most 3 codes an hour', async () => {
