@@ -241,6 +241,11 @@ export function createApp({ engine, sessions, limiter, logger = console, paymong
   route('delete', '/api/orders/:id/payment', 'staff', (req) => api.undoPayment(id(req), { by: me(req) }))
   route('get', '/api/dashboard', 'staff', () => api.getDashboardSummary())
   route('get', '/api/attention', 'staff', () => api.getAttention())
+  // Send a failed or stuck text again.
+  route('post', '/api/orders/:id/texts/:kind/resend', 'staff', async (req) => {
+    await api.resendOrderText(id(req), req.params.kind)
+    return api.getOrder(id(req))
+  })
   route('get', '/api/slots', 'staff', (req) => api.getSlots(list(req.query.dates) ?? [], { excludeId: req.query.excludeId }))
 
   // ── customers (owner + staff) ──────────────────────────────────────

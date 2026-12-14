@@ -34,7 +34,7 @@ export default function WeighPickupOrderDialog({ order, user, onClose, onDone })
       const outcome = sendsText ? textOutcome(updated, 'amount_after_weighing') : null
       const weighed = `${order.id} weighed at ${roundKg(kg) ?? 0} kg.`
       if (outcome && !outcome.sent) onDone(`${weighed} ${notSentNotice(outcome)}`, 'warning')
-      else onDone(`${weighed}${outcome?.sent ? ' The customer was texted the amount due.' : ''}`)
+      else onDone(`${weighed}${outcome?.sent ? (outcome.queued ? ' The amount-due text is on its way (Order details shows when it is delivered).' : ' The customer was texted the amount due.') : ''}`)
     })
   }
 

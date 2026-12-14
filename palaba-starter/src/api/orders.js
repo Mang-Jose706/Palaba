@@ -29,7 +29,7 @@ import {
 } from '../utils/orderRules.js'
 import { getData, mutate, newId, respond, snapshot } from './store.js'
 import { formatDateTime, formatShortDate, fromDateKey, isValidMobile, normalizeMobile, toDateKey } from '../utils/format.js'
-import { sendOrderText, textKindFor, textToSend } from './sms.js'
+import { sendOrderText, TEXT_KINDS, textKindFor, textStatus, textToSend } from './sms.js'
 import { cleanClothes } from '../utils/clothes.js'
 import { canCustomerPin, customerPin, pinFields, PIN_SOURCES } from '../utils/location.js'
 import { hasRoom, sessionsNeeded, slotsFor, slotsLabel } from '../utils/capacity.js'
@@ -263,6 +263,17 @@ export async function getAttention(now = new Date()) {
       items: orders
         .filter((o) => o.onlinePaymentIssue && new Date(o.onlinePaymentIssue.at).getTime() > weekAgo)
         .map((o) => item(o, o.onlinePaymentIssue.problem)),
+    },
+    {
+      id: 'texts',
+      label: 'Text not sent',
+      tone: 'danger',
+      // The latest text of an open order failed or is stuck on the SMS phone (last 3 days).
+      items: orders
+        .filter((o) => !['cancelled', 'claimed', 'delivered'].includes(o.status))
+        .map((o) => ({ o, t: o.texts?.at(-1) }))
+        .filter(({ t }) => t && new Date(t.at).getTime() > new Date(now).getTime() - 3 * 24 * 60 * 60 * 1000 && textStatus(t, now).problem)
+        .map(({ o, t }) => item(o, `${TEXT_KINDS[t.kind] ?? t.kind}: ${textStatus(t, now).reason}`)),
     },
     {
       id: 'unclaimed',

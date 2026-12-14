@@ -97,7 +97,7 @@ describe('telling staff what really happened to a text', () => {
     setSmsSender(async () => {})
     const o2 = await dropOff()
     await changeStatus(o2.id, 'in_progress')
-    expect(textOutcome(await changeStatus(o2.id, 'ready'), 'ready_for_pickup')).toEqual({ sent: true })
+    expect(textOutcome(await changeStatus(o2.id, 'ready'), 'ready_for_pickup')).toEqual({ sent: true, queued: false })
     expect(textOutcome(o2, 'payment_received')).toBeNull()
   })
 })

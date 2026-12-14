@@ -11,7 +11,7 @@ import * as repo from './db/repository.js'
 import { paymongoFromEnv } from './paymongo.js'
 import { createPaymentSimulator } from './paymentSimulator.js'
 import { androidGatewayFromEnv } from './smsGateway.js'
-import { setSmsSender } from '../src/api/sms.js'
+import { refreshTextStates, setSmsSender, setSmsStatusChecker, textsToFollow } from '../src/api/sms.js'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const PORT = Number(process.env.PORT ?? 3001)
@@ -49,6 +49,23 @@ async function main() {
   // Customer texts go out through an Android phone running the SMS Gateway app.
   const sms = androidGatewayFromEnv()
   setSmsSender(sms)
+  setSmsStatusChecker(sms?.status ?? null)
+  // Follow texts the phone accepted until they are delivered or fail (every 10 s, only when some are on their way).
+  if (sms) {
+    let busy = false
+    setInterval(async () => {
+      if (busy || !textsToFollow(engine.data()).length) return
+      busy = true
+      try {
+        const changed = await engine.transact(() => refreshTextStates())
+        if (changed) logger.info(`[SMS] ${changed} text status update(s) from the phone`)
+      } catch (err) {
+        logger.error?.('[SMS] status check failed:', err.message)
+      } finally {
+        busy = false
+      }
+    }, 10_000).unref()
+  }
   logger.info(sms ? `Texts: sent through the Android phone at ${sms.target}` : 'Texts: OFF (no SMS phone set up: add SMS_GATEWAY_URL in server/.env). Texts are recorded as not sent.')
   const app = createApp({ engine, sessions: createSessionStore(repo.getPool()), limiter: createLoginLimiter(), logger, paymongo, publicUrl: process.env.PUBLIC_URL })
 

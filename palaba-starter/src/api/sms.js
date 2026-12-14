@@ -114,15 +114,42 @@ export function isTextEnabled(kind) {
   return SYSTEM_TEXTS.includes(kind)
 }
 
+// ── delivery status ───────────────────────────────────────────────────
+// A text goes: queued (the SMS phone accepted it) → sent (left the phone) →
+// delivered (the customer's phone got it), or failed. The server asks the
+// phone for updates (refreshTextStates). Older texts have no state: "sent".
+
+/** A text still queued on the phone after this long counts as a problem. */
+export const STUCK_AFTER_MS = 2 * 60 * 1000
+
 /**
- * What really happened to the latest text of this kind on an order (read it
- * from the order the API returns after the action). null = no such text.
- * @returns {{ sent: true } | { sent: false, reason: string } | null}
+ * Where a text stands, for labels and the attention bell.
+ * @returns {{ state: 'queued'|'sent'|'delivered'|'failed', label: string, tone: 'success'|'info'|'warning'|'danger', problem: boolean, reason?: string }}
+ */
+export function textStatus(t, now = new Date()) {
+  if (t.notSent || t.state === 'failed') {
+    return { state: 'failed', label: 'Not sent', tone: 'danger', problem: true, reason: t.notSent ?? 'The SMS phone could not send it' }
+  }
+  if (t.state === 'queued') {
+    const stuck = new Date(now).getTime() - new Date(t.at).getTime() > STUCK_AFTER_MS
+    return stuck
+      ? { state: 'queued', label: 'Stuck on the SMS phone', tone: 'danger', problem: true, reason: 'Still waiting on the SMS phone after 2 minutes. Check the phone (signal, load, battery saver).' }
+      : { state: 'queued', label: 'Waiting on the SMS phone', tone: 'info', problem: false }
+  }
+  if (t.state === 'delivered') return { state: 'delivered', label: 'Delivered', tone: 'success', problem: false }
+  return { state: 'sent', label: 'Sent', tone: 'success', problem: false }
+}
+
+/**
+ * What happened to the latest text of this kind on an order (read it from the
+ * order the API returns after the action). null = no such text.
+ * @returns {{ sent: true, queued: boolean } | { sent: false, reason: string } | null}
  */
 export function textOutcome(order, kind) {
   const t = [...(order?.texts ?? [])].reverse().find((x) => x.kind === kind)
   if (!t) return null
-  return t.notSent ? { sent: false, reason: t.notSent } : { sent: true }
+  if (t.notSent || t.state === 'failed') return { sent: false, reason: t.notSent ?? 'The SMS phone could not send it' }
+  return { sent: true, queued: t.state === 'queued' }
 }
 
 /** Notice wording for a text that should have gone out but didn't. */
@@ -141,10 +168,74 @@ export function canSendSms() {
   return Boolean(smsSender)
 }
 
-/** Send one text through the SMS phone. Throws when there is none or it fails. */
+/** Send one text through the SMS phone. Throws when there is none or it fails. @returns {{ id?: string }} */
 export async function sendSms(to, message) {
   if (!smsSender) throw new Error('No SMS phone set up')
-  await smsSender(to, message)
+  return (await smsSender(to, message)) ?? {}
+}
+
+// Set by the server: async (gatewayId) => { state: 'Pending'|'Processed'|'Sent'|'Delivered'|'Failed', error? }
+let smsStatusChecker = null
+export function setSmsStatusChecker(checker) {
+  smsStatusChecker = checker
+}
+
+/** Plain words for the phone's error codes. */
+export function explainSmsError(error) {
+  const e = String(error ?? '')
+  if (/NO_SERVICE|RADIO_OFF/i.test(e)) return 'The SMS phone has no signal'
+  if (/RIL_MODEM_ERR|MODEM/i.test(e)) return 'The SMS phone’s modem could not send it (check signal and load)'
+  if (/Delivery result from SC/i.test(e)) return `The network refused to deliver it (code ${e.match(/(\d+)\s*$/)?.[1] ?? '?'})`
+  if (/GENERIC_FAILURE/i.test(e)) return 'The SMS phone could not send it (check load and signal)'
+  return e ? `The SMS phone could not send it (${e.slice(0, 120)})` : 'The SMS phone could not send it'
+}
+
+/** Texts from the last day the phone hasn't finished with (queued or sent, not yet delivered/failed). */
+export function textsToFollow(data = getData(), now = new Date()) {
+  const since = new Date(now).getTime() - 24 * 60 * 60 * 1000
+  const list = []
+  for (const o of data.orders) {
+    for (const t of o.texts ?? []) {
+      if (t.gatewayId && ['queued', 'sent'].includes(t.state) && new Date(t.at).getTime() > since) list.push({ orderId: o.id, gatewayId: t.gatewayId })
+    }
+  }
+  return list
+}
+
+/**
+ * Ask the SMS phone what happened to texts still on their way, and save it.
+ * Run by the server every few seconds (inside a transaction).
+ * @returns {Promise<number>} how many texts changed
+ */
+export async function refreshTextStates() {
+  if (!smsStatusChecker) return 0
+  const pending = textsToFollow()
+  const updates = new Map()
+  for (const { gatewayId } of pending) {
+    try {
+      const r = await smsStatusChecker(gatewayId)
+      const state = { Pending: 'queued', Processed: 'queued', Sent: 'sent', Delivered: 'delivered', Failed: 'failed' }[r?.state]
+      if (state) updates.set(gatewayId, { state, error: r.error })
+    } catch {
+      // Phone unreachable: try again next time.
+    }
+  }
+  let changed = 0
+  if (updates.size) {
+    mutate((d) => {
+      for (const o of d.orders) {
+        for (const t of o.texts ?? []) {
+          const u = t.gatewayId && updates.get(t.gatewayId)
+          if (!u || u.state === t.state) continue
+          t.state = u.state
+          t.stateAt = new Date().toISOString()
+          if (u.state === 'failed') t.notSent = explainSmsError(u.error)
+          changed++
+        }
+      }
+    })
+  }
+  return changed
 }
 
 /**
@@ -163,16 +254,36 @@ export async function sendOrderText(kind, order) {
     entry.notSent = 'No SMS phone set up'
   } else {
     try {
-      await smsSender(customer.mobile, message)
+      const { id } = (await smsSender(customer.mobile, message)) ?? {}
+      // Accepted by the phone; refreshTextStates follows it to delivered or failed.
+      if (id) {
+        entry.gatewayId = String(id)
+        entry.state = 'queued'
+      }
     } catch (err) {
       // The order still goes through; Order details shows the text as not sent.
       entry.notSent = String(err?.message ?? err).slice(0, 200)
     }
   }
-  console.log(`[SMS ${entry.notSent ? 'NOT SENT' : 'sent'}] ${TEXT_KINDS[kind]} → ${customer.mobile}: ${message}${entry.notSent ? ` (${entry.notSent})` : ''}`)
+  console.log(`[SMS ${entry.notSent ? 'NOT SENT' : entry.state ?? 'sent'}] ${TEXT_KINDS[kind]} → ${customer.mobile}: ${message}${entry.notSent ? ` (${entry.notSent})` : ''}`)
   mutate((d) => {
     const o = d.orders.find((x) => x.id === order.id)
     if (o) o.texts = [...(o.texts ?? []), entry]
   })
   return { sent: true, ...entry, message }
+}
+
+/**
+ * Staff: send a text again after it failed or got stuck (same kind, written
+ * fresh from the order as it is now).
+ */
+export async function resendOrderText(orderId, kind) {
+  const order = getData().orders.find((o) => o.id === orderId)
+  if (!order) throw new Error(`Order ${orderId} not found`)
+  const last = [...(order.texts ?? [])].reverse().find((t) => t.kind === kind)
+  if (!last) throw new Error('This order has no such text to send again.')
+  if (!textStatus(last).problem) throw new Error('This text is not stuck or failed, so it was not sent again.')
+  if (!canSendSms()) throw new Error('No SMS phone set up')
+  await sendOrderText(kind, order)
+  return true
 }

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import TextButton from '../components/TextButton.jsx'
 import { useNavigate, useParams } from 'react-router-dom'
 import { Check, Copy, Printer, RotateCcw, Undo2 } from 'lucide-react'
@@ -20,7 +20,7 @@ import { useAuth } from '../components/AuthProvider.jsx'
 import OrderDialogs, { dialogForAction } from '../dialogs/OrderDialogs.jsx'
 import ActionNotice, { useMarkReady, useUndo } from '../components/ActionNotice.jsx'
 import { useConfirm } from '../components/ConfirmProvider.jsx'
-import { TEXT_KINDS, getOrder, getSettings, markReady, textToSend, trackingLink, updateOrder } from '../api/index.js'
+import { TEXT_KINDS, getOrder, getSettings, markReady, resendOrderText, textStatus, textToSend, trackingLink, updateOrder } from '../api/index.js'
 import { CANNOT_CANCEL_MESSAGE, STATUSES, canCancel, canUndoPayment, statusLabel, undoInfo, canChangeRider, canEditOrder, canReschedulePickup, openTripIssue, otherStaffActions, canRecordPayment, isClosed, isHomeDelivery, isPaid, nextAction, paymentOptionLabel, showCannotCancel, statusHeadline, statusSteps, isWeighed, methodLabel } from '../utils/orderRules.js'
 import { rebookLink } from '../utils/rebook.js'
 import { customerPin, hasHomeTrip } from '../utils/location.js'
@@ -29,6 +29,32 @@ import { formatPeso, orderPrice, roundKg, sessionsFor } from '../utils/pricing.j
 import { formatDateTime, formatLongDay, formatMobile, formatShortDate, fromDateKey } from '../utils/format.js'
 import { useBackTo } from '../components/backTo.js'
 import { cashWithRider, paymentCheck } from '../utils/payments.js'
+
+/** One text on the order: kind, time, where it stands (Delivered / Not sent…), and Send again when it failed or got stuck. */
+function TextRow({ t, latest, busy, onResend }) {
+  const st = textStatus(t)
+  return (
+    <li className="flex flex-col gap-0.5">
+      <span className="flex items-center justify-between gap-3">
+        <span className="text-navy">{TEXT_KINDS[t.kind] ?? t.kind}</span>
+        <span className="flex items-center gap-2 text-muted">
+          {formatDateTime(t.at)}
+          {(t.state || t.notSent) && <Badge tone={st.tone}>{st.label}</Badge>}
+        </span>
+      </span>
+      {st.problem && (
+        <span className="flex flex-wrap items-center justify-between gap-x-3 text-[13px] text-danger-fg">
+          {st.reason}. Tell the customer another way, or send it again.
+          {latest && (
+            <TextButton onClick={onResend} disabled={busy}>
+              {busy ? 'Sending…' : 'Send again'}
+            </TextButton>
+          )}
+        </span>
+      )}
+    </li>
+  )
+}
 
 function SectionCard({ title, action, children, className }) {
   return (
@@ -69,6 +95,26 @@ export default function OrderDetails() {
   const [dialog, setDialog] = useState(null)
   const [editingClothes, setEditingClothes] = useState(false)
   const [notice, setNotice] = useState(null)
+  const [resending, setResending] = useState(null) // text kind being sent again
+  // While a text is on its way, check every 5 s so "Delivered" or "Not sent" shows by itself.
+  const textOnItsWay = order.data?.texts?.some((t) => t.gatewayId && ['queued', 'sent'].includes(t.state))
+  useEffect(() => {
+    if (!textOnItsWay) return
+    const timer = setInterval(order.reload, 5000)
+    return () => clearInterval(timer)
+  }, [textOnItsWay, order.reload])
+  async function sendAgain(kind) {
+    setResending(kind)
+    try {
+      await resendOrderText(order.data.id, kind)
+      order.reload()
+      setNotice({ tone: 'success', text: `${TEXT_KINDS[kind] ?? 'The'} text was handed to the SMS phone again.` })
+    } catch (err) {
+      setNotice({ tone: 'danger', text: err.message })
+    } finally {
+      setResending(null)
+    }
+  }
   const [copied, setCopied] = useState(false)
   const [editingNote, setEditingNote] = useState(false)
   const [noteDraft, setNoteDraft] = useState('')
@@ -340,14 +386,7 @@ export default function OrderDetails() {
             {o.texts?.length ? (
               <ul className="flex flex-col gap-2 text-sm">
                 {o.texts.map((t) => (
-                  <li key={`${t.kind}-${t.at}`} className="flex flex-col">
-                    <span className="flex justify-between gap-4">
-                      <span className="text-navy">{TEXT_KINDS[t.kind] ?? t.kind}</span>
-                      <span className="text-muted">{formatDateTime(t.at)}</span>
-                    </span>
-                    {/* Not delivered: staff tell the customer another way (call, Messenger). */}
-                    {t.notSent && <span className="text-[13px] text-danger-fg">Not sent: {t.notSent}</span>}
-                  </li>
+                  <TextRow key={`${t.kind}-${t.at}`} t={t} latest={t === o.texts.findLast((x) => x.kind === t.kind)} busy={resending === t.kind} onResend={() => sendAgain(t.kind)} />
                 ))}
               </ul>
             ) : (

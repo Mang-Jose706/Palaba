@@ -45,6 +45,17 @@ export function androidGatewayFromEnv(env = process.env, { fetchImpl = fetch } =
     const json = await res.json().catch(() => ({}))
     return { id: json?.id ?? null }
   }
+  /** Where a text is now: { state: 'Pending'|'Processed'|'Sent'|'Delivered'|'Failed', error? } */
+  async function status(id) {
+    const res = await fetchImpl(`${base}/message/${encodeURIComponent(id)}`, { headers: { authorization: auth }, signal: AbortSignal.timeout(6_000) })
+    if (!res.ok) throw new Error(`HTTP ${res.status}`)
+    const m = await res.json()
+    const r = m?.recipients?.[0] ?? {}
+    // The message state is the final word (a "Delivered" recipient can still end Failed).
+    return { state: m?.state ?? r.state, error: r.error ?? m?.error ?? null }
+  }
+
   sendSms.target = base
+  sendSms.status = status
   return sendSms
 }

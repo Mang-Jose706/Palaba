@@ -11,7 +11,7 @@ const DOT = { danger: 'bg-danger-fg', warning: 'bg-warning-fg' }
 /**
  * Bell beside the Dashboard search: a red count of orders that need action;
  * click to open an overlay listing them by kind (overdue, pickup or delivery
- * not done, online payment issue, unclaimed, cash with rider).
+ * not done, online payment issue, text not sent, unclaimed, cash with rider).
  */
 export default function AttentionButton({ className }) {
   const attention = useApiData(() => getAttention(), [])
@@ -21,6 +21,11 @@ export default function AttentionButton({ className }) {
   const fromHere = useFromHere()
   const a = attention.data
   const count = a?.count ?? 0
+  // Things change on the server (texts fail, riders report problems): check every 20 s.
+  useEffect(() => {
+    const timer = setInterval(attention.reload, 20_000)
+    return () => clearInterval(timer)
+  }, [attention.reload])
 
   // Close on Escape or a click outside the panel.
   useEffect(() => {

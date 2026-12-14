@@ -80,7 +80,12 @@ export default function OrderCreated() {
           <h2 className="text-lg font-semibold text-navy">Tracking link</h2>
 
           {/* Rule 5: texts only when the customer must act. No text at drop-off. */}
-          {text?.notSent ? (
+          {text?.state === 'queued' ? (
+            <div className="flex flex-wrap items-center gap-2 text-[13px] text-muted">
+              <Badge tone="info">On its way</Badge>
+              <span>Pickup text to {formatMobile(text.to)} is with the SMS phone. Order details shows when it is delivered.</span>
+            </div>
+          ) : text?.notSent ? (
             <div className="flex flex-wrap items-center gap-2 text-[13px] text-muted">
               <Badge tone="danger">Not sent</Badge>
               <span>

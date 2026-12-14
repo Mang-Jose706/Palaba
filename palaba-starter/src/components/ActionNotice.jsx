@@ -127,7 +127,7 @@ export function useMarkReady() {
         ? `${order.id} is ready for delivery.`
         : failed
           ? `${order.id} is ready. ${notSentNotice(outcome)}`
-          : `${order.id} is ready.${outcome?.sent ? ` ${order.customer?.name ?? 'The customer'} was sent a text.` : ''}`,
+          : `${order.id} is ready.${outcome?.sent ? (outcome.queued ? ` A text to ${order.customer?.name ?? 'the customer'} is on its way.` : ` ${order.customer?.name ?? 'The customer'} was sent a text.`) : ''}`,
       orderId: order.id,
       undo: 'status',
     }
