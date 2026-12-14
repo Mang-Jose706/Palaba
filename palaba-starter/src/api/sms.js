@@ -114,6 +114,22 @@ export function isTextEnabled(kind) {
   return SYSTEM_TEXTS.includes(kind)
 }
 
+/**
+ * What really happened to the latest text of this kind on an order (read it
+ * from the order the API returns after the action). null = no such text.
+ * @returns {{ sent: true } | { sent: false, reason: string } | null}
+ */
+export function textOutcome(order, kind) {
+  const t = [...(order?.texts ?? [])].reverse().find((x) => x.kind === kind)
+  if (!t) return null
+  return t.notSent ? { sent: false, reason: t.notSent } : { sent: true }
+}
+
+/** Notice wording for a text that should have gone out but didn't. */
+export function notSentNotice(outcome) {
+  return `The text was NOT sent (${outcome.reason.replace(/\.$/, '')}). Tell the customer another way, e.g. call them.`
+}
+
 // Set by the server when the phone gateway is configured: async (to, message) => {}
 let smsSender = null
 export function setSmsSender(sender) {

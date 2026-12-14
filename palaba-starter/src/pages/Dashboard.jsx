@@ -238,12 +238,12 @@ export default function Dashboard() {
         user={user}
         onClose={() => setDialog(null)}
         onSwitch={setDialog}
-        onDone={(text) => {
+        onDone={(text, tone = 'success') => {
           const done = dialog
           setDialog(null)
           // Offer Undo for status moves and payments made from this dialog.
           const undo = done?.name === 'record-payment' ? 'payment' : ['change-status', 'mark-claimed'].includes(done?.name) ? 'status' : null
-          setNotice({ tone: 'success', text, orderId: done?.order?.id, undo })
+          setNotice({ tone, text, orderId: done?.order?.id, undo })
         }}
       />
     </main>

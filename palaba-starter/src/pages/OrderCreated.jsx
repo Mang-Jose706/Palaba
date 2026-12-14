@@ -80,7 +80,14 @@ export default function OrderCreated() {
           <h2 className="text-lg font-semibold text-navy">Tracking link</h2>
 
           {/* Rule 5: texts only when the customer must act. No text at drop-off. */}
-          {text ? (
+          {text?.notSent ? (
+            <div className="flex flex-wrap items-center gap-2 text-[13px] text-muted">
+              <Badge tone="danger">Not sent</Badge>
+              <span>
+                The pickup text to {formatMobile(text.to)} failed ({text.notSent.replace(/\.$/, '')}). Copy the link below and send it another way.
+              </span>
+            </div>
+          ) : text ? (
             <div className="flex flex-wrap items-center gap-2 text-[13px] text-muted">
               <Badge tone="success">Sent</Badge>
               <span>

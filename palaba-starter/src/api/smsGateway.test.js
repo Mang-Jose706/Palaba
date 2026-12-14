@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { getData, resetData } from './store.js'
 import sampleData from '../test/sampleData.js'
 import { changeStatus, createOrder } from './orders.js'
-import { setSmsSender } from './sms.js'
+import { notSentNotice, setSmsSender, textOutcome } from './sms.js'
 import { androidGatewayFromEnv, toInternational } from '../../server/smsGateway.js'
 import { orderToRows, rowsToOrder } from '../../server/db/mapping.js'
 
@@ -79,5 +79,25 @@ describe('sending order texts', () => {
     const rows = JSON.parse(JSON.stringify(orderToRows(order)))
     const back = rowsToOrder(rows.order, rows.children)
     expect(back.texts[0].notSent).toMatch(/Is the app running/)
+  })
+})
+
+describe('telling staff what really happened to a text', () => {
+  it('reads the result from the order the action returns', async () => {
+    setSmsSender(async () => {
+      throw new Error('The phone gateway did not answer. Is the phone on and on the same Wi-Fi?')
+    })
+    const o = await dropOff()
+    await changeStatus(o.id, 'in_progress')
+    const failed = await changeStatus(o.id, 'ready')
+    const outcome = textOutcome(failed, 'ready_for_pickup')
+    expect(outcome).toEqual({ sent: false, reason: expect.stringMatching(/did not answer/) })
+    expect(notSentNotice(outcome)).toMatch(/^The text was NOT sent \(The phone gateway did not answer.*Wi-Fi\?\)\. Tell the customer another way/)
+
+    setSmsSender(async () => {})
+    const o2 = await dropOff()
+    await changeStatus(o2.id, 'in_progress')
+    expect(textOutcome(await changeStatus(o2.id, 'ready'), 'ready_for_pickup')).toEqual({ sent: true })
+    expect(textOutcome(o2, 'payment_received')).toBeNull()
   })
 })

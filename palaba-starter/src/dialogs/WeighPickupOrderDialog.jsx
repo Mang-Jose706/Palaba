@@ -5,7 +5,7 @@ import Input from '../components/Input.jsx'
 import Notice from '../components/Notice.jsx'
 import Badge from '../components/Badge.jsx'
 import PriceLines from '../components/PriceLines.jsx'
-import { textToSend, weighOrder } from '../api/index.js'
+import { notSentNotice, textOutcome, textToSend, weighOrder } from '../api/index.js'
 import { canWeigh, paymentOptionLabel } from '../utils/orderRules.js'
 import { bulkyCount, orderPrice, roundKg, serviceLabel } from '../utils/pricing.js'
 import { formatTime } from '../utils/format.js'
@@ -29,8 +29,12 @@ export default function WeighPickupOrderDialog({ order, user, onClose, onDone })
 
   function submit() {
     run(async () => {
-      await weighOrder(order.id, Number(kg), { by: 'staff', userId: user?.id })
-      onDone(`${order.id} weighed at ${roundKg(kg) ?? 0} kg.${sendsText ? ' The customer was sent the amount due.' : ''}`)
+      const updated = await weighOrder(order.id, Number(kg), { by: 'staff', userId: user?.id })
+      // Say what really happened to the text, not what should have.
+      const outcome = sendsText ? textOutcome(updated, 'amount_after_weighing') : null
+      const weighed = `${order.id} weighed at ${roundKg(kg) ?? 0} kg.`
+      if (outcome && !outcome.sent) onDone(`${weighed} ${notSentNotice(outcome)}`, 'warning')
+      else onDone(`${weighed}${outcome?.sent ? ' The customer was texted the amount due.' : ''}`)
     })
   }
 

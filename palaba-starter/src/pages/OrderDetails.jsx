@@ -517,11 +517,11 @@ export default function OrderDetails() {
         user={user}
         onClose={() => setDialog(null)}
         onSwitch={setDialog}
-        onDone={(text) => {
+        onDone={(text, tone = 'success') => {
           const done = dialog
           setDialog(null)
           const undo = done?.name === 'record-payment' ? 'payment' : ['change-status', 'mark-claimed'].includes(done?.name) ? 'status' : null
-          setNotice({ tone: 'success', text, orderId: o.id, undo })
+          setNotice({ tone, text, orderId: o.id, undo })
         }}
       />
     </main>

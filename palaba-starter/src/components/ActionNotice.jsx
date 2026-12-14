@@ -4,7 +4,7 @@ import TextButton from './TextButton.jsx'
 import useApiData from './useApiData.js'
 import { useConfirm } from './ConfirmProvider.jsx'
 import { useAuth } from './AuthProvider.jsx'
-import { getOrder, markReady, textToSend, undoLastStatus, undoPayment } from '../api/index.js'
+import { getOrder, markReady, notSentNotice, textOutcome, textToSend, undoLastStatus, undoPayment } from '../api/index.js'
 import { canUndoPayment, statusLabel, undoInfo } from '../utils/orderRules.js'
 import { formatPeso } from '../utils/pricing.js'
 
@@ -118,12 +118,16 @@ export function useMarkReady() {
       tone: 'primary',
     })
     if (!ok) return null
-    await markReady(order.id, { by: user?.id })
+    const updated = await markReady(order.id, { by: user?.id })
+    const outcome = sent && !delivery ? textOutcome(updated, 'ready_for_pickup') : null
+    const failed = outcome && !outcome.sent
     return {
-      tone: 'success',
+      tone: failed ? 'warning' : 'success',
       text: delivery
         ? `${order.id} is ready for delivery.`
-        : `${order.id} is ready.${sent ? ` ${order.customer?.name ?? 'The customer'} was sent a text.` : ''}`,
+        : failed
+          ? `${order.id} is ready. ${notSentNotice(outcome)}`
+          : `${order.id} is ready.${outcome?.sent ? ` ${order.customer?.name ?? 'The customer'} was sent a text.` : ''}`,
       orderId: order.id,
       undo: 'status',
     }
