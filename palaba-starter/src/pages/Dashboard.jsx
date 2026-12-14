@@ -9,10 +9,10 @@ import useApiData from '../components/useApiData.js'
 import { useAuth } from '../components/AuthProvider.jsx'
 import OrderDialogs, { dialogForAction } from '../dialogs/OrderDialogs.jsx'
 import SetupChecklist from '../components/SetupChecklist.jsx'
-import CapacityCard from '../components/CapacityCard.jsx'
 import AttentionButton from '../components/AttentionButton.jsx'
 import ActionNotice, { useMarkReady } from '../components/ActionNotice.jsx'
-import { getDashboardSummary, getSettings, listOrders } from '../api/index.js'
+import { getDashboardSummary, getSettings, getSlots, listOrders } from '../api/index.js'
+import { toDateKey } from '../utils/format.js'
 import { isOverdue, isWeighed } from '../utils/orderRules.js'
 import { cx, pageShell } from '../components/cx.js'
 
@@ -60,9 +60,35 @@ const TABS = [
 const ACTIVE_STATUSES = [...new Set(TABS.flatMap((t) => t.statuses))]
 const inTab = (t, o) => t.statuses.includes(o.status) && (!t.test || t.test(o))
 
-function todayHeading(date = new Date()) {
-  return date.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })
+/**
+ * The Dashboard's headline: today's washing slots (the shop's daily capacity),
+ * e.g. "17 slots left today · 13 of 30 booked", with a bar.
+ */
+function TodaySlots() {
+  const slots = useApiData(() => getSlots([toDateKey(new Date())]), [])
+  const s = slots.data?.[0]
+  if (!s) return <h1 className="text-2xl font-bold tracking-tight text-navy">Slots today</h1>
+  if (!s.capacity) return <h1 className="text-2xl font-bold tracking-tight text-navy">No slot limit today</h1>
+  const pct = Math.min(100, Math.round((s.used / s.capacity) * 100))
+  const full = s.left === 0
+  return (
+    <div className="flex min-w-0 flex-col gap-1.5">
+      <h1 className="flex items-baseline gap-2 text-navy">
+        <span className={cx('text-4xl leading-none font-bold tracking-tight', full && 'text-danger-fg')}>{full ? 'Full' : s.left}</span>
+        <span className="text-lg font-semibold">{full ? 'no slots left today' : `${s.left === 1 ? 'slot' : 'slots'} left today`}</span>
+      </h1>
+      <div className="flex items-center gap-2.5">
+        <span className="h-2 w-40 overflow-hidden rounded-full bg-[#EEF2F7] md:w-56" role="presentation">
+          <span className={cx('block h-full rounded-full', full ? 'bg-danger-fg' : 'bg-accent')} style={{ width: `${pct}%` }} />
+        </span>
+        <span className="text-sm whitespace-nowrap text-muted">
+          {s.used} of {s.capacity} booked
+        </span>
+      </div>
+    </div>
+  )
 }
+
 
 function matches(order, q) {
   if (!q) return true
@@ -134,18 +160,10 @@ export default function Dashboard() {
 
   return (
     <main className={cx(pageShell, 'flex flex-col gap-6')}>
-      <header className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+      <header className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
         <div className="flex items-center justify-between gap-4">
           {/* Phones: "Today" + short date (staff-mobile-dashboard.html); desktop: full date (Figma). */}
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight text-navy">
-              <span className="md:hidden">Today</span>
-              <span className="max-md:hidden">{todayHeading()}</span>
-            </h1>
-            <p className="text-sm text-muted md:hidden">
-              {new Date().toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}
-            </p>
-          </div>
+          <TodaySlots />
           <div className="flex items-center gap-2 md:hidden">
             <AttentionButton />
             <Button to="/orders/new" icon={Plus}>
@@ -171,8 +189,6 @@ export default function Dashboard() {
       </header>
 
       {user?.role === 'owner' && <SetupChecklist />}
-
-      <CapacityCard />
 
       <section aria-label="Order board" className="flex flex-col gap-4">
         <Tabs
