@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useLocation, useSearchParams } from 'react-router-dom'
-import { Plus, Search } from 'lucide-react'
+import { PackageCheck, Play, Plus, Scale, Search, Truck, WashingMachine } from 'lucide-react'
 import Button from '../components/Button.jsx'
 import Input from '../components/Input.jsx'
 import Tabs from '../components/Tabs.jsx'
@@ -23,6 +23,7 @@ const TABS = [
   {
     id: 'to_weigh',
     label: 'To weigh',
+    icon: Scale,
     shortLabel: 'Weigh',
     statuses: ['received'],
     test: (o) => !isWeighed(o),
@@ -30,6 +31,7 @@ const TABS = [
   {
     id: 'to_start',
     label: 'To start',
+    icon: Play,
     shortLabel: 'Start',
     statuses: ['received'],
     test: (o) => isWeighed(o),
@@ -37,18 +39,21 @@ const TABS = [
   {
     id: 'processing',
     label: 'Processing',
+    icon: WashingMachine,
     shortLabel: 'Washing',
     statuses: ['in_progress'],
   },
   {
     id: 'ready',
     label: 'Ready',
+    icon: PackageCheck,
     shortLabel: 'Ready',
     statuses: ['ready'],
   },
   {
     id: 'on_the_way',
     label: 'On the way',
+    icon: Truck,
     shortLabel: 'Trips',
     statuses: ['pickup_scheduled', 'out_for_delivery'],
   },
@@ -197,7 +202,7 @@ export default function Dashboard() {
           label="Order board"
           value={tabId}
           onChange={changeTab}
-          tabs={TABS.map((t) => ({ id: t.id, label: t.label, shortLabel: t.shortLabel, count: counts[t.id] }))}
+          tabs={TABS.map((t) => ({ id: t.id, label: t.label, shortLabel: t.shortLabel, icon: t.icon, count: counts[t.id] }))}
         />
 
         <ActionNotice notice={notice} onChange={setNotice} />

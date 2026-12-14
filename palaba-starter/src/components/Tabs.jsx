@@ -9,7 +9,7 @@ import { cx, focusRing } from './cx.js'
  * - variant "segment" (Orders): centered labels, active tab is a white pill
  *   with accent text; count shown as "All - 15".
  *
- * @param {{ tabs: { id: string, label: string, shortLabel?: string, count?: number }[], value: string, onChange: (id: string) => void, variant?: 'board'|'segment', label?: string }} props
+ * @param {{ tabs: { id: string, label: string, shortLabel?: string, count?: number, icon?: React.ComponentType }[], value: string, onChange: (id: string) => void, variant?: 'board'|'segment', label?: string }} props
  */
 export default function Tabs({ tabs, value, onChange, variant = 'board', label = 'Tabs', className }) {
   const refs = useRef([])
@@ -67,14 +67,17 @@ export default function Tabs({ tabs, value, onChange, variant = 'board', label =
           >
             {variant === 'board' ? (
               <>
-                {tab.shortLabel ? (
-                  <span>
-                    <span className="md:hidden">{tab.shortLabel}</span>
-                    <span className="max-md:hidden">{tab.label}</span>
-                  </span>
-                ) : (
-                  <span>{tab.label}</span>
-                )}
+                <span className="flex min-w-0 items-center gap-2">
+                  {tab.icon && <tab.icon className="size-4 shrink-0 max-md:hidden" aria-hidden="true" />}
+                  {tab.shortLabel ? (
+                    <span>
+                      <span className="md:hidden">{tab.shortLabel}</span>
+                      <span className="max-md:hidden">{tab.label}</span>
+                    </span>
+                  ) : (
+                    <span>{tab.label}</span>
+                  )}
+                </span>
                 {tab.count != null && <span className="font-semibold max-md:text-accent">{tab.count}</span>}
               </>
             ) : (
