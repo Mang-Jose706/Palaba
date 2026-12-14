@@ -32,6 +32,7 @@ npm test                          # Vitest: pricing, order rules, API (mocked da
 npm run db:setup -- --sample      # fill an EMPTY database with the sample shop (for demos)
 npm run db:setup -- --reset       # delete ALL data and start with an empty shop
 npm start                         # build the app and serve app + API together on :3001
+npm run stop                      # stop a running demo / server (frees port 3001, closes the tunnel)
 ```
 
 The app starts empty: no accounts, customers or orders.
