@@ -246,14 +246,25 @@ export default function Tracking() {
 
       {o.status !== 'cancelled' && (
         <Card className="flex flex-col gap-2.5 p-4 text-sm">
-          <div className="flex justify-between gap-4">
-            <span className="text-muted">
-              {serviceLabel(o.service)}
-              {kg && ` · ${kg} kg`}
-              {kg && sessionsFor(o.kg) > 1 && ` (${sessionsFor(o.kg)} sessions)`}
-            </span>
-            <span className="text-navy">{o.price.laundry == null ? `${formatPeso(o.rates?.sessionPrice)} per session` : formatPeso(o.price.laundry)}</span>
-          </div>
+          {/* No clothes line when the order is bulky items only (0 kg). */}
+          {!(o.price.laundry === 0 && o.bulky?.length) && (
+            <div className="flex justify-between gap-4">
+              <span className="text-muted">
+                {serviceLabel(o.service)}
+                {kg && ` · ${kg} kg`}
+                {kg && sessionsFor(o.kg) > 1 && ` (${sessionsFor(o.kg)} sessions)`}
+              </span>
+              <span className="text-navy">{o.price.laundry == null ? `${formatPeso(o.rates?.sessionPrice)} per session` : formatPeso(o.price.laundry)}</span>
+            </div>
+          )}
+          {o.bulky?.map((b) => (
+            <div key={b.id} className="flex justify-between gap-4">
+              <span className="text-muted">
+                {b.label} × {b.qty}
+              </span>
+              <span className="text-navy">{formatPeso(b.qty * b.price)}</span>
+            </div>
+          ))}
           {o.price.rushFee > 0 && (
             <div className="flex justify-between gap-4">
               <span className="text-muted">Rush fee</span>

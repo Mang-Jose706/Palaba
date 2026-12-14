@@ -18,7 +18,7 @@ export function createEngine(repo) {
   async function init() {
     const data = await repo.loadAll()
     // Settings added in later versions start at their defaults.
-    data.settings = { ...structuredClone(mockData.settings), ...data.settings }
+    data.settings = { ...structuredClone(mockData.settings), ...data.settings, prices: { ...mockData.settings.prices, ...data.settings?.prices } }
     resetData(data)
   }
 

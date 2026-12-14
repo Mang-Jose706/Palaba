@@ -21,6 +21,20 @@ export async function updateSettings(patch) {
       s[key] = Number(s[key])
       if (!(s[key] >= 0)) throw new Error('Amounts must be 0 or more')
     }
+    if ('bulkyItems' in patch) {
+      // Bulky items priced per piece: [{ id?, label, price }]. Order = display order.
+      const seen = new Set()
+      s.bulkyItems = (patch.bulkyItems ?? []).map((item) => {
+        const label = String(item.label ?? '').trim()
+        if (!label) throw new Error('Each bulky item needs a name')
+        const price = Number(item.price)
+        if (!(price > 0)) throw new Error(`Enter a price for ${label}`)
+        let id = item.id || label.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'item'
+        while (seen.has(id)) id += '_2'
+        seen.add(id)
+        return { id, label, price }
+      })
+    }
     if ('dailySessions' in patch) {
       const n = Number(patch.dailySessions)
       if (!Number.isInteger(n) || n < 0) throw new Error('Washing slots must be a whole number, 0 or more')

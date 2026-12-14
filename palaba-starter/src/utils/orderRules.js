@@ -1,7 +1,7 @@
 // Palaba order rules (CLAUDE.md business rules 2–7). Pure functions only —
 // no React, no storage — so they can be tested and reused by the API layer.
 
-import { formatPeso, orderTotal } from './pricing.js'
+import { bulkyCount, formatPeso, orderTotal } from './pricing.js'
 import { cashWithRider } from './payments.js'
 
 export const STATUSES = {
@@ -79,7 +79,8 @@ export function isPaid(order) {
 }
 
 export function isWeighed(order) {
-  return order.kg != null && order.kg > 0
+  // A bulky-items-only order is "weighed" at 0 kg of clothes.
+  return order.kg != null && (order.kg > 0 || bulkyCount(order.bulky) > 0)
 }
 
 export function isHomeDelivery(order) {

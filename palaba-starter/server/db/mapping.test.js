@@ -18,9 +18,9 @@ const viaDb = (row) => JSON.parse(JSON.stringify(row))
 const same = (a, b) => expect(compact(b)).toEqual(compact(a))
 
 describe('database mapping keeps every field', () => {
-  it('settings and service prices', () => {
-    const { settings, prices } = settingsToRows(sample.settings)
-    same(sample.settings, rowsToSettings(viaDb(settings), viaDb(prices)))
+  it('settings, service prices and bulky items', () => {
+    const { settings, prices, bulky } = settingsToRows(sample.settings)
+    same(sample.settings, rowsToSettings(viaDb(settings), viaDb(prices), viaDb(bulky)))
   })
 
   it('users (owner, staff, riders)', () => {

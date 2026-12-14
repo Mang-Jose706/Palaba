@@ -20,7 +20,8 @@ import { useAuth } from '../components/AuthProvider.jsx'
 import { useConfirm } from '../components/ConfirmProvider.jsx'
 import { createOrder, findCustomerByMobile, getCustomer, getOrder, getSettings, getSlots, listRiders, updateCustomer } from '../api/index.js'
 import { dayOptions, hasRoom, sessionsNeeded } from '../utils/capacity.js'
-import { SERVICES, computePrice, formatPeso, roundKg } from '../utils/pricing.js'
+import { SERVICES, bulkyCount, bulkyFromSettings, computePrice, formatPeso, roundKg } from '../utils/pricing.js'
+import BulkyCounter from '../components/BulkyCounter.jsx'
 import { PAYMENT_METHODS, paymentOptionsFor } from '../utils/orderRules.js'
 import { formatMobile, fromDateKey, isValidMobile, normalizeMobile, upcomingDays } from '../utils/format.js'
 
@@ -105,6 +106,7 @@ export default function NewOrder() {
   const [service, setService] = useState('wash_dry_fold')
   const [kg, setKg] = useState('')
   const [rush, setRush] = useState(false)
+  const [bulkyPicked, setBulkyPicked] = useState({}) // { comforter: 2 }
   const [items, setItems] = useState([])
   const [clothesOpen, setClothesOpen] = useState(false)
   // Rebook: /orders/new?from=LT-1001 starts from that order.
@@ -140,7 +142,11 @@ export default function NewOrder() {
 
   // Laundry slots: full days can't be chosen.
   const slots = useApiData(() => getSlots(days.map((d) => d.value)), [])
-  const need = sessionsNeeded({ kg: isPickup ? null : kg })
+  // Bulky items priced per piece (comforters…): each takes its own washing slot.
+  const bulky = bulkyFromSettings(bulkyPicked, settings.data ?? {})
+  const pieces = bulkyCount(bulky)
+  const clothesKg = isPickup ? null : roundKg(kg) ? kg : pieces ? 0 : kg // 0 kg = bulky items only
+  const need = sessionsNeeded({ kg: isPickup ? null : roundKg(kg) ? kg : pieces ? 0 : null, bulky })
   const dayChoices = dayOptions(days, slots.data, need)
   const chosenDay = isPickup ? pickupDay : washDate
   useEffect(() => {
@@ -186,6 +192,7 @@ export default function NewOrder() {
           setLandmark(place.landmark ?? '')
         }
         setItems(old.items ?? [])
+        setBulkyPicked(Object.fromEntries((old.bulky ?? []).map((b) => [b.id, b.qty])))
         setPreferredRider(old.riderId ?? '')
         setRebookedFrom(old.id)
       })
@@ -234,7 +241,8 @@ export default function NewOrder() {
   // Live price (rule 1: always from computePrice).
   const sessionPrice = s?.prices?.[service] ?? 0
   const price = computePrice({
-    kg: isPickup ? null : kg,
+    kg: clothesKg,
+    bulky,
     sessionPrice,
     pickup: isPickup,
     delivery: deliveredHome,
@@ -256,7 +264,7 @@ export default function NewOrder() {
     const e = {}
     if (!isValidMobile(mobile)) e.mobile = 'Enter an 11-digit mobile number starting with 09.'
     if (!name.trim()) e.name = 'Enter the customer name.'
-    if (!isPickup && !billableKg) e.kg = 'Enter the weight.'
+    if (!isPickup && !billableKg && !pieces) e.kg = 'Enter the weight, or add a bulky item.'
     if (dayChoices.find((d) => d.value === chosenDay)?.disabled) e.day = 'Not enough washing slots on this day. Choose another.'
     if (!isPickup && promiseDay < washDate) e.promise = "The promised date can't be before the wash day."
     if ((isPickup || deliveredHome) && !address.trim()) e.address = isPickup ? 'Enter the pickup address.' : 'Enter the delivery address.'
@@ -348,6 +356,7 @@ export default function NewOrder() {
         notes: notes.trim(),
         rush,
         items,
+        bulky: bulkyPicked,
         by: user?.id,
       }
       let order
@@ -363,7 +372,7 @@ export default function NewOrder() {
         promised.setHours(Number(promiseTime), 0, 0, 0)
         order = await createOrder({
           ...base,
-          kg: Number(kg),
+          kg: Number(kg) || 0,
           washDate,
           returnMethod,
           riderId: deliveredHome ? riderId : undefined,
@@ -390,7 +399,7 @@ export default function NewOrder() {
   const dayLabel = (key) => days.find((d) => d.value === key)?.label ?? key
   const timeLabel = PROMISE_TIMES.find((t) => t.value === promiseTime)?.label
   const methodLabel = PAYMENT_METHODS.find((m) => m.id === method)?.label
-  const summary = [SERVICES[service].label, !isPickup && billableKg ? `${billableKg} kg` : null, price.total == null ? 'price after weighing' : formatPeso(price.total)]
+  const summary = [SERVICES[service].label, !isPickup && billableKg ? `${billableKg} kg` : null, pieces ? `${pieces} bulky ${pieces === 1 ? 'item' : 'items'}` : null, price.total == null ? 'price after weighing' : formatPeso(price.total)]
     .filter(Boolean)
     .join(' · ')
   const last = step === STEPS.length
@@ -521,7 +530,7 @@ export default function NewOrder() {
                 <div className="grid grid-cols-1 items-end gap-4 sm:grid-cols-2">
                   {!isPickup && (
                     <Input
-                      label="Weight (kg)"
+                      label={pieces ? 'Weight of clothes (kg), optional' : 'Weight (kg)'}
                       type="number"
                       inputMode="decimal"
                       min="0"
@@ -540,6 +549,12 @@ export default function NewOrder() {
                 </div>
                 {isPickup && <p className="text-[13px] text-muted">Staff weigh it at the shop; the customer gets the amount by text.</p>}
               </Section>
+              {s?.bulkyItems?.length > 0 && (
+                <Section title="Bulky items">
+                  <p className="-mt-2 text-[13px] text-muted">Comforters and other big pieces are washed on their own and priced per piece.</p>
+                  <BulkyCounter items={s.bulkyItems} value={bulkyPicked} onChange={setBulkyPicked} />
+                </Section>
+              )}
               <Section title="Notes">
                 {clothesOpen || items.length > 0 ? (
                   <ClothesInput value={items} onChange={setItems} />

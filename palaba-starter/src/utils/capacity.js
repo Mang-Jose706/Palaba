@@ -4,14 +4,17 @@
 //   planned day (drop-off: the chosen wash day; home pickup: the pickup date).
 // - Orders still waiting after their planned day roll over to today.
 // - An order that isn't weighed yet holds 1 session.
+// - Each bulky item (comforter, blanket…) takes a session of its own.
 // - Capacity 0 (or not set) means no limit.
 
-import { sessionsFor } from './pricing.js'
+import { bulkyCount, sessionsFor } from './pricing.js'
 import { toDateKey } from './format.js'
 
-/** Sessions an order holds: from its weight, at least 1. */
+/** Sessions an order holds: its clothes by weight plus one per bulky item, at least 1. */
 export function sessionsNeeded(order) {
-  return Math.max(1, sessionsFor(order.kg))
+  const pieces = bulkyCount(order.bulky)
+  const clothes = order.kg == null ? (pieces ? 0 : 1) : sessionsFor(order.kg)
+  return Math.max(1, clothes + pieces)
 }
 
 /** The day ("2026-11-08") an order counts against. */

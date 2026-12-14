@@ -44,7 +44,7 @@ describe('first owner of a new shop', () => {
     expect(d.staff).toEqual([])
     expect(d.riders).toEqual([])
     expect(d.settings.shopName).toBe('')
-    expect(d.settings.prices).toEqual({ wash_dry: 140, wash_dry_fold: 175 })
+    expect(d.settings.prices).toEqual({ wash_dry: 140, wash_dry_fold: 175, fold: 50 })
     expect((await getSetupState()).hasOwner).toBe(false)
   })
 

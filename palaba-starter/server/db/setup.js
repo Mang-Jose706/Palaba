@@ -14,7 +14,7 @@ import mockData from '../../src/data/mock.js'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const args = new Set(process.argv.slice(2))
-const TABLES = ['rider_locations', 'rider_calls', 'trip_issues', 'order_texts', 'order_items', 'order_status_history', 'payments', 'cash_turnovers', 'orders', 'customers', 'sessions', 'users', 'service_prices', 'settings']
+const TABLES = ['rider_locations', 'rider_calls', 'trip_issues', 'order_texts', 'order_bulky_items', 'order_items', 'order_status_history', 'payments', 'cash_turnovers', 'orders', 'customers', 'sessions', 'users', 'service_prices', 'bulky_items', 'settings']
 
 const empty = { settings: {}, staff: [], riders: [], customers: [], orders: [] }
 
@@ -32,8 +32,9 @@ async function main() {
       await db.query(`SET FOREIGN_KEY_CHECKS = 0; DROP TABLE IF EXISTS ${TABLES.map((t) => `\`${t}\``).join(', ')}; SET FOREIGN_KEY_CHECKS = 1;`)
       console.log('Dropped all tables.')
     }
+    const hadBulkyTable = (await db.query("SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'bulky_items'"))[0].length > 0
     await db.query(fs.readFileSync(path.join(here, 'schema.sql'), 'utf8'))
-    for (const note of await migrate(db)) console.log(`Upgrade: ${note}`)
+    for (const note of await migrate(db, { hadBulkyTable })) console.log(`Upgrade: ${note}`)
     console.log(`Tables ready in database "${database}".`)
 
     const [[{ n }]] = await db.query('SELECT COUNT(*) AS n FROM settings')

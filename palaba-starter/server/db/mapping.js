@@ -143,7 +143,7 @@ const settingsCodec = codec(
     ['dailySessions', 'daily_sessions', 'number'],
     ['unclaimedAfterDays', 'unclaimed_after_days', 'number'],
   ],
-  ['prices'],
+  ['prices', 'bulkyItems'],
 )
 
 const userCodec = codec([
@@ -172,7 +172,7 @@ const customerCodec = codec([
   ['createdAt', 'created_at', 'datetime'],
 ])
 
-const ORDER_CHILDREN = ['payment', 'removedPayments', 'history', 'items', 'texts', 'tripIssues', 'calls', 'live']
+const ORDER_CHILDREN = ['payment', 'removedPayments', 'history', 'items', 'bulky', 'texts', 'tripIssues', 'calls', 'live']
 
 const orderCodec = codec(
   [
@@ -244,6 +244,13 @@ const itemCodec = codec([
   ['qty', 'qty', 'number'],
 ])
 
+const bulkyCodec = codec([
+  ['id', 'item_id', 'text'],
+  ['label', 'label', 'text'],
+  ['qty', 'qty', 'number'],
+  ['price', 'price', 'number'],
+])
+
 const textCodec = codec([
   ['kind', 'kind', 'text'],
   ['to', 'sent_to', 'text'],
@@ -276,6 +283,7 @@ export const CHILD_TABLES = [
   ['payments', paymentCodec],
   ['order_status_history', historyCodec],
   ['order_items', itemCodec],
+  ['order_bulky_items', bulkyCodec],
   ['order_texts', textCodec],
   ['trip_issues', tripIssueCodec],
   ['rider_calls', callCodec],
@@ -285,12 +293,14 @@ export const CHILD_TABLES = [
 export const TABLE_COLUMNS = {
   settings: ['id', ...settingsCodec.columns],
   service_prices: ['service_id', 'price'],
+  bulky_items: ['id', 'label', 'price', 'sort_order'],
   users: userCodec.columns,
   customers: customerCodec.columns,
   orders: orderCodec.columns,
   payments: ['order_id', ...paymentCodec.columns],
   order_status_history: ['order_id', ...historyCodec.columns],
   order_items: ['order_id', ...itemCodec.columns],
+  order_bulky_items: ['order_id', ...bulkyCodec.columns],
   order_texts: ['order_id', ...textCodec.columns],
   trip_issues: ['order_id', ...tripIssueCodec.columns],
   rider_calls: ['order_id', ...callCodec.columns],
@@ -303,12 +313,14 @@ export function settingsToRows(settings) {
   return {
     settings: settingsCodec.toRow(settings, { id: 1 }),
     prices: Object.entries(settings?.prices ?? {}).map(([service_id, price]) => ({ service_id, price: Number(price) })),
+    bulky: (settings?.bulkyItems ?? []).map((b, i) => ({ id: b.id, label: b.label, price: Number(b.price), sort_order: i })),
   }
 }
 
-export function rowsToSettings(row, priceRows) {
+export function rowsToSettings(row, priceRows, bulkyRows = []) {
   const s = row ? settingsCodec.fromRow(row) : {}
   s.prices = Object.fromEntries((priceRows ?? []).map((p) => [p.service_id, Number(p.price)]))
+  s.bulkyItems = [...(bulkyRows ?? [])].sort((a, b) => a.sort_order - b.sort_order).map((b) => ({ id: b.id, label: b.label, price: Number(b.price) }))
   return s
 }
 
@@ -328,6 +340,7 @@ export function orderToRows(order) {
       payments: child(paymentCodec, payments),
       order_status_history: child(historyCodec, order.history),
       order_items: child(itemCodec, order.items),
+      order_bulky_items: child(bulkyCodec, order.bulky),
       order_texts: child(textCodec, order.texts),
       trip_issues: child(tripIssueCodec, order.tripIssues),
       rider_calls: child(callCodec, order.calls),
@@ -346,6 +359,7 @@ export function rowsToOrder(row, children = {}) {
   if (removed.length) o.removedPayments = removed
   o.history = list('order_status_history', historyCodec)
   o.items = list('order_items', itemCodec)
+  o.bulky = list('order_bulky_items', bulkyCodec)
   o.texts = list('order_texts', textCodec)
   const issues = list('trip_issues', tripIssueCodec)
   if (issues.length) o.tripIssues = issues

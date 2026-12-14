@@ -28,7 +28,13 @@ export const settings = {
   prices: {
     wash_dry: 140,
     wash_dry_fold: 175,
+    fold: 50,
   },
+  bulkyItems: [
+    { id: 'comforter', label: 'Comforter', price: 150 },
+    { id: 'blanket', label: 'Blanket', price: 100 },
+    { id: 'curtains', label: 'Curtains (set)', price: 120 },
+  ],
   pickupFee: 50,
   deliveryFee: 50, rushFee: 50,
   unclaimedAfterDays: 3,

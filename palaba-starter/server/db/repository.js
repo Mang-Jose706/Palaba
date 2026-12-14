@@ -48,15 +48,16 @@ export async function closePool() {
   pool = null
 }
 
-const ORDER_CHILD_TABLES = ['payments', 'order_status_history', 'order_items', 'order_texts', 'trip_issues', 'rider_calls', 'rider_locations']
+const ORDER_CHILD_TABLES = ['payments', 'order_status_history', 'order_items', 'order_bulky_items', 'order_texts', 'trip_issues', 'rider_calls', 'rider_locations']
 
 // ── load ─────────────────────────────────────────────────────────────
 
 export async function loadAll(db = getPool()) {
   const q = async (sql) => (await db.query(sql))[0]
-  const [settingsRows, priceRows, userRows, customerRows, orderRows] = await Promise.all([
+  const [settingsRows, priceRows, bulkyRows, userRows, customerRows, orderRows] = await Promise.all([
     q('SELECT * FROM settings WHERE id = 1'),
     q('SELECT * FROM service_prices ORDER BY service_id'),
+    q('SELECT * FROM bulky_items ORDER BY sort_order, id'),
     q('SELECT * FROM users ORDER BY created_at, id'),
     q('SELECT * FROM customers ORDER BY created_at, id'),
     q('SELECT * FROM orders ORDER BY created_at, id'),
@@ -71,7 +72,7 @@ export async function loadAll(db = getPool()) {
   const users = userRows.map(rowToUser)
   const orders = orderRows.map((r) => rowsToOrder(r, children[r.id]))
   return {
-    settings: rowsToSettings(settingsRows[0], priceRows),
+    settings: rowsToSettings(settingsRows[0], priceRows, bulkyRows),
     staff: users.filter((u) => u.role !== 'rider'),
     riders: users.filter((u) => u.role === 'rider'),
     customers: customerRows.map(rowToCustomer),
@@ -135,10 +136,12 @@ export async function saveChanges(before, after, db = getPool()) {
     await conn.beginTransaction()
 
     if (!sameRecord(before.settings, after.settings)) {
-      const { settings, prices } = settingsToRows(after.settings)
+      const { settings, prices, bulky } = settingsToRows(after.settings)
       await upsert(conn, 'settings', settings)
       await conn.query('DELETE FROM service_prices')
       for (const p of prices) await upsert(conn, 'service_prices', p)
+      await conn.query('DELETE FROM bulky_items')
+      for (const b of bulky) await upsert(conn, 'bulky_items', b)
     }
 
     const users = diffById([...before.staff, ...before.riders], [...after.staff, ...after.riders])
@@ -167,7 +170,10 @@ export async function saveChanges(before, after, db = getPool()) {
 // ── upgrades for databases made by an older schema.sql ──────────────
 // Safe to run every time: each step checks first. Returns notes for the log.
 
-export async function migrate(db = getPool()) {
+/**
+ * @param {{ hadBulkyTable?: boolean }} [known]  db:setup checks this BEFORE schema.sql creates the table
+ */
+export async function migrate(db = getPool(), known = {}) {
   const notes = []
   const q = async (sql, values) => (await db.query(sql, values))[0]
   const [col] = await q(
@@ -189,6 +195,23 @@ export async function migrate(db = getPool()) {
       notes.push('users.mobile is now unique (one account per number)')
     }
   }
+  // Bulky items (comforters…) and the Fold only service.
+  const hadBulky = known.hadBulkyTable ?? (await q("SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'bulky_items'")).length > 0
+  await q('CREATE TABLE IF NOT EXISTS bulky_items (id VARCHAR(40) NOT NULL PRIMARY KEY, label VARCHAR(80) NOT NULL, price DECIMAL(10,2) NOT NULL, sort_order INT NOT NULL DEFAULT 0)')
+  await q(
+    'CREATE TABLE IF NOT EXISTS order_bulky_items (id INT NOT NULL AUTO_INCREMENT PRIMARY KEY, order_id VARCHAR(20) NOT NULL, item_id VARCHAR(40) NOT NULL, label VARCHAR(80) NOT NULL, qty INT NOT NULL, price DECIMAL(10,2) NOT NULL, extra JSON NULL, FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE)',
+  )
+  // Starting items for a shop that existed before bulky items (a brand-new shop gets them from its default settings).
+  if (!hadBulky && (await q('SELECT 1 FROM settings')).length && !(await q('SELECT 1 FROM bulky_items')).length) {
+    const defaults = [['comforter', 'Comforter', 150], ['blanket', 'Blanket', 100], ['curtains', 'Curtains (set)', 120]]
+    for (const [i, [id, label, price]] of defaults.entries()) await q('INSERT INTO bulky_items (id, label, price, sort_order) VALUES (?, ?, ?, ?)', [id, label, price, i])
+    notes.push('bulky items added: Comforter ₱150, Blanket ₱100, Curtains ₱120 (change them in Settings → Pricing)')
+  }
+  if (!(await q("SELECT 1 FROM service_prices WHERE service_id = 'fold'")).length && (await q('SELECT 1 FROM settings')).length) {
+    await q("INSERT INTO service_prices (service_id, price) VALUES ('fold', 50)")
+    notes.push('Fold only service added at ₱50 per session (change it in Settings → Pricing)')
+  }
+
   // Rider cash handed in to staff.
   const columns = async (table) =>
     new Set((await q('SELECT COLUMN_NAME AS c FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?', [table])).map((r) => r.c))

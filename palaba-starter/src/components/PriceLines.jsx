@@ -9,8 +9,11 @@ import { SESSION_KG, formatPeso, serviceLabel } from '../utils/pricing.js'
 export function priceLines(price, { service, sessionPrice }) {
   const svc = serviceLabel(service)
   const lines = []
+  const clothesOnlyBulky = price.laundry === 0 && price.bulky?.length // no clothes, just bulky items
   if (price.laundry == null) {
     lines.push({ label: svc, amount: `${formatPeso(sessionPrice)} per session` })
+  } else if (clothesOnlyBulky) {
+    // nothing to show for clothes
   } else if (price.extraKg > 0) {
     lines.push({ label: `${svc} · first ${SESSION_KG} kg`, amount: sessionPrice })
     lines.push({
@@ -20,6 +23,7 @@ export function priceLines(price, { service, sessionPrice }) {
   } else {
     lines.push({ label: `${svc} · ${price.billableKg} kg`, amount: price.laundry })
   }
+  for (const b of price.bulky ?? []) lines.push({ label: `${b.label} × ${b.qty}`, amount: b.qty * b.price })
   if (price.pickupFee) lines.push({ label: 'Pickup fee', amount: price.pickupFee })
   if (price.deliveryFee) lines.push({ label: 'Delivery fee', amount: price.deliveryFee })
   if (price.rushFee) lines.push({ label: 'Rush fee', amount: price.rushFee })

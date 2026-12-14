@@ -2,7 +2,7 @@
 // fetch() calls to the Express back end without touching components.
 // All business rules are checked here using src/utils — never trust the UI.
 
-import { formatPeso, orderPrice, orderTotal, ratesFromSettings, roundKg, sessionsFor, SERVICES } from '../utils/pricing.js'
+import { bulkyCount, bulkyFromSettings, formatPeso, orderPrice, orderTotal, ratesFromSettings, roundKg, sessionsFor, SERVICES } from '../utils/pricing.js'
 import {
   PAYMENT_METHODS,
   PAYMENT_OPTIONS,
@@ -159,6 +159,7 @@ export async function getOrderByTrackingCode(code) {
     collectedBy: collectorRole(order),
     rush: Boolean(order.rush),
     items: order.items ?? [],
+    bulky: order.bulky ?? [],
     rates: order.rates,
     price: orderPrice(order),
     steps: statusSteps(order).map(({ status, state }) => ({ status, state })),
@@ -280,6 +281,7 @@ export async function getAttention(now = new Date()) {
  * @param {string} [input.notes]
  * @param {boolean} [input.rush]      rush laundry: adds the rush fee
  * @param {{ name, qty }[]} [input.items]  list of clothes
+ * @param {Record<string, number>} [input.bulky]  bulky items picked, e.g. { comforter: 2 } (per-piece price from Settings)
  * @param {string} [input.promisedAt]  drop-off: when the customer was told to come back (ISO)
  */
 export async function createOrder(input) {
@@ -289,7 +291,9 @@ export async function createOrder(input) {
   if (!paymentOptionsFor(type, input.returnMethod ?? 'shop_pickup').some((p) => p.id === paymentOption)) {
     throw new Error('Choose when the customer will pay')
   }
-  if (type === 'drop_off' && !roundKg(input.kg)) throw new Error('Enter the weight')
+  const bulky = bulkyFromSettings(input.bulky, getData().settings)
+  // A drop-off needs clothes to weigh, or at least one bulky item (then 0 kg of clothes).
+  if (type === 'drop_off' && !roundKg(input.kg) && !bulky.length) throw new Error('Enter the weight, or add a bulky item')
   const deliveredDropOff = type === 'drop_off' && input.returnMethod === 'home_delivery'
   if (deliveredDropOff && !input.deliveryTo?.address?.trim()) throw new Error('Enter the delivery address')
   if (deliveredDropOff && !input.riderId) throw new Error('Choose a rider for the delivery')
@@ -340,7 +344,8 @@ export async function createOrder(input) {
       returnMethod: input.returnMethod ?? 'shop_pickup',
       service,
       rates: ratesFromSettings(service, data.settings),
-      kg: type === 'drop_off' ? Number(input.kg) : null,
+      kg: type === 'drop_off' ? Number(input.kg) || 0 : null,
+      bulky: bulkyFromSettings(input.bulky, data.settings),
       weighedBy: type === 'drop_off' ? 'staff' : null,
       weighedById: type === 'drop_off' ? input.by ?? null : null,
       weighedAt: type === 'drop_off' ? now : null,
@@ -507,10 +512,11 @@ export async function recordPayment(id, { method, reference = '', amount, by = n
  * @param {{ by?: 'staff' }} opts
  */
 export async function weighOrder(id, kg, { by = 'staff', userId = null, bags } = {}) {
-  if (!roundKg(kg)) throw new Error('Enter the weight')
   const updated = mutate((data) => {
     const order = findOrder(data, id)
     if (!canWeigh(order)) throw new Error("This order's weight can no longer be changed.")
+    // 0 kg is fine when the order is bulky items only (comforters…).
+    if (!roundKg(kg) && !(Number(kg) === 0 && kg !== '' && bulkyCount(order.bulky) > 0)) throw new Error('Enter the weight')
     order.kg = Number(kg)
     order.weighedBy = by
     order.weighedById = userId
@@ -573,7 +579,7 @@ export async function setClothes(id, items) {
  * Correct a received, unpaid order: service (re-priced from today's Settings),
  * bags, and the weight when it can still change (rule 8: not a rider's weight).
  */
-export async function editOrder(id, { service, kg, bags, rush, userId = null }) {
+export async function editOrder(id, { service, kg, bags, rush, bulky, userId = null }) {
   mutate((data) => {
     const order = findOrder(data, id)
     if (!canEditOrder(order)) throw new Error('Only received, unpaid orders can be edited.')
@@ -582,9 +588,13 @@ export async function editOrder(id, { service, kg, bags, rush, userId = null }) 
       order.service = service
       order.rates = ratesFromSettings(service, data.settings)
     }
+    if (bulky) {
+      // Re-priced from today's Settings, like a service change.
+      order.bulky = bulkyFromSettings(bulky, data.settings)
+    }
     if (kg != null && kg !== '' && Number(kg) !== order.kg) {
       if (!canWeigh(order)) throw new Error("This order's weight can no longer be changed.")
-      if (!roundKg(kg)) throw new Error('Enter the weight')
+      if (!roundKg(kg) && !(Number(kg) === 0 && bulkyCount(order.bulky) > 0)) throw new Error('Enter the weight')
       order.kg = Number(kg)
       order.weighedBy = 'staff'
       order.weighedById = userId
@@ -598,6 +608,7 @@ export async function editOrder(id, { service, kg, bags, rush, userId = null }) 
       if (!(Number(bags) >= 1)) throw new Error('Enter the number of bags')
       order.bags = Number(bags)
     }
+    if (order.kg === 0 && !bulkyCount(order.bulky)) throw new Error('Enter the weight, or keep at least one bulky item')
   })
   return getOrder(id)
 }

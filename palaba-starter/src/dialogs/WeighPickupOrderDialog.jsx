@@ -7,7 +7,7 @@ import Badge from '../components/Badge.jsx'
 import PriceLines from '../components/PriceLines.jsx'
 import { textToSend, weighOrder } from '../api/index.js'
 import { canWeigh, paymentOptionLabel } from '../utils/orderRules.js'
-import { orderPrice, roundKg, serviceLabel } from '../utils/pricing.js'
+import { bulkyCount, orderPrice, roundKg, serviceLabel } from '../utils/pricing.js'
 import { formatTime } from '../utils/format.js'
 import { ErrorNotice, useSubmit } from './shared.jsx'
 
@@ -19,7 +19,10 @@ export default function WeighPickupOrderDialog({ order, user, onClose, onDone })
   const [kg, setKg] = useState('')
   const { busy, error, run } = useSubmit()
   const allowed = canWeigh(order)
-  const preview = { ...order, kg: Number(kg) || null }
+  // Bulky items only (comforters…): 0 kg of clothes is a valid weight.
+  const bulkyOnly = bulkyCount(order.bulky) > 0
+  const weightOk = Boolean(roundKg(kg)) || (bulkyOnly && kg !== '' && Number(kg) === 0)
+  const preview = { ...order, kg: weightOk ? Number(kg) : null }
   const price = orderPrice(preview)
   const sendsText = Boolean(textToSend(order, 'weighed_by_staff'))
   const pickedUp = order.history?.find((h) => h.status === 'received')
@@ -27,7 +30,7 @@ export default function WeighPickupOrderDialog({ order, user, onClose, onDone })
   function submit() {
     run(async () => {
       await weighOrder(order.id, Number(kg), { by: 'staff', userId: user?.id })
-      onDone(`${order.id} weighed at ${roundKg(kg)} kg.${sendsText ? ' The customer was sent the amount due.' : ''}`)
+      onDone(`${order.id} weighed at ${roundKg(kg) ?? 0} kg.${sendsText ? ' The customer was sent the amount due.' : ''}`)
     })
   }
 
@@ -47,7 +50,7 @@ export default function WeighPickupOrderDialog({ order, user, onClose, onDone })
           <Button variant="secondary" onClick={onClose}>
             Cancel
           </Button>
-          <Button onClick={submit} disabled={busy || !allowed || !roundKg(kg)}>
+          <Button onClick={submit} disabled={busy || !allowed || !weightOk}>
             {sendsText ? 'Save and send text' : 'Save weight'}
           </Button>
         </>
@@ -79,7 +82,7 @@ export default function WeighPickupOrderDialog({ order, user, onClose, onDone })
             className="[&_input]:text-lg [&_input]:font-semibold"
             data-autofocus
           />
-          {roundKg(kg) ? (
+          {weightOk ? (
             <PriceLines price={price} service={order.service} sessionPrice={order.rates?.sessionPrice ?? 0} totalLabel="Amount due" />
           ) : (
             <p className="text-sm text-muted">Enter the weight to see the amount due.</p>

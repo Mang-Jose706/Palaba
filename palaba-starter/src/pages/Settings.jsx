@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import Tabs from '../components/Tabs.jsx'
 import TextButton from '../components/TextButton.jsx'
-import { Plus } from 'lucide-react'
+import { Plus, Trash2 } from 'lucide-react'
 import Badge from '../components/Badge.jsx'
 import Button from '../components/Button.jsx'
 import Card from '../components/Card.jsx'
@@ -144,6 +144,61 @@ function Unclaimed({ settings }) {
         options={[1, 2, 3, 4, 5, 7, 10, 14].map((d) => ({ value: String(d), label: `${d} ${d === 1 ? 'day' : 'days'}` }))}
       />
       <Flash msg={msg} />
+    </SectionCard>
+  )
+}
+
+/** Bulky items priced per piece (comforter, blanket…); each takes a washing slot. */
+function BulkyItems({ settings }) {
+  const [rows, setRows] = useState(() => (settings.bulkyItems ?? []).map((b) => ({ ...b, price: String(b.price) })))
+  const [msg, setMsg] = useFlash()
+  const set = (i, key, value) => setRows((r) => r.map((row, j) => (j === i ? { ...row, [key]: value } : row)))
+  async function save(e) {
+    e.preventDefault()
+    try {
+      const saved = await updateSettings({ bulkyItems: rows.map((r) => ({ id: r.id, label: r.label, price: Number(r.price) })) })
+      setRows(saved.bulkyItems.map((b) => ({ ...b, price: String(b.price) })))
+      setMsg({ tone: 'success', text: 'Bulky items saved. New prices apply to new orders.' })
+    } catch (err) {
+      setMsg({ tone: 'danger', text: err.message })
+    }
+  }
+  return (
+    <SectionCard title="Bulky items" subtitle="Priced per piece · each piece takes 1 washing slot">
+      <form onSubmit={save} noValidate className="flex flex-col gap-3">
+        {rows.length === 0 && <p className="text-sm text-muted">No bulky items. Add one, e.g. Comforter.</p>}
+        {rows.map((row, i) => (
+          <div key={row.id ?? `new-${i}`} className="grid grid-cols-[minmax(0,1fr)_7rem_auto] items-end gap-2">
+            <Input label={i === 0 ? 'Item' : undefined} aria-label="Item name" value={row.label} onChange={(e) => set(i, 'label', e.target.value)} placeholder="e.g. Comforter (king)" />
+            <Input
+              label={i === 0 ? 'Price' : undefined}
+              aria-label={`Price of ${row.label || 'item'}`}
+              type="number"
+              inputMode="numeric"
+              min="1"
+              icon={PesoIcon}
+              value={row.price}
+              onChange={(e) => set(i, 'price', e.target.value)}
+            />
+            <button
+              type="button"
+              onClick={() => setRows((r) => r.filter((_, j) => j !== i))}
+              aria-label={`Remove ${row.label || 'item'}`}
+              className={cx('mb-1 grid size-10 place-items-center rounded-control text-muted hover:bg-danger-bg hover:text-danger-fg', focusRing)}
+            >
+              <Trash2 className="size-4" aria-hidden="true" />
+            </button>
+          </div>
+        ))}
+        <TextButton className="self-start" onClick={() => setRows((r) => [...r, { label: '', price: '' }])}>
+          <Plus className="mr-1 size-4" aria-hidden="true" />
+          Add item
+        </TextButton>
+        <Button type="submit" fullWidth>
+          Save bulky items
+        </Button>
+        <Flash msg={msg} />
+      </form>
     </SectionCard>
   )
 }
@@ -404,6 +459,7 @@ export default function Settings() {
           {tabId === 'pricing' && (
             <div className="flex flex-col gap-6">
               <Prices settings={s} />
+              <BulkyItems settings={s} />
               <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-3">
                 <Fees settings={s} />
                 <Slots settings={s} />

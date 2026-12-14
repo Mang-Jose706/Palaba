@@ -4,14 +4,17 @@ import Badge, { OverdueBadge, PaymentBadge, StatusBadge, UnclaimedBadge } from '
 import { cx, focusRing } from './cx.js'
 import { isHomeDelivery, isOverdue, nextAction, openTripIssue } from '../utils/orderRules.js'
 import { formatShortDate, fromDateKey, toDateKey } from '../utils/format.js'
-import { roundKg, serviceLabel } from '../utils/pricing.js'
+import { bulkyCount, roundKg, serviceLabel } from '../utils/pricing.js'
 import { timeLabel } from '../utils/orderDisplay.js'
 import { useFromHere } from './backTo.js'
 
 /** "Wash, dry & fold · 6 kg" or "… · to weigh". */
 export function serviceSummary(order) {
   const kg = roundKg(order.kg)
-  return `${serviceLabel(order.service)} · ${kg ? `${kg} kg` : 'to weigh'}`
+  const pieces = bulkyCount(order.bulky)
+  const bulky = pieces ? (order.bulky.length === 1 ? `${order.bulky[0].qty} ${order.bulky[0].label.toLowerCase()}` : `${pieces} bulky items`) : ''
+  if (pieces && order.kg === 0) return `${serviceLabel(order.service)} · ${bulky}`
+  return `${serviceLabel(order.service)} · ${kg ? `${kg} kg` : 'to weigh'}${bulky ? ` + ${bulky}` : ''}`
 }
 
 /**

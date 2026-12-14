@@ -23,6 +23,14 @@ CREATE TABLE IF NOT EXISTS service_prices (
   price       DECIMAL(10,2) NOT NULL
 );
 
+-- Bulky items the shop prices per piece (comforter, blanket…); each takes a whole washing session.
+CREATE TABLE IF NOT EXISTS bulky_items (
+  id          VARCHAR(40)   NOT NULL PRIMARY KEY,
+  label       VARCHAR(80)   NOT NULL,
+  price       DECIMAL(10,2) NOT NULL,
+  sort_order  INT           NOT NULL DEFAULT 0
+);
+
 -- Owner, staff and riders.
 CREATE TABLE IF NOT EXISTS users (
   id                    VARCHAR(40)   NOT NULL PRIMARY KEY,
@@ -150,6 +158,18 @@ CREATE TABLE IF NOT EXISTS order_items (
   order_id  VARCHAR(20)   NOT NULL,
   name      VARCHAR(120)  NOT NULL,
   qty       INT           NOT NULL,
+  extra     JSON          NULL,
+  FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE
+);
+
+-- Bulky items on an order, with the price per piece copied when the order was made.
+CREATE TABLE IF NOT EXISTS order_bulky_items (
+  id        INT           NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  order_id  VARCHAR(20)   NOT NULL,
+  item_id   VARCHAR(40)   NOT NULL,
+  label     VARCHAR(80)   NOT NULL,
+  qty       INT           NOT NULL,
+  price     DECIMAL(10,2) NOT NULL,
   extra     JSON          NULL,
   FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE
 );
