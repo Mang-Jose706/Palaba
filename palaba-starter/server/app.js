@@ -141,6 +141,7 @@ export function createApp({ engine, sessions, limiter, logger = console, paymong
 
   const id = (req) => req.params.id
   const pinTries = new Map() // tracking code → times the pin was changed
+  const findTries = new Map() // visitor address → times they looked up an order
   const me = (req) => req.user.id
   const list = (v) => (v == null || v === '' ? undefined : String(v).split(','))
 
@@ -197,6 +198,14 @@ export function createApp({ engine, sessions, limiter, logger = console, paymong
     return api.pinLocationByTrackingCode(req.params.code, req.body ?? {})
   })
   route('get', '/api/shop-contact', 'public', () => api.getShopContact())
+  // "Track my order": order number + mobile → tracking code. Limited per visitor so numbers can't be guessed.
+  route('post', '/api/track/find', 'public', (req) => {
+    const now = Date.now()
+    const recent = (findTries.get(req.ip) ?? []).filter((t) => now - t < 15 * 60 * 1000)
+    if (recent.length >= 10) throw new HttpError(429, 'Too many tries. Wait 15 minutes, or call the shop.')
+    findTries.set(req.ip, [...recent, now])
+    return api.findTrackingCode(req.body ?? {})
+  })
 
   // Customer taps "Pay online" on the tracking page: a PayMongo checkout for the
   // order's exact total (the same link is reused while the total is unchanged).

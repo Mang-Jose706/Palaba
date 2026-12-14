@@ -25,6 +25,7 @@ import RiderDone from './pages/rider/RiderDone.jsx'
 import RiderAccount from './pages/rider/RiderAccount.jsx'
 
 import Tracking from './pages/track/Tracking.jsx'
+import FindOrder from './pages/track/FindOrder.jsx'
 import ForgotPassword from './pages/ForgotPassword.jsx'
 
 export default function App() {
@@ -75,6 +76,7 @@ export default function App() {
 
       {/* Customer tracking (no login) */}
       <Route path="/t/:code" element={<Tracking />} />
+      <Route path="/track" element={<FindOrder />} />
 
       <Route path="*" element={<NotFound />} />
     </Routes>

@@ -168,6 +168,16 @@ describe('changes go to the database', () => {
     expect((await call('PUT', `/api/track/${o.trackingCode}/pin`, { lat: 14.6, lng: 121 })).status).toBe(429)
   })
 
+  it('Track my order: order number + mobile opens tracking, with a limit on tries', async () => {
+    const o = sample.orders.find((x) => x.id === 'LT-1047')
+    const mobile = sample.customers.find((c) => c.id === o.customerId).mobile
+    const ok = await call('POST', '/api/track/find', { orderId: 'lt-1047', mobile })
+    expect(ok).toEqual({ status: 200, body: { code: o.trackingCode } })
+    expect((await call('POST', '/api/track/find', { orderId: 'LT-1047', mobile: '09999999999' })).status).toBe(400)
+    for (let i = 0; i < 8; i++) await call('POST', '/api/track/find', { orderId: 'LT-1047', mobile: '09999999999' })
+    expect((await call('POST', '/api/track/find', { orderId: 'LT-1047', mobile })).status).toBe(429)
+  })
+
   it('a rider can no longer share a live location', async () => {
     const rider = await login('jun', 'rider').catch(() => null)
     const res = await call('PUT', '/api/rider/trips/LT-1001/location', { lat: 1, lng: 1 }, rider)

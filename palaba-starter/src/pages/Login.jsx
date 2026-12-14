@@ -127,7 +127,12 @@ export default function Login() {
           {busy ? 'Logging in…' : 'Log in'}
         </Button>
       </form>
-
+      <p className="mt-6 border-t border-line pt-5 text-center text-sm text-muted">
+        Customer?{' '}
+        <Link to="/track" className={linkClass}>
+          Track your order
+        </Link>
+      </p>
     </AuthCard>
   )
 }

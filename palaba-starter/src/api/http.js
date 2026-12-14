@@ -129,6 +129,7 @@ export const resetPasswordWithCode = (username, { code, next }) => post('/auth/p
 
 export const getOrderByTrackingCode = (code) => get(`/track/${enc(code)}`)
 export const getShopContact = () => get('/shop-contact')
+export const findTrackingCode = ({ orderId, mobile }) => post('/track/find', { orderId, mobile })
 /** Start an online payment: returns PayMongo's checkout address. */
 export const payOnline = (code) => post(`/track/${enc(code)}/pay`)
 

@@ -192,6 +192,24 @@ export async function pinLocationByTrackingCode(code, { lat, lng, accuracy = nul
   return respond({ pinned: true, by: PIN_SOURCES.customer })
 }
 
+/**
+ * Public "Track my order": the customer types the order number and their
+ * mobile number, and gets the tracking code that opens /t/:code. Both must
+ * match, so knowing an order number alone shows nothing. One answer for every
+ * mismatch, so it doesn't reveal which part was wrong.
+ */
+export async function findTrackingCode({ orderId, mobile } = {}) {
+  const NOT_FOUND = 'No order matches that order number and mobile number. Check your claim slip or text.'
+  const digits = String(orderId ?? '').replace(/\D/g, '')
+  if (!digits) throw new Error('Enter your order number, e.g. LT-1047.')
+  if (!isValidMobile(mobile)) throw new Error('Enter the 11-digit mobile number you gave the shop, starting with 09.')
+  const data = getData()
+  const order = data.orders.find((o) => o.id.replace(/\D/g, '') === digits.replace(/^0+/, '') || o.id.replace(/\D/g, '') === digits)
+  const customer = order && data.customers.find((c) => c.id === order.customerId)
+  if (!order || !customer || normalizeMobile(customer.mobile) !== normalizeMobile(mobile)) throw new Error(NOT_FOUND)
+  return respond({ code: order.trackingCode })
+}
+
 /** Shop name and number for public pages (e.g. a tracking link that doesn't work). */
 export async function getShopContact() {
   const { settings } = getData()

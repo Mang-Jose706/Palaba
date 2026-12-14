@@ -103,8 +103,8 @@ export default function OrderCreated() {
             <div className="flex flex-wrap items-center gap-2 text-[13px] text-muted">
               <Badge tone="neutral">No text sent</Badge>
               <span>
-                The customer gets a text when the laundry is {o.returnMethod === 'home_delivery' ? 'out for delivery' : 'ready'}. Texts carry no
-                link (networks block them): the QR code on the slip opens tracking, or copy the link below and send it by chat.
+                The customer gets a text when the laundry is {o.returnMethod === 'home_delivery' ? 'out for delivery' : 'ready'}. They can track it with
+                the QR code on the slip, on the Track page (order number + mobile), or with the link below sent by chat.
               </span>
             </div>
           )}

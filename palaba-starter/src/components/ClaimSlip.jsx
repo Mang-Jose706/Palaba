@@ -37,6 +37,12 @@ export default function ClaimSlip({ order, settings, trackingUrl, className }) {
       </div>
 
       <p className="mt-3 text-center text-[32px] leading-10 font-bold tracking-tight text-navy">{order.id}</p>
+      {/* Texts can't carry links, so the slip says where to track by typing. */}
+      {trackingUrl && (
+        <p className="text-center text-[12px] text-muted">
+          Scan the code, or go to <span className="font-semibold text-navy">{trackingUrl.replace(/^https?:\/\//, '').replace(/\/t\/.*$/, '')}/track</span> and enter {order.id} and your mobile number.
+        </p>
+      )}
 
       <dl className="mt-5 flex flex-col gap-2.5 text-sm">
         {order.rush && <Row label="Priority"><strong>RUSH</strong></Row>}

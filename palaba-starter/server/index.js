@@ -10,7 +10,7 @@ import { createLoginLimiter, createSessionStore } from './sessions.js'
 import * as repo from './db/repository.js'
 import { paymongoFromEnv } from './paymongo.js'
 import { createPaymentSimulator } from './paymentSimulator.js'
-import { androidGatewayFromEnv } from './smsGateway.js'
+import { smsFromEnv } from './smsProvider.js'
 import { refreshTextStates, setSmsSender, setSmsStatusChecker, textsToFollow } from '../src/api/sms.js'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
@@ -46,8 +46,8 @@ async function main() {
         ? `Online payment: PayMongo ${paymongo.live ? 'LIVE' : 'test mode'}`
         : 'Online payment: off (set PAYMONGO_SIMULATOR=1, or add PayMongo keys, in server/.env)',
   )
-  // Customer texts go out through an Android phone running the SMS Gateway app.
-  const sms = androidGatewayFromEnv()
+  // Customer texts: Semaphore in production, or an Android phone (see server/smsProvider.js).
+  const sms = smsFromEnv()
   setSmsSender(sms)
   setSmsStatusChecker(sms?.status ?? null)
   // Follow texts the phone accepted until they are delivered or fail (every 10 s, only when some are on their way).
@@ -66,7 +66,7 @@ async function main() {
       }
     }, 10_000).unref()
   }
-  logger.info(sms ? `Texts: sent through the Android phone at ${sms.target}` : 'Texts: OFF (no SMS phone set up: add SMS_GATEWAY_URL in server/.env). Texts are recorded as not sent.')
+  logger.info(sms ? `Texts: sent through ${sms.target}${sms.allowsLinks ? ' (tracking links included)' : ' (no links: networks drop texts with links from a regular SIM)'}` : 'Texts: OFF (set SMS_PROVIDER=semaphore with SEMAPHORE_API_KEY, or SMS_GATEWAY_URL for an Android phone, in server/.env). Texts are recorded as not sent.')
   const app = createApp({ engine, sessions: createSessionStore(repo.getPool()), limiter: createLoginLimiter(), logger, paymongo, publicUrl: process.env.PUBLIC_URL })
 
   // After "npm run build", the same server also serves the app itself.

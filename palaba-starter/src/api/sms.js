@@ -9,6 +9,7 @@
 import { formatPeso, orderTotal, roundKg } from '../utils/pricing.js'
 import { formatLongDay, fromDateKey } from '../utils/format.js'
 import { getData, mutate } from './store.js'
+import { onlinePaymentsEnabled } from './online.js'
 
 export const TEXT_KINDS = {
   ready_for_pickup: 'Ready for pickup',
@@ -32,30 +33,42 @@ function payInstruction(order, shopPhone, ebankInfo) {
   return order.returnMethod === 'home_delivery' ? `${digital}, or pay the rider cash on delivery.` : `${digital}, or pay at the shop.`
 }
 
-// NO LINKS in texts: Philippine networks silently drop person-to-person texts
-// that contain a link (anti-scam filtering), even when the delivery report says
-// "Delivered". The tracking page is reached from the QR code on the claim slip,
-// or a link staff copy from Order details and send by chat.
 // "PHP 1,250", not "₱1,250": the ₱ sign switches a text to Unicode, which fits
 // only 70 characters per SMS instead of 160 (one text would cost 2-3 SMS).
 const smsPeso = (amount) => (amount == null ? 'to be confirmed' : formatPeso(amount).replace('₱', 'PHP '))
 
+// LINKS: Philippine networks silently drop person-to-person texts that contain
+// a link (anti-scam filtering), even when the delivery report says "Delivered".
+// So the tracking link is added only when the sender allows links (Semaphore, a
+// registered business sender). Otherwise the text points to the Track page by
+// order number (the address is on the claim slip, next to the QR code).
+export function textsCarryLinks() {
+  return Boolean(smsSender?.allowsLinks)
+}
+
 function messageFor(kind, order, shopName, shopPhone = '', ebankInfo = '', extra = {}) {
   const due = smsPeso(orderTotal(order))
   const call = shopPhone ? ` Questions? Call ${shopPhone}.` : ''
+  const withLink = extra.withLink ?? textsCarryLinks()
+  const link = trackingLink(order)
+  const track = withLink ? ` Track: ${link}` : ''
+  const day = order.pickup?.date ? formatLongDay(fromDateKey(order.pickup.date)) : 'the scheduled day'
   switch (kind) {
     case 'ready_for_pickup':
       return order.payment
-        ? `${shopName}: Your laundry ${order.id} is ready for pickup. It's paid.`
-        : `${shopName}: Your laundry ${order.id} is ready for pickup. Amount due: ${due}.`
+        ? `${shopName}: Your laundry ${order.id} is ready for pickup. It's paid.${track}`
+        : `${shopName}: Your laundry ${order.id} is ready for pickup. Amount due: ${due}.${track}`
     case 'pickup_scheduled':
-      return `${shopName}: Pickup for ${order.id} is set on ${order.pickup?.date ? formatLongDay(fromDateKey(order.pickup.date)) : 'the scheduled day'}. Please keep your phone on, our rider may call.${call}`
+      return withLink
+        ? `${shopName}: Pickup for ${order.id} is set on ${day}. Pin your exact location and track: ${link}`
+        : `${shopName}: Pickup for ${order.id} is set on ${day}. Track it on our website with order no. ${order.id}.${call}`
     case 'out_for_delivery':
       return order.payment
-        ? `${shopName}: Your laundry ${order.id} is on the way.`
-        : `${shopName}: Your laundry ${order.id} is on the way. Please prepare ${due}.`
+        ? `${shopName}: Your laundry ${order.id} is on the way.${track}`
+        : `${shopName}: Your laundry ${order.id} is on the way. Please prepare ${due}.${track}`
     case 'amount_after_weighing':
-      return `${shopName}: Your laundry ${order.id} weighs ${roundKg(order.kg)} kg. Amount due: ${due}. ${payInstruction(order, shopPhone, ebankInfo)}`
+      if (withLink && onlinePaymentsEnabled()) return `${shopName}: Your laundry ${order.id} weighs ${roundKg(order.kg)} kg. Amount due: ${due}. Pay online (GCash, Maya or card): ${link}`
+      return `${shopName}: Your laundry ${order.id} weighs ${roundKg(order.kg)} kg. Amount due: ${due}. ${payInstruction(order, shopPhone, ebankInfo)}${track}`
     case 'order_received':
       return `${shopName}: We received your laundry ${order.id}.`
     case 'washing_started':
@@ -107,8 +120,8 @@ export function textToSend(order, event) {
 }
 
 /** The exact text a customer would get (for previews in dialogs). */
-export function previewOrderText(kind, order, settings = getData().settings) {
-  return messageFor(kind, order, settings.shopName || 'Your laundry shop', settings.shopPhone, settings.ebankInfo)
+export function previewOrderText(kind, order, settings = getData().settings, { withLink } = {}) {
+  return messageFor(kind, order, settings.shopName || 'Your laundry shop', settings.shopPhone, settings.ebankInfo, { withLink })
 }
 
 /** Texts the system always sends (rule 5: only when the customer must act). Order received and Washing started are never sent. */
@@ -200,7 +213,9 @@ export function textsToFollow(data = getData(), now = new Date()) {
   const list = []
   for (const o of data.orders) {
     for (const t of o.texts ?? []) {
-      if (t.gatewayId && ['queued', 'sent'].includes(t.state) && new Date(t.at).getTime() > since) list.push({ orderId: o.id, gatewayId: t.gatewayId })
+      // Semaphore reports no handset delivery: for it, "sent" is final.
+      const open = smsSender?.finalOnSent ? ['queued'] : ['queued', 'sent']
+      if (t.gatewayId && open.includes(t.state) && new Date(t.at).getTime() > since) list.push({ orderId: o.id, gatewayId: t.gatewayId })
     }
   }
   return list

@@ -55,7 +55,8 @@ export function androidGatewayFromEnv(env = process.env, { fetchImpl = fetch } =
     return { state: m?.state ?? r.state, error: r.error ?? m?.error ?? null }
   }
 
-  sendSms.target = base
+  sendSms.target = `the Android phone at ${base}`
+  sendSms.allowsLinks = false // regular SIM: networks drop texts with links
   sendSms.status = status
   return sendSms
 }
