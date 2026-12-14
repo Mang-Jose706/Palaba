@@ -14,7 +14,7 @@ const MAX_RESULTS = 6
  *
  * @param {{ value: string, onChange: (text: string) => void, onSelect: (customer: object) => void, error?: string, hint?: string, selectedId?: string }} props
  */
-export default function CustomerSearchInput({ value, onChange, onSelect, error, hint, selectedId, label = 'Name' }) {
+export default function CustomerSearchInput({ value, onChange, onSelect, error, hint, selectedId, label = 'Name', end }) {
   const listId = useId()
   const [open, setOpen] = useState(false)
   const [results, setResults] = useState([])
@@ -94,6 +94,7 @@ export default function CustomerSearchInput({ value, onChange, onSelect, error, 
         aria-activedescendant={showList && results.length ? optionId(active) : undefined}
         error={error}
         hint={hint}
+        end={end}
       />
       {showList && (
         <ul

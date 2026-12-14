@@ -53,6 +53,24 @@ function Section({ title, children }) {
   )
 }
 
+/**
+ * X inside a field. With a saved customer selected it clears the whole
+ * customer (start a new one); otherwise just that field.
+ */
+function ClearButton({ label, onClick }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={label}
+      title={label}
+      className={cx('mr-2 grid size-8 place-items-center rounded-full text-muted hover:bg-tint hover:text-navy', focusRing)}
+    >
+      <X className="size-4" aria-hidden="true" />
+    </button>
+  )
+}
+
 function ReviewRow({ label, children }) {
   return (
     <div className="flex justify-between gap-4 text-sm">
@@ -442,10 +460,10 @@ export default function NewOrder() {
 
           {step === 1 && (
             <>
-              <Section title="How does the laundry get to the shop?">
+              <Section title="Order type">
                 <ChoiceCards label="To the shop" options={TYPES} value={type} onChange={switchType} />
               </Section>
-              <Section title="How does it get back?">
+              <Section title="Delivery type">
                 <ChoiceCards label="Back to the customer" options={RETURN_METHODS} value={returnMethod} onChange={setReturnMethod} />
               </Section>
             </>
@@ -471,6 +489,7 @@ export default function NewOrder() {
                           ? `Returning customer · ${returning.orderCount} ${returning.orderCount === 1 ? 'order' : 'orders'}`
                           : ''
                     }
+                    end={name && <ClearButton label="Clear name" onClick={() => (returning ? clearCustomer() : setName(''))} />}
                   />
                   <Input
                     label="Mobile"
@@ -482,17 +501,9 @@ export default function NewOrder() {
                     onBlur={() => isValidMobile(mobile) && setMobile(formatMobile(mobile))}
                     error={errors.mobile}
                     hint={mobileChanged ? `Their saved number ${formatMobile(returning.mobile)} will be updated.` : undefined}
+                    end={mobile && <ClearButton label="Clear mobile number" onClick={() => (returning ? clearCustomer() : setMobile(''))} />}
                   />
                 </div>
-                {returning && (
-                  <button
-                    type="button"
-                    onClick={clearCustomer}
-                    className="self-start rounded-control px-1 text-sm font-medium text-accent hover:underline focus-visible:outline-2 focus-visible:outline-accent"
-                  >
-                    Not {returning.name}? Start a new customer
-                  </button>
-                )}
               </Section>
               {isPickup && (
                 <Section title="Pickup address">
@@ -656,7 +667,6 @@ export default function NewOrder() {
         {/* Footer: running summary + Back / Next */}
         <footer className="flex shrink-0 flex-wrap items-center gap-3 border-t border-line px-5 py-3 md:px-6">
           <p className="min-w-0 flex-1 truncate text-sm text-muted" aria-live="polite">
-            {summary}
           </p>
           {step > 1 && (
             <Button variant="secondary" onClick={() => goTo(step - 1)} disabled={busy}>
