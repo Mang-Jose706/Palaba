@@ -46,21 +46,21 @@ The purpose of Palaba is to give a small laundry shop one connected system that 
 | Shop Owner | Runs the shop | Does all staff tasks, sets prices, and reads reports. |
 | Staff | Front desk | Creates orders, weighs, records payment, and releases. |
 | Rider | Pickup and delivery | Handles pickups and deliveries on a phone; never weighs. |
-| Customer | Owns the laundry | Tracks the order by link, with no login. |
-| Semaphore | External SMS partner | Delivers the texts Palaba requests. |
+| Customer | Owns the laundry | Tracks the order with no login (QR code on the slip, or order number and mobile number), and pins their location. |
+| SMS provider | External | Delivers the texts Palaba requests: Semaphore in production, an Android phone for the demo. |
 
 ## 5. Subsystems to Integrate
 
 | Subsystem | Function | Integration Role |
 |---|---|---|
 | Order Management | Creates orders and changes statuses. | Core service that all others use. |
-| Pricing & Payment | Computes price from the shop weight and records full payment (cash, or e-wallet with a reference number). No payment gateway. | One shared price function; "paid" unlocks release. |
-| Rider Pickup & Delivery | Lists trips, marks pickups, and collects payment on delivery. | Uses the same orders through the API. |
-| Customer Tracking | Shows progress at `/t/<code>`. | Read-only view of the order. |
-| SMS Notification (Semaphore, external) | Sends Ready, Pickup scheduled, Out for delivery, and Amount after weighing texts. | Order events trigger texts. [Planned] |
-| Central Database (MySQL, planned) | Stores all shop data. | One source of truth behind a REST API. |
+| Pricing & Payment | Computes price from the shop weight, service, and bulky items, and records full payment (cash, e-wallet with a reference number, or online through PayMongo). | One shared price function; "paid" unlocks release. |
+| Rider Pickup & Delivery | Lists trips, marks pickups, collects cash on delivery (staff record it), and pins the customer's location. | Uses the same orders through the API. |
+| Customer Tracking | Shows progress at `/t/<code>`, found by QR code or by order number and mobile number at `/track`. | Read-only view of the order, plus the location pin. |
+| SMS Notification (Semaphore or Android phone, external) | Sends Pickup scheduled, Amount after weighing, Ready, Out for delivery, and Payment received texts, and follows each until it is delivered. | Order status changes trigger texts. |
+| Central Database (MySQL) | Stores all shop data. | One source of truth behind a REST API (Express). |
 
-*Now:* the prototype saves data in the browser and only logs texts. Express and MySQL are planned.
+*Now:* all subsystems are built: a React app, an Express REST API, and a MySQL database. Texts go out through an Android phone for the demo; Semaphore is the production choice.
 
 ## 6. Integration Challenges Addressed
 
@@ -68,9 +68,9 @@ The purpose of Palaba is to give a small laundry shop one connected system that 
 |---|---|---|
 | Data silos and trips | Details sit in a notebook, chat, and memory. | One MySQL database behind a REST API. |
 | Manual pricing | Hand-computed prices cause mistakes. | One pricing function. Sample: ₱175 per session (sample value). |
-| Customers not knowing when laundry is ready | Customers call or return to ask. | A status change publishes an event that the SMS subsystem subscribes to (publish-subscribe). The tracking page fetches the current status on request (request-response). |
+| Customers not knowing when laundry is ready | Customers call or return to ask. | A status change triggers the SMS subsystem, which texts only when the customer must act. The tracking page fetches the current status on request (request-response). |
 | Unpaid releases | Laundry may be handed over unpaid. | The API blocks Claimed or Delivered until paid. |
-| SMS cost and reliability | Texts cost money and may fail. | Texts only when the customer must act, sent through a message queue with retry (planned). |
+| SMS cost and reliability | Texts cost money and may fail; networks drop texts with links from a regular SIM. | Texts only when the customer must act, in plain characters (one SMS each). Each text is followed until delivered; a failed text shows in Needs attention and staff can send it again. Links go out only through Semaphore, a registered sender. |
 
 ## 7. References
 

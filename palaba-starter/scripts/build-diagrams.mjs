@@ -2,6 +2,8 @@
 // Usage (from the project folder): node scripts/build-diagrams.mjs
 // The SVG files are the diagram sources. Each one is exported to PNG (white background, 2x).
 import { writeFileSync } from 'node:fs'
+// Figures 1 (architecture) and 2 (DFD) are now drawn by build-architecture.mjs and
+// build-clear-diagrams.mjs; pass --old to also write the Phase 1 versions.
 
 const OUT = 'docs/sia101/diagrams/'
 const NAVY = '#232F5C'
@@ -122,7 +124,7 @@ class Diagram {
   d.note(16, 506, 'Legend', { size: 15.5, weight: 700, anchor: 'start' })
   d.box('l1', 16, 518, 170, 40, 'Built (prototype)')
   d.box('l2', 206, 518, 110, 40, 'Planned', { dashed: true })
-  d.save('architecture.svg')
+  if (process.argv.includes('--old')) d.save('architecture.svg') // replaced: see the file header
 }
 
 // Print size note for the flows: 700 px canvas shown 5.4 in wide -> 17 px = 9.4 pt, 16 px = 8.9 pt.
@@ -138,7 +140,7 @@ class Diagram {
   d.box('d', 60, 308, 340, 36, 'Start washing (In progress)')
   d.box('r', 60, 368, 340, 52, 'Mark ready (Ready;\ntext sent)')
   d.box('p', 90, 444, 280, 84, 'Paid in full?', { kind: 'diamond' })
-  d.box('q', 500, 452, 180, 68, 'Staff or rider\nrecords full\npayment')
+  d.box('q', 500, 452, 180, 68, 'Staff record the\nfull payment (rider\ncash handed in)')
   d.box('l', 60, 552, 340, 52, 'Release at the shop (Claimed), or\nthe rider delivers it (Delivered)')
   d.box('e2', 100, 628, 260, 34, 'End: Claimed or Delivered', { kind: 'oval' })
   const B = d.b
@@ -159,14 +161,14 @@ class Diagram {
   const d = new Diagram(700, 700, 17, 16)
   d.box('s', 220, 6, 260, 34, 'Start: home pickup asked', { kind: 'oval' })
   d.box('a', 40, 62, 620, 52, 'Staff books the pickup (date, address, rider). The customer\ngets a Pickup scheduled text. The order starts as Unpaid.')
-  d.box('b', 100, 138, 500, 52, 'The rider picks up the laundry only\n(the rider never weighs)')
+  d.box('b', 100, 138, 500, 52, 'The rider picks up the laundry only (never\nweighs); pins the home if it has no pin')
   d.box('c', 40, 214, 620, 52, 'Staff weigh it at the shop and set the price. The customer\ngets the amount text with the shop e-wallet details.')
   d.box('r', 100, 290, 500, 52, 'Laundry washed (In progress, then Ready)')
   d.box('h', 210, 366, 280, 76, 'Home delivery?', { kind: 'diamond' })
   d.box('e0', 530, 374, 160, 60, 'End: Claimed at\nshop (Figure 3)', { kind: 'oval' })
   d.box('o', 100, 466, 500, 52, 'Staff sends it out (Out for delivery);\ntext sent to the customer')
   d.box('p', 210, 542, 280, 76, 'Paid in full?', { kind: 'diamond' })
-  d.box('q', 530, 540, 160, 80, 'Rider collects:\ncash, or GCash or\nMaya with reference')
+  d.box('q', 530, 540, 160, 80, 'Rider collects the\nfull amount in cash;\nstaff record it later')
   d.box('v', 210, 642, 280, 36, 'Rider marks Delivered')
   d.arrow([[350, 40], [350, 62]])
   d.arrow([[350, 114], [350, 138]])
@@ -183,34 +185,37 @@ class Diagram {
 }
 
 // ───────── Figure 5: notification flow (top to bottom) ─────────
+// As built: rule 5 decides; the text goes to the SMS provider (Semaphore in
+// production, an Android phone for the demo); the server follows its status;
+// a failed or stuck text shows in Needs attention and staff can send it again.
 {
-  const d = new Diagram(700, 820, 17, 16)
+  const d = new Diagram(700, 800, 17, 16)
   d.box('s', 100, 6, 260, 34, 'Start: order status changes', { kind: 'oval' })
-  d.box('a', 40, 64, 380, 64, 'Order Management publishes an\norder.status_changed event (planned)', { dashed: true })
-  d.box('b', 80, 152, 300, 84, 'Does this event\nneed a text?', { kind: 'diamond' })
-  d.box('n', 480, 160, 190, 68, 'End: no text sent', { kind: 'oval' })
-  d.box('c', 80, 260, 300, 92, 'Has the customer a\nmobile number?', { kind: 'diamond' })
-  d.box('d', 40, 376, 380, 52, 'SMS Notification adds a job to\nthe SMS outbox (planned)', { dashed: true })
-  d.box('e', 40, 452, 380, 36, 'Send the job to Semaphore (planned)', { dashed: true })
-  d.box('f', 110, 512, 240, 76, 'Sent OK?', { kind: 'diamond' })
-  d.box('g', 440, 520, 240, 60, 'End: job sent (kept in\nthe order text log)', { kind: 'oval' })
-  d.box('h', 110, 612, 240, 76, 'Retries left?', { kind: 'diamond' })
-  d.box('w', 440, 618, 240, 64, 'Wait, then try again\n(count and delay:\nTO CONFIRM)')
-  d.box('i', 90, 712, 280, 36, 'Mark job failed')
-  d.box('e1', 150, 770, 160, 34, 'End', { kind: 'oval' })
-  d.arrow([[230, 40], [230, 64]]); d.arrow([[230, 128], [230, 152]])
-  d.arrow([[380, 194], [480, 194]], 'No', 430, 182)
-  d.arrow([[230, 236], [230, 260]], 'Yes', 254, 248)
-  d.arrow([[380, 306], [575, 306], [575, 228]], 'No', 470, 294)
-  d.arrow([[230, 352], [230, 376]], 'Yes', 254, 364)
-  d.arrow([[230, 428], [230, 452]])
-  d.arrow([[230, 488], [230, 512]])
-  d.arrow([[350, 550], [440, 550]], 'Yes', 395, 538)
-  d.arrow([[230, 588], [230, 612]], 'No', 254, 600)
-  d.arrow([[350, 650], [440, 650]], 'Yes', 395, 638)
-  d.arrow([[680, 650], [692, 650], [692, 470], [420, 470]], 'retry', 640, 458)
-  d.arrow([[230, 688], [230, 712]], 'No', 254, 700)
-  d.arrow([[230, 748], [230, 770]])
+  d.box('b', 70, 64, 320, 90, 'Does the customer\nneed to act?', { kind: 'diamond' })
+  d.box('n', 480, 75, 190, 68, 'End: no text sent', { kind: 'oval' })
+  d.box('c', 80, 178, 300, 88, 'Has the customer a\nmobile number?', { kind: 'diamond' })
+  d.box('d', 40, 290, 380, 52, 'Write the text: order no. and amount\n(tracking link only with Semaphore)')
+  d.box('e', 40, 366, 380, 52, 'Send it to the SMS provider\n(Semaphore, or an Android phone)')
+  d.box('f', 110, 442, 240, 76, 'Accepted?', { kind: 'diamond' })
+  d.box('x', 470, 442, 220, 76, 'Mark it "Not sent"\nwith the reason; show\nin Needs attention')
+  d.box('y', 470, 360, 220, 56, 'Staff call the customer,\nor press Send again')
+  d.box('g', 40, 542, 380, 52, 'Save the text (D6) and ask the\nprovider for its status every 10 s')
+  d.box('i', 80, 618, 300, 90, 'Delivered within 2 min?\n(Semaphore: Sent)', { kind: 'diamond' })
+  d.box('e1', 120, 732, 220, 40, 'End: text delivered', { kind: 'oval' })
+  d.arrow([[230, 40], [230, 64]])
+  d.arrow([[390, 109], [480, 109]], 'No', 435, 97)
+  d.arrow([[230, 154], [230, 178]], 'Yes', 254, 166)
+  d.arrow([[380, 222], [575, 222], [575, 143]], 'No', 470, 210)
+  d.arrow([[230, 266], [230, 290]], 'Yes', 254, 278)
+  d.arrow([[230, 342], [230, 366]])
+  d.arrow([[230, 418], [230, 442]])
+  d.arrow([[350, 480], [470, 480]], 'No', 410, 468)
+  d.arrow([[230, 518], [230, 542]], 'Yes', 254, 530)
+  d.arrow([[230, 594], [230, 618]])
+  d.arrow([[230, 708], [230, 732]], 'Yes', 254, 720)
+  d.arrow([[380, 663], [580, 663], [580, 518]], 'No', 470, 651)
+  d.arrow([[580, 442], [580, 416]])
+  d.arrow([[470, 392], [420, 392]])
   d.save('flow-notification.svg')
 }
 
@@ -255,5 +260,5 @@ class Diagram {
   A([[190, 825], [790, 825]], 'tracking code', 0.5)
   A([[790, 858], [190, 858]], 'order progress (public view)', 0.5)
   A([[1170, 440], [1140, 440], [1140, 850], [1040, 850]], 'order status', 0.8)
-  d.save('dfd-level1.svg')
+  if (process.argv.includes('--old')) d.save('dfd-level1.svg') // replaced: see the file header
 }

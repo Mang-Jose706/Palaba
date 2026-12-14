@@ -219,7 +219,7 @@ ${this.front.join('\n')}
   d.front.push(d.text(668, 935, 'Planned, not built yet', { size: 18, anchor: 'start' }))
   d.arrow([[290, 980], [354, 980]], { color: NAVY, start: true })
   d.front.push(d.text(368, 980, 'Request and response, or read / write', { size: 18, anchor: 'start' }))
-  d.save('architecture-clear.svg')
+  if (process.argv.includes('--old')) d.save('architecture-clear.svg') // replaced by build-architecture.mjs (architecture-phase2)
 }
 
 // ═══════════════════════════ LEVEL 1 DFD ═══════════════════════════
@@ -263,9 +263,9 @@ ${this.front.join('\n')}
   store(1400, 275, 320, 70, 'D3', 'Payments')
   store(1400, 365, 320, 70, 'D2', 'Customers')
   store(1400, 585, 320, 70, 'D1', 'Orders')
-  store(1400, 1045, 320, 70, 'D6', 'SMS Outbox\n(planned)', true)
-  // Semaphore (external, planned)
-  ent(1400, 925, 320, 84, ['Semaphore', 'external SMS service (planned)'], { dashed: true, stroke: AMBER, fill: '#FFF7E0', color: AMBER, titleLines: 1, subSize: 17, size: 22 })
+  store(1400, 1045, 320, 70, 'D6', 'Texts\n(sent, status)')
+  // SMS provider (external)
+  ent(1400, 925, 320, 84, ['SMS provider', 'Semaphore or Android phone'], { titleLines: 1, subSize: 17, size: 22 })
 
   // ── flows ──
   const F = (pts, label, lx, ly, o = {}) => {
@@ -277,9 +277,9 @@ ${this.front.join('\n')}
   d.label(375, 66, ['login, prices, fees,', 'e-wallet details'])
   F([[270, 350], [480, 350]], ['new order, status,', 'payment'], 375, 322)
   F([[480, 386], [270, 386]], ['order list,', 'claim slip'], 375, 418)
-  F([[270, 850], [480, 850]], ['bags, trip result,', 'payment'], 375, 822)
+  F([[270, 850], [480, 850]], ['bags, trip result,', 'cash collected, pin'], 375, 822)
   F([[480, 892], [270, 892]], 'trips for today', 375, 916)
-  F([[270, 600], [480, 600]], 'tracking code', 375, 578)
+  F([[270, 600], [480, 600]], ['order no. + mobile,', 'location pin'], 375, 572)
   F([[480, 642], [270, 642]], ['order progress', '(public view)'], 375, 668)
   // login from Staff and Rider to 6.0 (left bus)
   d.arrow([[60, 340], [26, 340], [26, 24], [620, 24], [620, 50]], {})
@@ -302,15 +302,15 @@ ${this.front.join('\n')}
   F([[1400, 627], [760, 627]], 'order status', 1130, 627)
   // 3.0 with D1
   F([[760, 872], [1320, 872], [1320, 648], [1400, 648]], 'trip status', 1100, 872, { start: true })
-  // rider payment goes to 2.0
-  F([[760, 838], [875, 838], [875, 335], [1000, 335], [1000, 295]], 'payment', 875, 780)
+  // 4.0 saves the customer's location pin (D2)
+  F([[760, 580], [1250, 580], [1250, 393], [1400, 393]], 'location pin', 1040, 580)
   // status events to 5.0
   F([[580, 420], [580, 490], [815, 490], [815, 1040], [910, 1040]], 'status event', 815, 730, { color: PURPLE })
   F([[620, 940], [620, 1000], [910, 1000]], 'status event', 700, 1000, { color: PURPLE })
-  // 5.0 to D6 and Semaphore
-  F([[1190, 1066], [1400, 1066]], 'SMS job', 1295, 1066, { dashed: true })
-  F([[1190, 960], [1400, 960]], ['message', '(number, text)'], 1295, 932, { dashed: true })
-  F([[1400, 990], [1190, 990]], 'delivery result', 1295, 1014, { dashed: true })
+  // 5.0 to D6 and the SMS provider
+  F([[1190, 1066], [1400, 1066]], 'text record', 1295, 1066, { start: true })
+  F([[1190, 960], [1400, 960]], ['message', '(number, text)'], 1295, 932)
+  F([[1400, 990], [1190, 990]], 'delivery status', 1295, 1014)
 
   // legend
   d.zone(60, 975, 470, 165, { fill: '#FFFFFF', stroke: '#C9D2E3' })
@@ -325,8 +325,6 @@ ${this.front.join('\n')}
   d.front.push(d.text(404, 1089, 'Data flow', { size: 17, anchor: 'start' }))
   d.arrow([[340, 1055], [392, 1055]], { color: PURPLE })
   d.front.push(d.text(404, 1055, 'Status event', { size: 17, anchor: 'start' }))
-  d.arrow([[340, 1021], [392, 1021]], { color: AMBER, dashed: true })
-  d.front.push(d.text(404, 1021, 'Planned', { size: 17, anchor: 'start' }))
   d.front.push(d.text(78, 1124, 'A small arc: two flows cross, not connected.', { size: 16, anchor: 'start', fill: GRAY }))
   d.save('dfd-level1-clear.svg')
 }

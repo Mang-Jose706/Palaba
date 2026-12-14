@@ -45,11 +45,11 @@
 <line x1="1400" y1="585" x2="1400" y2="655" stroke="#1B2A5E" stroke-width="2.5"/>
 <line x1="1464" y1="585" x2="1464" y2="655" stroke="#1B2A5E" stroke-width="2"/>
 <rect x="1400" y="1045" width="320" height="70" fill="#FFF9E5" fill-opacity="0.9" stroke="none"/>
-<line x1="1400" y1="1045" x2="1720" y2="1045" stroke="#1B2A5E" stroke-width="2.5" stroke-dasharray="10 6"/>
-<line x1="1400" y1="1115" x2="1720" y2="1115" stroke="#1B2A5E" stroke-width="2.5" stroke-dasharray="10 6"/>
-<line x1="1400" y1="1045" x2="1400" y2="1115" stroke="#1B2A5E" stroke-width="2.5" stroke-dasharray="10 6"/>
-<line x1="1464" y1="1045" x2="1464" y2="1115" stroke="#1B2A5E" stroke-width="2" stroke-dasharray="10 6"/>
-<rect x="1400" y="925" width="320" height="84" rx="4" fill="#FFF7E0" stroke="#B45309" stroke-width="2.5" stroke-dasharray="10 6"/>
+<line x1="1400" y1="1045" x2="1720" y2="1045" stroke="#1B2A5E" stroke-width="2.5"/>
+<line x1="1400" y1="1115" x2="1720" y2="1115" stroke="#1B2A5E" stroke-width="2.5"/>
+<line x1="1400" y1="1045" x2="1400" y2="1115" stroke="#1B2A5E" stroke-width="2.5"/>
+<line x1="1464" y1="1045" x2="1464" y2="1115" stroke="#1B2A5E" stroke-width="2"/>
+<rect x="1400" y="925" width="320" height="84" rx="4" fill="#EEF1F6" stroke="#1B2A5E" stroke-width="2.5"/>
 <rect x="60" y="975" width="470" height="165" rx="18" fill="#FFFFFF" stroke="#C9D2E3" stroke-width="1.5"/>
 <rect x="80" y="1009" width="60" height="24" rx="3" fill="#EEF1F6" stroke="#1B2A5E" stroke-width="2.5"/>
 <rect x="80" y="1043" width="60" height="24" rx="8" fill="#E8F0FE" stroke="#1B2A5E" stroke-width="2"/>
@@ -69,19 +69,18 @@
 <path d="M910 262 L640 262 L640 300" fill="none" stroke="#1B2A5E" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#m1B2A5E)"/>
 <path d="M1450 195 L1450 228 L1190 228" fill="none" stroke="#1B2A5E" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#m1B2A5E)"/>
 <path d="M1190 290 L1400 290" fill="none" stroke="#1B2A5E" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#m1B2A5E)"/>
-<path d="M760 372 L867 372 A8 8 0 0 1 883 372 L1400 372" fill="none" stroke="#1B2A5E" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#m1B2A5E)" marker-start="url(#m1B2A5E)"/>
-<path d="M760 414 L867 414 A8 8 0 0 1 883 414 L1320 414 L1320 600 L1400 600" fill="none" stroke="#1B2A5E" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#m1B2A5E)" marker-start="url(#m1B2A5E)"/>
-<path d="M1400 627 L883 627 A8 8 0 0 0 867 627 L823 627 A8 8 0 0 0 807 627 L760 627" fill="none" stroke="#1B2A5E" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#m1B2A5E)"/>
+<path d="M760 372 L1400 372" fill="none" stroke="#1B2A5E" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#m1B2A5E)" marker-start="url(#m1B2A5E)"/>
+<path d="M760 414 L1242 414 A8 8 0 0 1 1258 414 L1320 414 L1320 600 L1400 600" fill="none" stroke="#1B2A5E" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#m1B2A5E)" marker-start="url(#m1B2A5E)"/>
+<path d="M1400 627 L823 627 A8 8 0 0 0 807 627 L760 627" fill="none" stroke="#1B2A5E" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#m1B2A5E)"/>
 <path d="M760 872 L807 872 A8 8 0 0 1 823 872 L1320 872 L1320 648 L1400 648" fill="none" stroke="#1B2A5E" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#m1B2A5E)" marker-start="url(#m1B2A5E)"/>
-<path d="M760 838 L807 838 A8 8 0 0 1 823 838 L875 838 L875 335 L1000 335 L1000 295" fill="none" stroke="#1B2A5E" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#m1B2A5E)"/>
+<path d="M760 580 L807 580 A8 8 0 0 1 823 580 L1250 580 L1250 393 L1400 393" fill="none" stroke="#1B2A5E" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#m1B2A5E)"/>
 <path d="M580 420 L580 490 L815 490 L815 1040 L910 1040" fill="none" stroke="#7C3AED" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#m7C3AED)"/>
 <path d="M620 940 L620 1000 L807 1000 A8 8 0 0 1 823 1000 L910 1000" fill="none" stroke="#7C3AED" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#m7C3AED)"/>
-<path d="M1190 1066 L1400 1066" fill="none" stroke="#1B2A5E" stroke-width="2.6" stroke-linejoin="round" stroke-dasharray="11 7" marker-end="url(#m1B2A5E)"/>
-<path d="M1190 960 L1400 960" fill="none" stroke="#1B2A5E" stroke-width="2.6" stroke-linejoin="round" stroke-dasharray="11 7" marker-end="url(#m1B2A5E)"/>
-<path d="M1400 990 L1190 990" fill="none" stroke="#1B2A5E" stroke-width="2.6" stroke-linejoin="round" stroke-dasharray="11 7" marker-end="url(#m1B2A5E)"/>
+<path d="M1190 1066 L1400 1066" fill="none" stroke="#1B2A5E" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#m1B2A5E)" marker-start="url(#m1B2A5E)"/>
+<path d="M1190 960 L1400 960" fill="none" stroke="#1B2A5E" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#m1B2A5E)"/>
+<path d="M1400 990 L1190 990" fill="none" stroke="#1B2A5E" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#m1B2A5E)"/>
 <path d="M340 1089 L392 1089" fill="none" stroke="#1B2A5E" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#m1B2A5E)"/>
 <path d="M340 1055 L392 1055" fill="none" stroke="#7C3AED" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#m7C3AED)"/>
-<path d="M340 1021 L392 1021" fill="none" stroke="#B45309" stroke-width="2.6" stroke-linejoin="round" stroke-dasharray="11 7" marker-end="url(#mB45309)"/>
 <text text-anchor="middle" font-size="21" font-weight="700" fill="#1B2A5E"><tspan x="165" y="117.3">Owner</tspan></text>
 <text text-anchor="middle" font-size="21" font-weight="700" fill="#1B2A5E"><tspan x="165" y="367.4">Staff</tspan></text>
 <text text-anchor="middle" font-size="21" font-weight="700" fill="#1B2A5E"><tspan x="165" y="627.4">Customer</tspan></text>
@@ -109,21 +108,21 @@
 <text text-anchor="middle" font-size="22" font-weight="700" fill="#1B2A5E"><tspan x="1432" y="627.7">D1</tspan></text>
 <text text-anchor="middle" font-size="21" font-weight="700" fill="#1B2A5E"><tspan x="1592" y="627.4">Orders</tspan></text>
 <text text-anchor="middle" font-size="22" font-weight="700" fill="#1B2A5E"><tspan x="1432" y="1087.7">D6</tspan></text>
-<text text-anchor="middle" font-size="21" font-weight="700" fill="#1B2A5E"><tspan x="1592" y="1074.5">SMS Outbox</tspan><tspan x="1592" y="1100.2">(planned)</tspan></text>
-<text text-anchor="middle" font-size="22" font-weight="700" fill="#B45309"><tspan x="1560" y="961.1">Semaphore</tspan></text>
-<text text-anchor="middle" font-size="17" font-weight="400" fill="#5B6475"><tspan x="1560" y="989.4">external SMS service (planned)</tspan></text>
+<text text-anchor="middle" font-size="21" font-weight="700" fill="#1B2A5E"><tspan x="1592" y="1074.5">Texts</tspan><tspan x="1592" y="1100.2">(sent, status)</tspan></text>
+<text text-anchor="middle" font-size="22" font-weight="700" fill="#1B2A5E"><tspan x="1560" y="961.1">SMS provider</tspan></text>
+<text text-anchor="middle" font-size="17" font-weight="400" fill="#5B6475"><tspan x="1560" y="989.4">Semaphore or Android phone</tspan></text>
 <rect x="272.0" y="39.2" width="206.0" height="53.6" rx="6" fill="#FFFFFF" fill-opacity="0.96"/>
 <text text-anchor="middle" font-size="19" font-weight="400" fill="#1B2A5E"><tspan x="375" y="61.3">login, prices, fees,</tspan><tspan x="375" y="84.1">e-wallet details</tspan></text>
 <rect x="281.5" y="295.2" width="187.0" height="53.6" rx="6" fill="#FFFFFF" fill-opacity="0.96"/>
 <text text-anchor="middle" font-size="19" font-weight="400" fill="#1B2A5E"><tspan x="375" y="317.3">new order, status,</tspan><tspan x="375" y="340.1">payment</tspan></text>
 <rect x="314.8" y="391.2" width="120.5" height="53.6" rx="6" fill="#FFFFFF" fill-opacity="0.96"/>
 <text text-anchor="middle" font-size="19" font-weight="400" fill="#1B2A5E"><tspan x="375" y="413.3">order list,</tspan><tspan x="375" y="436.1">claim slip</tspan></text>
-<rect x="281.5" y="795.2" width="187.0" height="53.6" rx="6" fill="#FFFFFF" fill-opacity="0.96"/>
-<text text-anchor="middle" font-size="19" font-weight="400" fill="#1B2A5E"><tspan x="375" y="817.3">bags, trip result,</tspan><tspan x="375" y="840.0">payment</tspan></text>
+<rect x="276.8" y="795.2" width="196.5" height="53.6" rx="6" fill="#FFFFFF" fill-opacity="0.96"/>
+<text text-anchor="middle" font-size="19" font-weight="400" fill="#1B2A5E"><tspan x="375" y="817.3">bags, trip result,</tspan><tspan x="375" y="840.0">cash collected, pin</tspan></text>
 <rect x="295.8" y="900.6" width="158.5" height="30.8" rx="6" fill="#FFFFFF" fill-opacity="0.96"/>
 <text text-anchor="middle" font-size="19" font-weight="400" fill="#1B2A5E"><tspan x="375" y="922.6">trips for today</tspan></text>
-<rect x="305.3" y="562.6" width="139.5" height="30.8" rx="6" fill="#FFFFFF" fill-opacity="0.96"/>
-<text text-anchor="middle" font-size="19" font-weight="400" fill="#1B2A5E"><tspan x="375" y="584.6">tracking code</tspan></text>
+<rect x="276.8" y="545.2" width="196.5" height="53.6" rx="6" fill="#FFFFFF" fill-opacity="0.96"/>
+<text text-anchor="middle" font-size="19" font-weight="400" fill="#1B2A5E"><tspan x="375" y="567.3">order no. + mobile,</tspan><tspan x="375" y="590.0">location pin</tspan></text>
 <rect x="300.5" y="641.2" width="149.0" height="53.6" rx="6" fill="#FFFFFF" fill-opacity="0.96"/>
 <text text-anchor="middle" font-size="19" font-weight="400" fill="#1B2A5E"><tspan x="375" y="663.3">order progress</tspan><tspan x="375" y="686.0">(public view)</tspan></text>
 <circle cx="26" cy="340" r="5.5" fill="#1B2A5E"/>
@@ -149,18 +148,18 @@
 <text text-anchor="middle" font-size="19" font-weight="400" fill="#1B2A5E"><tspan x="1130" y="633.6">order status</tspan></text>
 <rect x="1039.8" y="856.6" width="120.5" height="30.8" rx="6" fill="#FFFFFF" fill-opacity="0.96"/>
 <text text-anchor="middle" font-size="19" font-weight="400" fill="#1B2A5E"><tspan x="1100" y="878.6">trip status</tspan></text>
-<rect x="833.8" y="764.6" width="82.5" height="30.8" rx="6" fill="#FFFFFF" fill-opacity="0.96"/>
-<text text-anchor="middle" font-size="19" font-weight="400" fill="#1B2A5E"><tspan x="875" y="786.6">payment</tspan></text>
+<rect x="975.0" y="564.6" width="130.0" height="30.8" rx="6" fill="#FFFFFF" fill-opacity="0.96"/>
+<text text-anchor="middle" font-size="19" font-weight="400" fill="#1B2A5E"><tspan x="1040" y="586.6">location pin</tspan></text>
 <rect x="750.0" y="714.6" width="130.0" height="30.8" rx="6" fill="#FFFFFF" fill-opacity="0.96"/>
 <text text-anchor="middle" font-size="19" font-weight="400" fill="#7C3AED"><tspan x="815" y="736.6">status event</tspan></text>
 <rect x="635.0" y="984.6" width="130.0" height="30.8" rx="6" fill="#FFFFFF" fill-opacity="0.96"/>
 <text text-anchor="middle" font-size="19" font-weight="400" fill="#7C3AED"><tspan x="700" y="1006.6">status event</tspan></text>
-<rect x="1253.8" y="1050.6" width="82.5" height="30.8" rx="6" fill="#FFFFFF" fill-opacity="0.96"/>
-<text text-anchor="middle" font-size="19" font-weight="400" fill="#B45309"><tspan x="1295" y="1072.7">SMS job</tspan></text>
+<rect x="1234.8" y="1050.6" width="120.5" height="30.8" rx="6" fill="#FFFFFF" fill-opacity="0.96"/>
+<text text-anchor="middle" font-size="19" font-weight="400" fill="#1B2A5E"><tspan x="1295" y="1072.7">text record</tspan></text>
 <rect x="1220.5" y="905.2" width="149.0" height="53.6" rx="6" fill="#FFFFFF" fill-opacity="0.96"/>
-<text text-anchor="middle" font-size="19" font-weight="400" fill="#B45309"><tspan x="1295" y="927.3">message</tspan><tspan x="1295" y="950.0">(number, text)</tspan></text>
+<text text-anchor="middle" font-size="19" font-weight="400" fill="#1B2A5E"><tspan x="1295" y="927.3">message</tspan><tspan x="1295" y="950.0">(number, text)</tspan></text>
 <rect x="1215.8" y="998.6" width="158.5" height="30.8" rx="6" fill="#FFFFFF" fill-opacity="0.96"/>
-<text text-anchor="middle" font-size="19" font-weight="400" fill="#B45309"><tspan x="1295" y="1020.6">delivery result</tspan></text>
+<text text-anchor="middle" font-size="19" font-weight="400" fill="#1B2A5E"><tspan x="1295" y="1020.6">delivery status</tspan></text>
 <text text-anchor="start" font-size="17" font-weight="700" fill="#5B6475"><tspan x="78" y="999.0">How to read this</tspan></text>
 <text text-anchor="middle" font-size="21" font-weight="400" fill="#1B2A5E"><tspan x="110" y="1028.3"></tspan></text>
 <text text-anchor="start" font-size="17" font-weight="400" fill="#1B2A5E"><tspan x="152" y="1027.0">External entity</tspan></text>
@@ -168,7 +167,6 @@
 <text text-anchor="start" font-size="17" font-weight="400" fill="#1B2A5E"><tspan x="152" y="1095.0">Data store (D1 to D6)</tspan></text>
 <text text-anchor="start" font-size="17" font-weight="400" fill="#1B2A5E"><tspan x="404" y="1095.0">Data flow</tspan></text>
 <text text-anchor="start" font-size="17" font-weight="400" fill="#1B2A5E"><tspan x="404" y="1061.0">Status event</tspan></text>
-<text text-anchor="start" font-size="17" font-weight="400" fill="#1B2A5E"><tspan x="404" y="1027.0">Planned</tspan></text>
 <text text-anchor="start" font-size="16" font-weight="400" fill="#5B6475"><tspan x="78" y="1129.6">A small arc: two flows cross, not connected.</tspan></text>
 </g>
 </svg>

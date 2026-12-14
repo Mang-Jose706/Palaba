@@ -35,8 +35,8 @@ text(40, 84, 'Three tiers: every request goes through the Express API, which che
 // ── column 1: users and devices ──────────────────────────────────────
 text(40, 132, 'USERS & DEVICES', { size: 14, weight: 700, fill: MUTED })
 const owner = box(40, 148, 270, 120, 'Owner & staff', ['Laptop at the counter', 'orders, payments, settings'])
-const rider = box(40, 287, 270, 120, 'Rider', ['Own phone, on the road', 'trips, live GPS, collect pay'])
-const cust = box(40, 426, 270, 120, 'Customer', ['Own phone, no login', 'tracking link / QR code'])
+const rider = box(40, 287, 270, 120, 'Rider', ['Own phone, on the road', 'trips, pins the customer spot'])
+const cust = box(40, 426, 270, 120, 'Customer', ['Own phone, no login', 'QR, Track page, pins location'])
 
 // ── column 2: React app ──────────────────────────────────────────────
 text(390, 132, 'PRESENTATION TIER', { size: 14, weight: 700, fill: MUTED })
@@ -46,7 +46,7 @@ const react = box(390, 148, 330, 398, 'React web app (Vite)', [
   'One /login for every role',
   '→ owner / staff: Dashboard',
   '→ rider: Today’s trips',
-  '→ customer: /t/<code> tracking',
+  '→ customer: /track, /t/<code>',
   '',
   'src/api/http.js sends every call',
   'to /api with the login token',
@@ -60,9 +60,9 @@ for (const c of [owner, rider, cust]) arrow([[c.r, c.cy], [react.x, c.cy]])
 text(820, 132, 'APPLICATION TIER', { size: 14, weight: 700, fill: MUTED })
 parts.push(`<rect x="820" y="148" width="420" height="398" rx="14" fill="${TINT}" stroke="${ACC}" stroke-width="2.5"/>`)
 text(840, 182, 'Express REST API (Node.js)', { size: 20, weight: 700 })
-text(840, 206, 'about 45 routes under /api', { size: 15, fill: MUTED })
+text(840, 206, 'about 50 routes under /api', { size: 15, fill: MUTED })
 const s1 = box(840, 222, 380, 96, '1  Login and roles', ['token → user · owner / staff / rider check', 'bcrypt passwords · 10 wrong tries → 15 min block'], { titleSize: 17, lineSize: 14 })
-const s2 = box(840, 330, 380, 96, '2  Business rules (src/api, src/utils)', ['prices, statuses, payments, slots, trips', 'the same code the 148 tests check'], { titleSize: 17, lineSize: 14 })
+const s2 = box(840, 330, 380, 96, '2  Business rules (src/api, src/utils)', ['prices, statuses, payments, slots, texts', 'the same code the 211 tests check'], { titleSize: 17, lineSize: 14 })
 const s3 = box(840, 438, 380, 96, '3  Save engine', ['one change at a time, only changed records', 'one transaction: all or nothing'], { titleSize: 17, lineSize: 14 })
 arrow([[s1.cx, s1.b], [s2.cx, s2.y]])
 arrow([[s2.cx, s2.b], [s3.cx, s3.y]])
@@ -80,7 +80,7 @@ text(1320, 132, 'DATA TIER', { size: 14, weight: 700, fill: MUTED })
   )
   text(x + w / 2, y + 100, 'MySQL', { size: 22, weight: 700, anchor: 'middle' })
   text(x + w / 2, y + 126, '(XAMPP MariaDB)', { size: 15, fill: MUTED, anchor: 'middle' })
-  ;['database palaba', '13 tables', '', 'users, sessions,', 'customers, orders,', 'payments, history,', 'rider trips, settings'].forEach((l, i) =>
+  ;['database palaba', '14 tables', '', 'users, sessions,', 'customers (+ pin),', 'orders, payments,', 'texts, trips, settings'].forEach((l, i) =>
     text(x + w / 2, y + 170 + i * 22, l, { size: 15, fill: MUTED, anchor: 'middle' }),
   )
 }
@@ -90,20 +90,22 @@ text(1280, s3.cy + 30, '1 transaction', { size: 13, fill: MUTED, anchor: 'middle
 
 // ── outside services ─────────────────────────────────────────────────
 text(390, 594, 'OUTSIDE SERVICES', { size: 14, weight: 700, fill: MUTED })
-const maps = box(390, 606, 330, 96, 'Maps', ['OpenStreetMap tiles (live rider map)', 'Google Maps directions for riders'], { fill: SOFT })
-const sms = box(820, 606, 420, 96, 'SMS texts', ['stub now: logged in the server window', 'next: SMS gateway (e.g. Semaphore)'], { fill: SOFT })
+const maps = box(390, 606, 330, 96, 'Maps', ['OpenStreetMap: customer pin map', 'Google Maps directions to the pin'], { fill: SOFT })
+const sms = box(820, 606, 205, 96, 'SMS texts', ['Semaphore (production)', 'Android phone (demo)'], { fill: SOFT, lineSize: 14 })
+const pay = box(1035, 606, 205, 96, 'Online pay', ['PayMongo: GCash,', 'Maya, card (demo: sim)'], { fill: SOFT, lineSize: 14 })
 arrow([[react.cx, react.b], [react.cx, maps.y]], { dashed: true })
-arrow([[1030, 546], [1030, sms.y]], { dashed: true })
+arrow([[sms.cx, 546], [sms.cx, sms.y]], { dashed: true })
+arrow([[pay.cx, 546], [pay.cx, pay.y]], { dashed: true })
 
 // ── deployment ───────────────────────────────────────────────────────
 text(40, 744, 'DEPLOYMENT', { size: 14, weight: 700, fill: MUTED })
 box(40, 758, 740, 108, 'Demo (defense)', [
   'Laptop runs API + MySQL; Cloudflare tunnel gives a public HTTPS link',
-  'Backup: same Wi-Fi or hotspot (npm run lan), or laptop only',
+  'Texts through an Android phone (no links) · backup: npm run lan',
 ])
 box(820, 758, 740, 108, 'Production', [
   'Cloud hosting, single-tenant per shop: HTTPS domain, managed MySQL,',
-  'daily backups · later: multi-tenant SaaS for many shops',
+  'daily backups · Semaphore texts with links · later: multi-tenant SaaS',
 ], { accent: true })
 
 // ── legend ───────────────────────────────────────────────────────────
