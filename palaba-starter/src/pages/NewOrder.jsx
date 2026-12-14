@@ -98,7 +98,8 @@ export default function NewOrder() {
   const [promiseDay, setPromiseDay] = useState(days[1].value)
   const [promiseTime, setPromiseTime] = useState('16')
   const [notes, setNotes] = useState('')
-  const [washDate, setWashDate] = useState(days[0].value)
+  // ?washDate=YYYY-MM-DD from the Dashboard's capacity card
+  const [washDate, setWashDate] = useState(days.some((d) => d.value === params.get('washDate')) ? params.get('washDate') : days[0].value)
   // Home pickup
   const [address, setAddress] = useState('')
   const [landmark, setLandmark] = useState('')

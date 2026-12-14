@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 import Button from './Button.jsx'
 import Badge, { OverdueBadge, PaymentBadge, StatusBadge, UnclaimedBadge } from './Badge.jsx'
 import { cx, focusRing } from './cx.js'
-import { isHomeDelivery, nextAction, openTripIssue } from '../utils/orderRules.js'
+import { isHomeDelivery, isOverdue, nextAction, openTripIssue } from '../utils/orderRules.js'
 import { formatShortDate, fromDateKey, toDateKey } from '../utils/format.js'
 import { roundKg, serviceLabel } from '../utils/pricing.js'
 import { timeLabel } from '../utils/orderDisplay.js'
@@ -44,6 +44,8 @@ export default function OrderRow({ order, settings, onAction, showStatus = false
       className={cx(
         // Phones: a card (name + code, service, badges, full-width button).
         'flex flex-col gap-2 p-4',
+        // Urgent rows stand out: red edge for overdue, orange for rush.
+        isOverdue(order) ? 'border-l-4 border-l-danger-fg' : order.rush ? 'border-l-4 border-l-warning-fg' : 'border-l-4 border-l-transparent',
         // Desktop: one row in four columns. Fixed customer column so the
         // service and badges start at the same x on every row.
         'md:grid md:grid-cols-[12rem_minmax(0,1fr)_minmax(0,1.2fr)_10.5rem] md:items-center md:gap-6 md:px-5',

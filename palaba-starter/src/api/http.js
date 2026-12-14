@@ -155,6 +155,7 @@ export const updateOrder = (id, changes) => patch(`/orders/${enc(id)}`, changes)
 export const setClothes = (id, items) => put(`/orders/${enc(id)}/clothes`, { items })
 export const editOrder = (id, { service, kg, bags, rush }) => put(`/orders/${enc(id)}/details`, { service, kg, bags, rush })
 export const getDashboardSummary = () => get('/dashboard')
+export const getAttention = () => get('/attention')
 export const getSlots = (dates, { excludeId } = {}) => get(`/slots${qs({ dates, excludeId })}`)
 
 // ── customers ────────────────────────────────────────────────────────

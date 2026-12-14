@@ -19,13 +19,16 @@ import {
   methodLabel,
   isClosed,
   isUnclaimed,
+  isOverdue,
+  openTripIssue,
+  unclaimedLabel,
   isWeighed,
   isPaid,
   undoInfo,
   statusSteps,
 } from '../utils/orderRules.js'
 import { getData, mutate, newId, respond, snapshot } from './store.js'
-import { formatShortDate, fromDateKey, isValidMobile, normalizeMobile, toDateKey } from '../utils/format.js'
+import { formatDateTime, formatShortDate, fromDateKey, isValidMobile, normalizeMobile, toDateKey } from '../utils/format.js'
 import { sendOrderText, textKindFor, textToSend } from './sms.js'
 import { cleanClothes } from '../utils/clothes.js'
 import { liveLocation } from '../utils/location.js'
@@ -200,7 +203,70 @@ export async function getDashboardSummary(now = new Date()) {
     collectedToday: orders
       .filter((o) => o.payment && !o.payment.refundedAt && isSameDay(o.payment.paidAt, now))
       .reduce((sum, o) => sum + o.payment.amount, 0),
+    // Collected today, split: cash, e-wallet / bank recorded by staff, and online (PayMongo).
+    collectedByKind: (() => {
+      const paid = orders.filter((o) => o.payment && !o.payment.refundedAt && isSameDay(o.payment.paidAt, now))
+      const sum = (f) => paid.filter(f).reduce((s, o) => s + o.payment.amount, 0)
+      return {
+        cash: sum((o) => o.payment.method === 'cash'),
+        ewallet: sum((o) => o.payment.recordedBy !== 'online' && o.payment.method !== 'cash'),
+        online: sum((o) => o.payment.recordedBy === 'online'),
+      }
+    })(),
   })
+}
+
+/**
+ * Everything staff should act on now, grouped, for the Dashboard's attention
+ * button. Only groups with orders are returned.
+ * @returns {{ groups: { id, label, tone, items: { id, customerName, detail }[] }[], count: number }}
+ */
+export async function getAttention(now = new Date()) {
+  const data = getData()
+  const { orders, settings } = data
+  const item = (o, detail) => ({ id: o.id, customerName: data.customers.find((c) => c.id === o.customerId)?.name ?? '', detail })
+  const riderName = (id) => data.riders.find((r) => r.id === id)?.name?.split(' ')[0] ?? 'the rider'
+  const weekAgo = new Date(now).getTime() - 7 * 24 * 60 * 60 * 1000
+  const groups = [
+    {
+      id: 'overdue',
+      label: 'Overdue',
+      tone: 'danger',
+      items: orders.filter((o) => isOverdue(o, now)).map((o) => item(o, `Due ${formatDateTime(o.promisedAt)}`)),
+    },
+    {
+      id: 'trips',
+      label: 'Pickup or delivery not done',
+      tone: 'danger',
+      items: orders
+        .filter((o) => openTripIssue(o))
+        .map((o) => {
+          const t = openTripIssue(o)
+          return item(o, `${t.trip === 'pickup' ? 'Pickup' : 'Delivery'}: ${t.reason}`)
+        }),
+    },
+    {
+      id: 'online',
+      label: 'Online payment issue',
+      tone: 'danger',
+      items: orders
+        .filter((o) => o.onlinePaymentIssue && new Date(o.onlinePaymentIssue.at).getTime() > weekAgo)
+        .map((o) => item(o, o.onlinePaymentIssue.problem)),
+    },
+    {
+      id: 'unclaimed',
+      label: 'Unclaimed',
+      tone: 'warning',
+      items: orders.filter((o) => isUnclaimed(o, settings, now)).map((o) => item(o, unclaimedLabel(o, settings, now))),
+    },
+    {
+      id: 'cash',
+      label: 'Cash with rider',
+      tone: 'warning',
+      items: orders.filter(cashWithRider).map((o) => item(o, `${formatPeso(o.riderCash.amount)} with ${riderName(o.riderCash.by)}`)),
+    },
+  ].filter((g) => g.items.length)
+  return respond({ groups, count: groups.reduce((s, g) => s + g.items.length, 0) })
 }
 
 // ── writes ────────────────────────────────────────────────────────────

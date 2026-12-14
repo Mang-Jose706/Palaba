@@ -4,18 +4,18 @@ import { Plus, Search } from 'lucide-react'
 import Button from '../components/Button.jsx'
 import Input from '../components/Input.jsx'
 import Tabs from '../components/Tabs.jsx'
-import { StatCard } from '../components/Card.jsx'
+import Card from '../components/Card.jsx'
 import OrderRow, { OrderList } from '../components/OrderRow.jsx'
 import useApiData from '../components/useApiData.js'
 import { useAuth } from '../components/AuthProvider.jsx'
 import OrderDialogs, { dialogForAction } from '../dialogs/OrderDialogs.jsx'
 import SetupChecklist from '../components/SetupChecklist.jsx'
-import SlotBoard from '../components/SlotBoard.jsx'
+import CapacityCard from '../components/CapacityCard.jsx'
+import AttentionButton from '../components/AttentionButton.jsx'
 import ActionNotice, { useMarkReady } from '../components/ActionNotice.jsx'
-import { getDashboardSummary, getSettings, getSlots, listOrders } from '../api/index.js'
-import { toDateKey } from '../utils/format.js'
+import { getDashboardSummary, getSettings, listOrders } from '../api/index.js'
 import { formatPeso } from '../utils/pricing.js'
-import { isWeighed } from '../utils/orderRules.js'
+import { isOverdue, isWeighed } from '../utils/orderRules.js'
 import { cx, pageShell } from '../components/cx.js'
 
 // Dashboard tabs (CLAUDE.md "Dashboard behavior").
@@ -57,13 +57,6 @@ const TABS = [
 const ACTIVE_STATUSES = [...new Set(TABS.flatMap((t) => t.statuses))]
 const inTab = (t, o) => t.statuses.includes(o.status) && (!t.test || t.test(o))
 
-/** "17 of 30" slots left, "No limit", or "–" while loading. */
-function slotsValue(slots) {
-  if (!slots) return '–'
-  if (slots.left == null) return 'No limit'
-  return `${slots.left} of ${slots.capacity}`
-}
-
 function todayHeading(date = new Date()) {
   return date.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })
 }
@@ -81,8 +74,7 @@ function matches(order, q) {
 export default function Dashboard() {
   const { user } = useAuth()
   const [params, setParams] = useSearchParams()
-  const tabId = TABS.some((t) => t.id === params.get('tab')) ? params.get('tab') : 'to_start'
-  const tab = TABS.find((t) => t.id === tabId)
+  const chosenTab = TABS.some((t) => t.id === params.get('tab')) ? params.get('tab') : null
   const [query, setQuery] = useState('')
   const [dialog, setDialog] = useState(null) // { name, order, to }
   const markOrderReady = useMarkReady()
@@ -92,15 +84,22 @@ export default function Dashboard() {
   const orders = useApiData(() => listOrders({ status: ACTIVE_STATUSES }), [])
   const summary = useApiData(() => getDashboardSummary(), [])
   const settings = useApiData(() => getSettings(), [])
-  const todaySlots = useApiData(() => getSlots([toDateKey(new Date())]), [])
 
   const all = useMemo(() => orders.data ?? [], [orders.data])
   const counts = Object.fromEntries(TABS.map((t) => [t.id, all.filter((o) => inTab(t, o)).length]))
+  // No tab chosen: open the first tab that has orders (To start when all are empty).
+  const tabId = chosenTab ?? (orders.data ? TABS.find((t) => counts[t.id] > 0)?.id : null) ?? 'to_start'
+  const tab = TABS.find((t) => t.id === tabId)
   const rows = all
     .filter((o) => inTab(tab, o))
     .filter((o) => matches(o, query.trim()))
-    // rush orders first, then oldest first: the order waiting longest is at the top
-    .sort((a, b) => Number(Boolean(b.rush)) - Number(Boolean(a.rush)) || a.createdAt.localeCompare(b.createdAt))
+    // Do these first: overdue, then rush, then the order waiting longest.
+    .sort(
+      (a, b) =>
+        Number(isOverdue(b)) - Number(isOverdue(a)) ||
+        Number(Boolean(b.rush)) - Number(Boolean(a.rush)) ||
+        a.createdAt.localeCompare(b.createdAt),
+    )
 
   // Search matches in the other tabs, so a search never looks empty by mistake.
   const elsewhere = query.trim()
@@ -110,7 +109,7 @@ export default function Dashboard() {
     : []
 
   function changeTab(id) {
-    setParams(id === 'to_start' ? {} : { tab: id }, { replace: true })
+    setParams({ tab: id }, { replace: true })
   }
 
   async function handleAction(action, order) {
@@ -144,9 +143,12 @@ export default function Dashboard() {
               {new Date().toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}
             </p>
           </div>
-          <Button to="/orders/new" icon={Plus} className="md:hidden">
-            New order
-          </Button>
+          <div className="flex items-center gap-2 md:hidden">
+            <AttentionButton />
+            <Button to="/orders/new" icon={Plus}>
+              New order
+            </Button>
+          </div>
         </div>
         <div className="flex gap-3 md:items-center">
           <Input
@@ -158,6 +160,7 @@ export default function Dashboard() {
             onChange={(e) => setQuery(e.target.value)}
             className="flex-1 md:w-[340px] md:flex-none"
           />
+          <AttentionButton className="max-md:hidden" />
           <Button to="/orders/new" icon={Plus} className="max-md:hidden md:px-5">
             New order
           </Button>
@@ -166,14 +169,28 @@ export default function Dashboard() {
 
       {user?.role === 'owner' && <SetupChecklist />}
 
-      <section aria-label="Today's summary" className="grid grid-cols-2 gap-4 max-md:hidden lg:grid-cols-3">
-        {/* Same shape for every card (label + number), so the numbers line up. */}
-        <StatCard label="Slots left today" value={slotsValue(todaySlots.data?.[0])} />
-        <StatCard label="Washed today" value={s ? `${s.kilosWashedToday} kg` : '–'} />
-        <StatCard label="Collected today" value={s ? formatPeso(s.collectedToday) : '–'} />
+      <section aria-label="Today's summary" className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <CapacityCard />
+        <Card as="section" aria-label="Collected today" className="flex flex-col gap-2 max-md:hidden">
+          <span className="text-sm text-muted">Collected today</span>
+          <span className="text-[28px] leading-9 font-bold text-navy">{s ? formatPeso(s.collectedToday) : '–'}</span>
+          {s && (
+            <dl className="mt-1 grid grid-cols-3 gap-2 text-sm">
+              {[
+                ['Cash', s.collectedByKind?.cash],
+                ['GCash / Maya / bank', s.collectedByKind?.ewallet],
+                ['Online', s.collectedByKind?.online],
+              ].map(([label, amount]) => (
+                <div key={label} className="rounded-control bg-[#F3F5F6] px-3 py-2">
+                  <dt className="text-[12px] text-muted">{label}</dt>
+                  <dd className="font-semibold text-navy">{formatPeso(amount ?? 0)}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+          <span className="mt-auto text-[13px] text-muted">Washed today: {s ? `${s.kilosWashedToday} kg` : '–'}</span>
+        </Card>
       </section>
-
-      <SlotBoard />
 
       <section aria-label="Order board" className="flex flex-col gap-4">
         <Tabs

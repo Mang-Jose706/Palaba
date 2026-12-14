@@ -234,6 +234,7 @@ export function createApp({ engine, sessions, limiter, logger = console, paymong
   route('post', '/api/orders/:id/payment', 'staff', (req) => api.recordPayment(id(req), { ...req.body, by: me(req) }))
   route('delete', '/api/orders/:id/payment', 'staff', (req) => api.undoPayment(id(req), { by: me(req) }))
   route('get', '/api/dashboard', 'staff', () => api.getDashboardSummary())
+  route('get', '/api/attention', 'staff', () => api.getAttention())
   route('get', '/api/slots', 'staff', (req) => api.getSlots(list(req.query.dates) ?? [], { excludeId: req.query.excludeId }))
 
   // ── customers (owner + staff) ──────────────────────────────────────
