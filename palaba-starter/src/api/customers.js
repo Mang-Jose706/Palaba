@@ -4,6 +4,7 @@ import { orderTotal } from '../utils/pricing.js'
 import { isPaid } from '../utils/orderRules.js'
 import { getData, mutate, newId, respond } from './store.js'
 import { isValidMobile, normalizeMobile } from '../utils/format.js'
+import { NO_PIN, PIN_SOURCES, pinFields } from '../utils/location.js'
 
 function withStats(data, customer) {
   const orders = data.orders.filter((o) => o.customerId === customer.id && o.status !== 'cancelled')
@@ -84,6 +85,21 @@ export async function deleteCustomer(id) {
     if (data.customers.length === before) throw new Error('Customer not found')
   })
   return respond(true)
+}
+
+/**
+ * Staff place or move a customer's pin (e.g. a location sent in Messenger),
+ * or remove a wrong one with { remove: true }.
+ */
+export async function setCustomerPin(id, { lat, lng, accuracy = null, remove = false } = {}) {
+  const fields = remove ? NO_PIN : pinFields({ lat, lng, accuracy }, PIN_SOURCES.staff)
+  const customer = mutate((data) => {
+    const c = data.customers.find((x) => x.id === id)
+    if (!c) throw new Error('Customer not found')
+    Object.assign(c, fields)
+    return c
+  })
+  return respond(customer)
 }
 
 export async function updateCustomer(id, patch, { by = null } = {}) {

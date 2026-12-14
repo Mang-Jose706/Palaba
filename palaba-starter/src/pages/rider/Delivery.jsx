@@ -7,7 +7,7 @@ import Card from '../../components/Card.jsx'
 import ContactCard from '../../components/ContactCard.jsx'
 import Checkbox from '../../components/Checkbox.jsx'
 import Notice from '../../components/Notice.jsx'
-import ShareLocation from '../../components/ShareLocation.jsx'
+import RiderPin from '../../components/RiderPin.jsx'
 import PriceLines from '../../components/PriceLines.jsx'
 import { cx, focusRing } from '../../components/cx.js'
 import useApiData from '../../components/useApiData.js'
@@ -81,7 +81,7 @@ export default function Delivery() {
         )}
       </Card>
 
-      {o.status === 'out_for_delivery' && <ShareLocation order={o} riderId={user.id} />}
+      <RiderPin order={o} riderId={user.id} onSaved={trip.reload} />
 
       {!paid && o.status === 'out_for_delivery' && (
         <Card as="section" className="p-4">

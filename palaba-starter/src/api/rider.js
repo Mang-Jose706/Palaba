@@ -4,7 +4,7 @@
 import { formatPeso, orderPrice, orderTotal } from '../utils/pricing.js'
 import { isPaid } from '../utils/orderRules.js'
 import { toDateKey } from '../utils/format.js'
-import { TRIP_STATUSES, isValidCoords } from '../utils/location.js'
+import { PIN_SOURCES, TRIP_STATUSES, canRiderPin, pinFields } from '../utils/location.js'
 import { getData, mutate, respond, snapshot } from './store.js'
 import { getOrder, changeStatus } from './orders.js'
 import { cashWithRider } from '../utils/payments.js'
@@ -96,23 +96,23 @@ export async function completePickup(id, { riderId, bags, note = '' }) {
   return changeStatus(id, 'received', { by: riderId })
 }
 
-/** The assigned rider's GPS position while on a pickup or delivery trip. */
-export async function shareLocation(id, { riderId, lat, lng, accuracy = null }) {
-  if (!isValidCoords(lat, lng)) throw new Error('That location is not valid.')
+/**
+ * At the door, the rider pins the customer's spot when the customer hasn't, so
+ * the next trip goes straight there. Only during the rider's own trip, and
+ * never over a pin the customer (or shop) already set.
+ */
+export async function pinCustomerLocation(id, { riderId, lat, lng, accuracy = null }) {
+  const fields = pinFields({ lat, lng, accuracy }, PIN_SOURCES.rider)
   mutate((data) => {
     const o = findRiderOrder(data, id, riderId)
     if (!riderId || o.riderId !== riderId) throw new Error('This trip is not assigned to you.')
     if (!TRIP_STATUSES.includes(o.status)) throw new Error('This trip is already done.')
-    o.live = { lat, lng, accuracy: Number.isFinite(accuracy) ? Math.round(accuracy) : null, at: new Date().toISOString() }
+    const customer = data.customers.find((c) => c.id === o.customerId)
+    if (!customer) throw new Error('Customer not found')
+    if (!canRiderPin(o, customer)) throw new Error('This customer already has a pinned location.')
+    Object.assign(customer, fields)
   })
-  return respond(true)
-}
-
-export async function stopSharingLocation(id, { riderId }) {
-  mutate((data) => {
-    findRiderOrder(data, id, riderId).live = null
-  })
-  return respond(true)
+  return getRiderTrip(id, riderId)
 }
 
 /**
@@ -146,7 +146,6 @@ export async function reportTripProblem(id, { riderId, reason, nextStep = 'shop_
   const updated = mutate((data) => {
     const o = findRiderOrder(data, id, riderId)
     if (!['pickup_scheduled', 'out_for_delivery'].includes(o.status)) throw new Error('This trip is already done.')
-    o.live = null
     o.tripIssues = [
       ...(o.tripIssues ?? []),
       {

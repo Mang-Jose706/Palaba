@@ -7,7 +7,7 @@ import Card from '../../components/Card.jsx'
 import ContactCard from '../../components/ContactCard.jsx'
 import Input from '../../components/Input.jsx'
 import Notice from '../../components/Notice.jsx'
-import ShareLocation from '../../components/ShareLocation.jsx'
+import RiderPin from '../../components/RiderPin.jsx'
 import { cx, focusRing } from '../../components/cx.js'
 import useApiData from '../../components/useApiData.js'
 import { useAuth } from '../../components/AuthProvider.jsx'
@@ -98,7 +98,7 @@ export default function Pickup() {
         onCall={() => logRiderCall(o.id, user.id)}
       />
 
-      {!done && <ShareLocation order={o} riderId={user.id} />}
+      <RiderPin order={o} riderId={user.id} onSaved={trip.reload} />
 
       <Section title="Order">
         <dl className="flex flex-col gap-2.5">

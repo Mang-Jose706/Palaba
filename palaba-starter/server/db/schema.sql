@@ -68,6 +68,11 @@ CREATE TABLE IF NOT EXISTS customers (
   landmark    VARCHAR(255)  NULL,
   notes       TEXT          NULL,
   created_at  DATETIME(3)   NULL,
+  pin_lat       DOUBLE      NULL,          -- location pin: customer, rider or staff
+  pin_lng       DOUBLE      NULL,
+  pin_accuracy  INT         NULL,          -- metres, from the phone's GPS
+  pinned_at     DATETIME(3) NULL,
+  pinned_by     VARCHAR(20) NULL,          -- customer | rider | staff
   extra       JSON          NULL,
   INDEX idx_customers_mobile (mobile)
 );
@@ -209,13 +214,3 @@ CREATE TABLE IF NOT EXISTS rider_calls (
   FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE
 );
 
--- The rider's live GPS position during a trip (one row per order, removed when the trip ends).
-CREATE TABLE IF NOT EXISTS rider_locations (
-  order_id  VARCHAR(20)  NOT NULL PRIMARY KEY,
-  lat       DOUBLE       NOT NULL,
-  lng       DOUBLE       NOT NULL,
-  accuracy  INT          NULL,
-  at        DATETIME(3)  NOT NULL,
-  extra     JSON         NULL,
-  FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE
-);

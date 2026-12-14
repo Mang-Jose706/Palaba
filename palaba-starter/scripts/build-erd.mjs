@@ -13,7 +13,8 @@ const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
 
 // [column, type, key?, inSlide?]  key: PK | FK | UQ | PK,FK
 const T = {
-  customers: [['id', 'VARCHAR(40)', 'PK', 1], ['name', 'VARCHAR(120)', '', 1], ['mobile', 'VARCHAR(20)', '', 1], ['address', 'VARCHAR(255)'], ['landmark', 'VARCHAR(255)'], ['notes', 'TEXT'], ['created_at', 'DATETIME(3)']],
+  customers: [['id', 'VARCHAR(40)', 'PK', 1], ['name', 'VARCHAR(120)', '', 1], ['mobile', 'VARCHAR(20)', '', 1], ['address', 'VARCHAR(255)'], ['landmark', 'VARCHAR(255)'], ['notes', 'TEXT'], ['created_at', 'DATETIME(3)'],
+    ['pin_lat', 'DOUBLE', '', 1], ['pin_lng', 'DOUBLE', '', 1], ['pin_accuracy', 'INT'], ['pinned_at', 'DATETIME(3)'], ['pinned_by', 'VARCHAR(20)', '', 1]],
   users: [
     ['id', 'VARCHAR(40)', 'PK', 1], ['role', "ENUM(owner,staff,rider)", '', 1], ['name', 'VARCHAR(120)', '', 1], ['mobile', 'VARCHAR(20)', 'UQ', 1],
     ['username', 'VARCHAR(60)', 'UQ', 1], ['password_hash', 'VARCHAR(100)', '', 1], ['active', 'TINYINT(1)'], ['pending', 'TINYINT(1)'],
@@ -40,12 +41,13 @@ const T = {
   order_texts: [['id', 'INT AUTO_INCREMENT', 'PK', 1], ['order_id', 'VARCHAR(20)', 'FK', 1], ['kind', 'VARCHAR(40)', '', 1], ['sent_to', 'VARCHAR(20)'], ['at', 'DATETIME(3)', '', 1]],
   trip_issues: [['id', 'INT AUTO_INCREMENT', 'PK', 1], ['order_id', 'VARCHAR(20)', 'FK', 1], ['trip', 'ENUM(pickup,delivery)', '', 1], ['reason', 'VARCHAR(255)', '', 1], ['next_step', 'VARCHAR(30)'], ['note', 'VARCHAR(255)'], ['at', 'DATETIME(3)', '', 1], ['by_user', 'VARCHAR(40)']],
   rider_calls: [['id', 'INT AUTO_INCREMENT', 'PK', 1], ['order_id', 'VARCHAR(20)', 'FK', 1], ['at', 'DATETIME(3)', '', 1], ['by_user', 'VARCHAR(40)']],
-  rider_locations: [['order_id', 'VARCHAR(20)', 'PK,FK', 1], ['lat', 'DOUBLE', '', 1], ['lng', 'DOUBLE', '', 1], ['accuracy', 'INT'], ['at', 'DATETIME(3)', '', 1]],
+  order_bulky_items: [['id', 'INT AUTO_INCREMENT', 'PK', 1], ['order_id', 'VARCHAR(20)', 'FK', 1], ['item_id', 'VARCHAR(40)', '', 1], ['label', 'VARCHAR(80)'], ['qty', 'INT', '', 1], ['price', 'DECIMAL(10,2)', '', 1]],
   settings: [
     ['id', 'TINYINT (always 1)', 'PK', 1], ['shop_name', 'VARCHAR(120)', '', 1], ['shop_phone', 'VARCHAR(20)'], ['shop_address', 'VARCHAR(255)'], ['ebank_info', 'VARCHAR(255)'],
     ['pickup_fee', 'DECIMAL(10,2)', '', 1], ['delivery_fee', 'DECIMAL(10,2)', '', 1], ['rush_fee', 'DECIMAL(10,2)', '', 1], ['daily_sessions', 'INT', '', 1], ['unclaimed_after_days', 'INT', '', 1],
   ],
   service_prices: [['service_id', 'VARCHAR(40)', 'PK', 1], ['price', 'DECIMAL(10,2)', '', 1]],
+  bulky_items: [['id', 'VARCHAR(40)', 'PK', 1], ['label', 'VARCHAR(80)', '', 1], ['price', 'DECIMAL(10,2)', '', 1], ['sort_order', 'INT']],
 }
 
 function build({ slide }) {
@@ -136,7 +138,7 @@ function build({ slide }) {
   entity('orders', X2, TOP)
 
   const RIGHT = slide ? ['payments', 'order_status_history'] : ['payments', 'order_status_history', 'order_items', 'order_texts']
-  const BOTTOM = slide ? ['order_items', 'order_texts', 'trip_issues', 'rider_calls', 'rider_locations'] : ['trip_issues', 'rider_calls', 'rider_locations']
+  const BOTTOM = slide ? ['order_items', 'order_texts', 'trip_issues', 'rider_calls', 'order_bulky_items'] : ['trip_issues', 'rider_calls', 'order_bulky_items']
   // children of orders, right of it
   let y = TOP
   for (const name of RIGHT) {
@@ -146,6 +148,7 @@ function build({ slide }) {
   // shop configuration (no links to orders: prices are copied into each order)
   entity('settings', X4, TOP, { config: true })
   entity('service_prices', X4, box.settings.b + 70, { config: true })
+  entity('bulky_items', X4, box.service_prices.b + 40, { config: true })
 
   // children of orders, below it
   const belowY = Math.max(box.orders.b, box[RIGHT.at(-1)].b, box.sessions.b - (slide ? -20 : 40)) + 80
@@ -155,7 +158,7 @@ function build({ slide }) {
   } else {
     entity('trip_issues', X2, belowY)
     entity('rider_calls', X3, belowY)
-    entity('rider_locations', X4, belowY)
+    entity('order_bulky_items', X4, belowY)
   }
 
   // ── relationships ──────────────────────────────────────────────────
@@ -177,7 +180,7 @@ function build({ slide }) {
     order_texts: ['zeroMany', 'texts sent'],
     trip_issues: ['zeroMany', 'not-done reports'],
     rider_calls: ['zeroMany', 'rider calls'],
-    rider_locations: ['zeroOne', 'live GPS'],
+    order_bulky_items: ['zeroMany', 'bulky items'],
   }
   RIGHT.forEach((name) => {
     const [kind, label] = LABELS[name]
@@ -200,15 +203,15 @@ function build({ slide }) {
     rel([[o.cx, o.b], [o.cx, box.trip_issues.y]], 'one', 'zeroMany', 'not-done reports')
     // both run below the right-hand column, then down into their tables
     const callsY = box.trip_issues.y - 26
-    const gpsY = box.trip_issues.y - 50
+    const bulkyY = box.trip_issues.y - 50
     rel([[o.r - 50, o.b], [o.r - 50, callsY], [box.rider_calls.cx, callsY], [box.rider_calls.cx, box.rider_calls.y]], 'one', 'zeroMany', 'rider calls', { labelAt: 0.75 })
-    rel([[o.r - 20, o.b], [o.r - 20, gpsY], [box.rider_locations.cx, gpsY], [box.rider_locations.cx, box.rider_locations.y]], 'one', 'zeroOne', 'live GPS', { labelAt: 0.85 })
+    rel([[o.r - 20, o.b], [o.r - 20, bulkyY], [box.order_bulky_items.cx, bulkyY], [box.order_bulky_items.cx, box.order_bulky_items.y]], 'one', 'zeroMany', 'bulky items', { labelAt: 0.85 })
   }
   rel([[box.settings.cx, box.settings.b], [box.settings.cx, box.service_prices.y]], 'one', 'oneMany', 'price list', { dashed: true })
   // ── title, legend ──────────────────────────────────────────────────
   const width = X4 + W + 30
-  const height = Math.max(...BOTTOM.map((n) => box[n].b), box.service_prices.b) + (slide ? 120 : 140)
-  const ly = height - (slide ? 92 : 110)
+  const height = Math.max(...BOTTOM.map((n) => box[n].b), box.bulky_items.b) + (slide ? 140 : 160)
+  const ly = height - (slide ? 114 : 134)
   const legend = [
     `<text x="${X1}" y="40" font-size="${FS + 8}" font-weight="700" fill="${NAVY}">Palaba database (MySQL) — Entity Relationship Diagram</text>`,
     `<text x="${X1}" y="${ly}" font-size="${FS}" font-weight="700" fill="${NAVY}">Legend</text>`,
@@ -220,7 +223,8 @@ function build({ slide }) {
   })
   const notes = [
     'PK primary key · FK foreign key (enforced by MySQL) · UQ unique · FK* and dashed line: link checked by the app, not by MySQL (old orders keep it when a rider account is deleted).',
-    `Every table also has an "extra" JSON column for fields added later.${slide ? ' Full column list: erd.svg.' : ''} Prices from settings/service_prices are copied into each order (rate_*), so later price changes don't affect old orders.`,
+    `Every table also has an "extra" JSON column for fields added later.${slide ? ' Full column list: erd.svg.' : ''} Prices from settings/service_prices/bulky_items are copied into each order (rate_*, order_bulky_items.price), so later price changes don't affect old orders.`,
+    "customers.pin_*: the customer's location pin (set by the customer, the rider or staff); riders navigate straight to it.",
   ]
   notes.forEach((t, i) => legend.push(`<text x="${X1}" y="${ly + 56 + i * (FS + 6)}" font-size="${FS - 1.5}" fill="${MUTED}">${esc(t)}</text>`))
   legend.push(`<text x="${X4}" y="${TOP - 10}" font-size="${FS - 1}" font-weight="700" fill="${MUTED}">Shop configuration</text>`)

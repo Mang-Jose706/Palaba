@@ -142,6 +142,7 @@ export function createApp({ engine, sessions, limiter, logger = console, paymong
   }
 
   const id = (req) => req.params.id
+  const pinTries = new Map() // tracking code → times the pin was changed
   const me = (req) => req.user.id
   const list = (v) => (v == null || v === '' ? undefined : String(v).split(','))
 
@@ -190,6 +191,15 @@ export function createApp({ engine, sessions, limiter, logger = console, paymong
 
   // ── customer tracking page (public) ────────────────────────────────
   route('get', '/api/track/:code', 'public', (req) => api.getOrderByTrackingCode(req.params.code))
+  // The customer pins their exact spot (GPS, then drag to fix).
+  route('put', '/api/track/:code/pin', 'public', (req) => {
+    // Public write: at most 10 pin changes per tracking link per hour.
+    const now = Date.now()
+    const recent = (pinTries.get(req.params.code) ?? []).filter((t) => now - t < 60 * 60 * 1000)
+    if (recent.length >= 10) throw new HttpError(429, 'Too many changes. Try again later.')
+    pinTries.set(req.params.code, [...recent, now])
+    return api.pinLocationByTrackingCode(req.params.code, req.body ?? {})
+  })
   route('get', '/api/shop-contact', 'public', () => api.getShopContact())
 
   // Customer taps "Pay online" on the tracking page: a PayMongo checkout for the
@@ -244,6 +254,7 @@ export function createApp({ engine, sessions, limiter, logger = console, paymong
   route('post', '/api/customers', 'staff', (req) => api.createCustomer(req.body ?? {}))
   route('patch', '/api/customers/:id', 'staff', (req) => api.updateCustomer(id(req), req.body ?? {}, { by: me(req) }))
   route('delete', '/api/customers/:id', 'staff', (req) => api.deleteCustomer(id(req)))
+  route('put', '/api/customers/:id/pin', 'staff', (req) => api.setCustomerPin(id(req), req.body ?? {}))
 
   // ── settings ───────────────────────────────────────────────────────
   route('get', '/api/settings', 'any', () => api.getSettings())
@@ -269,8 +280,8 @@ export function createApp({ engine, sessions, limiter, logger = console, paymong
   route('get', '/api/rider/trips/:id', 'rider', (req) => api.getRiderTrip(id(req), me(req)))
   route('post', '/api/rider/trips/:id/call', 'rider', (req) => api.logRiderCall(id(req), me(req)))
   route('post', '/api/rider/trips/:id/pickup', 'rider', (req) => api.completePickup(id(req), { ...req.body, riderId: me(req) }))
-  route('put', '/api/rider/trips/:id/location', 'rider', (req) => api.shareLocation(id(req), { ...req.body, riderId: me(req) }))
-  route('delete', '/api/rider/trips/:id/location', 'rider', (req) => api.stopSharingLocation(id(req), { riderId: me(req) }))
+  // At the door: pin the customer's spot when they haven't (never the rider's own position for tracking).
+  route('put', '/api/rider/trips/:id/pin', 'rider', (req) => api.pinCustomerLocation(id(req), { ...req.body, riderId: me(req) }))
   // Riders never record payments: they only confirm they collected the cash.
   route('post', '/api/rider/trips/:id/delivered', 'rider', (req) => api.completeDelivery(id(req), { riderId: me(req), cashCollected: req.body?.cashCollected === true }))
   route('post', '/api/rider/trips/:id/problem', 'rider', (req) => api.reportTripProblem(id(req), { ...req.body, riderId: me(req) }))

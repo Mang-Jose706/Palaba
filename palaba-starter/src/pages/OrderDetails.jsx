@@ -11,7 +11,7 @@ import ClaimSlip from '../components/ClaimSlip.jsx'
 import Notice from '../components/Notice.jsx'
 import PriceLines from '../components/PriceLines.jsx'
 import ClothesList from '../components/ClothesList.jsx'
-import LiveMap from '../components/LiveMap.jsx'
+import CustomerPinCard from '../components/CustomerPinCard.jsx'
 import EditClothesDialog from '../dialogs/EditClothesDialog.jsx'
 import StatusTracker from '../components/StatusTracker.jsx'
 import { cx, focusRing, pageShell } from '../components/cx.js'
@@ -23,7 +23,7 @@ import { useConfirm } from '../components/ConfirmProvider.jsx'
 import { TEXT_KINDS, getOrder, getSettings, markReady, textToSend, trackingLink, updateOrder } from '../api/index.js'
 import { CANNOT_CANCEL_MESSAGE, STATUSES, canCancel, canUndoPayment, statusLabel, undoInfo, canChangeRider, canEditOrder, canReschedulePickup, openTripIssue, otherStaffActions, canRecordPayment, isClosed, isHomeDelivery, isPaid, nextAction, paymentOptionLabel, showCannotCancel, statusHeadline, statusSteps, isWeighed, methodLabel } from '../utils/orderRules.js'
 import { rebookLink } from '../utils/rebook.js'
-import { liveLocation } from '../utils/location.js'
+import { customerPin, hasHomeTrip } from '../utils/location.js'
 import { sessionsNeeded, washDay } from '../utils/capacity.js'
 import { formatPeso, orderPrice, roundKg, sessionsFor } from '../utils/pricing.js'
 import { formatDateTime, formatLongDay, formatMobile, formatShortDate, fromDateKey } from '../utils/format.js'
@@ -228,9 +228,9 @@ export default function OrderDetails() {
             )}
           </SectionCard>
 
-          {liveLocation(o) && (
-            <SectionCard title="Rider location" className="max-lg:order-6">
-              <LiveMap location={liveLocation(o)} />
+          {(hasHomeTrip(o) || customerPin(o.customer)) && (
+            <SectionCard title="Customer location" className="max-lg:order-6">
+              <CustomerPinCard customer={o.customer} />
             </SectionCard>
           )}
 

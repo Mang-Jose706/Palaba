@@ -170,9 +170,15 @@ const customerCodec = codec([
   ['landmark', 'landmark', 'text'],
   ['notes', 'notes', 'text'],
   ['createdAt', 'created_at', 'datetime'],
+  // Location pin: set once (customer, rider or staff), used by every later trip.
+  ['pinLat', 'pin_lat', 'number'],
+  ['pinLng', 'pin_lng', 'number'],
+  ['pinAccuracy', 'pin_accuracy', 'number'],
+  ['pinnedAt', 'pinned_at', 'datetime'],
+  ['pinnedBy', 'pinned_by', 'text'],
 ])
 
-const ORDER_CHILDREN = ['payment', 'removedPayments', 'history', 'items', 'bulky', 'texts', 'tripIssues', 'calls', 'live']
+const ORDER_CHILDREN = ['payment', 'removedPayments', 'history', 'items', 'bulky', 'texts', 'tripIssues', 'calls']
 
 const orderCodec = codec(
   [
@@ -271,13 +277,6 @@ const callCodec = codec([
   ['by', 'by_user', 'text'],
 ])
 
-const locationCodec = codec([
-  ['lat', 'lat', 'number'],
-  ['lng', 'lng', 'number'],
-  ['accuracy', 'accuracy', 'number'],
-  ['at', 'at', 'datetime'],
-])
-
 /** Child tables of an order: [table, codec, how to read the list from an order]. */
 export const CHILD_TABLES = [
   ['payments', paymentCodec],
@@ -287,7 +286,6 @@ export const CHILD_TABLES = [
   ['order_texts', textCodec],
   ['trip_issues', tripIssueCodec],
   ['rider_calls', callCodec],
-  ['rider_locations', locationCodec],
 ]
 
 export const TABLE_COLUMNS = {
@@ -304,7 +302,6 @@ export const TABLE_COLUMNS = {
   order_texts: ['order_id', ...textCodec.columns],
   trip_issues: ['order_id', ...tripIssueCodec.columns],
   rider_calls: ['order_id', ...callCodec.columns],
-  rider_locations: ['order_id', ...locationCodec.columns],
 }
 
 // ── whole records ────────────────────────────────────────────────────
@@ -344,7 +341,6 @@ export function orderToRows(order) {
       order_texts: child(textCodec, order.texts),
       trip_issues: child(tripIssueCodec, order.tripIssues),
       rider_calls: child(callCodec, order.calls),
-      rider_locations: child(locationCodec, order.live ? [order.live] : []),
     },
   }
 }
@@ -365,7 +361,6 @@ export function rowsToOrder(row, children = {}) {
   if (issues.length) o.tripIssues = issues
   const calls = list('rider_calls', callCodec)
   if (calls.length) o.calls = calls
-  o.live = list('rider_locations', locationCodec)[0] ?? null
   return o
 }
 

@@ -48,7 +48,7 @@ export async function closePool() {
   pool = null
 }
 
-const ORDER_CHILD_TABLES = ['payments', 'order_status_history', 'order_items', 'order_bulky_items', 'order_texts', 'trip_issues', 'rider_calls', 'rider_locations']
+const ORDER_CHILD_TABLES = ['payments', 'order_status_history', 'order_items', 'order_bulky_items', 'order_texts', 'trip_issues', 'rider_calls']
 
 // ── load ─────────────────────────────────────────────────────────────
 
@@ -65,7 +65,7 @@ export async function loadAll(db = getPool()) {
   const children = {}
   await Promise.all(
     ORDER_CHILD_TABLES.map(async (table) => {
-      const rows = await q(`SELECT * FROM ${table} ORDER BY ${table === 'rider_locations' ? 'order_id' : 'id'}`)
+      const rows = await q(`SELECT * FROM ${table} ORDER BY id`)
       for (const r of rows) ((children[r.order_id] ??= {})[table] ??= []).push(r)
     }),
   )
@@ -195,6 +195,15 @@ export async function migrate(db = getPool(), known = {}) {
       notes.push('users.mobile is now unique (one account per number)')
     }
   }
+  // Customer location pins replace the rider's live GPS.
+  if (await q("SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'rider_locations'").then((r) => r.length)) {
+    await q('DROP TABLE rider_locations')
+    notes.push('rider live location removed (customers pin their location instead)')
+  }
+  for (const [col, type] of [['pin_lat', 'DOUBLE'], ['pin_lng', 'DOUBLE'], ['pin_accuracy', 'INT'], ['pinned_at', 'DATETIME(3)'], ['pinned_by', 'VARCHAR(20)']]) {
+    await q(`ALTER TABLE customers ADD COLUMN IF NOT EXISTS ${col} ${type} NULL`)
+  }
+
   // Bulky items (comforters…) and the Fold only service.
   const hadBulky = known.hadBulkyTable ?? (await q("SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'bulky_items'")).length > 0
   await q('CREATE TABLE IF NOT EXISTS bulky_items (id VARCHAR(40) NOT NULL PRIMARY KEY, label VARCHAR(80) NOT NULL, price DECIMAL(10,2) NOT NULL, sort_order INT NOT NULL DEFAULT 0)')

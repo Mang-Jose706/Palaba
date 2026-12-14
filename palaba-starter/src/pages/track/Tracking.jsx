@@ -3,21 +3,75 @@
 
 import { useEffect, useState } from 'react'
 import { useParams, useSearchParams } from 'react-router-dom'
-import { Check, Phone } from 'lucide-react'
+import { Check, MapPin, Phone } from 'lucide-react'
 import Card from '../../components/Card.jsx'
 import Button from '../../components/Button.jsx'
 import Logo from '../../components/Logo.jsx'
 import Badge from '../../components/Badge.jsx'
 import ClothesList from '../../components/ClothesList.jsx'
-import LiveMap from '../../components/LiveMap.jsx'
+import PinPicker from '../../components/PinPicker.jsx'
 import { cx, focusRing } from '../../components/cx.js'
 import useApiData from '../../components/useApiData.js'
-import { getOrderByTrackingCode, getShopContact, payOnline } from '../../api/index.js'
+import { getOrderByTrackingCode, getShopContact, payOnline, pinLocationByTrackingCode } from '../../api/index.js'
 import { formatPeso, roundKg, serviceLabel, sessionsFor } from '../../utils/pricing.js'
 import { formatLongDay, fromDateKey, toDateKey } from '../../utils/format.js'
 import { paymentTimingNote, weighingNote } from '../../utils/orderRules.js'
 
 const delivery = (o) => o.returnMethod === 'home_delivery'
+
+/**
+ * "Pin your exact location": the customer drops a pin (phone GPS, then drag to
+ * fix) so the rider goes straight to their door. Saved for later orders too.
+ * The page never shows the saved coordinates (the link can be shared).
+ */
+function PinCard({ code, pin, onSaved }) {
+  const [open, setOpen] = useState(false)
+  const [justSaved, setJustSaved] = useState(false)
+  if (!pin?.canPin) return null
+  if (open) {
+    return (
+      <Card className="flex flex-col gap-3 p-4">
+        <div>
+          <p className="font-semibold text-navy">Pin your exact location</p>
+          <p className="text-[13px] text-muted">So our rider comes straight to your door. Not home right now? Drag the pin to your home.</p>
+        </div>
+        <PinPicker
+          onCancel={() => setOpen(false)}
+          onSave={async (p) => {
+            await pinLocationByTrackingCode(code, p)
+            setOpen(false)
+            setJustSaved(true)
+            onSaved()
+          }}
+        />
+      </Card>
+    )
+  }
+  if (pin.pinned) {
+    return (
+      <Card className="flex items-center justify-between gap-3 p-4">
+        <p className="flex items-center gap-2 text-sm text-navy">
+          <MapPin className="size-4 text-success-fg" aria-hidden="true" />
+          {justSaved ? 'Location saved. Thank you!' : 'Your location is pinned.'}
+        </p>
+        <button type="button" onClick={() => setOpen(true)} className={cx('text-sm font-semibold text-accent hover:underline', focusRing)}>
+          Change
+        </button>
+      </Card>
+    )
+  }
+  return (
+    <Card className="flex flex-col gap-3 border-accent/40 bg-tint p-4">
+      <div>
+        <p className="font-semibold text-navy">Pin your exact location</p>
+        <p className="text-[13px] text-muted">Help our rider find you without calling. It's saved for your next orders too.</p>
+      </div>
+      <Button icon={MapPin} onClick={() => setOpen(true)}>
+        Pin my location
+      </Button>
+    </Card>
+  )
+}
 
 /** Customer-friendly step names. */
 function stepLabel(o, step) {
@@ -201,12 +255,7 @@ export default function Tracking() {
         {sub && <p className="text-sm text-muted">{sub}</p>}
       </div>
 
-      {o.location && (
-        <Card className="flex flex-col gap-2 p-4">
-          <p className="font-semibold text-navy">{o.riderFirstName ? `Where ${o.riderFirstName} is` : 'Where your rider is'}</p>
-          <LiveMap location={o.location} />
-        </Card>
-      )}
+      <PinCard code={code} pin={o.pin} onSaved={track.reload} />
 
       {/* Status steps — no times on purpose. */}
       <Card className="p-4">

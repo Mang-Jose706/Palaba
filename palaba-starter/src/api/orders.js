@@ -31,7 +31,7 @@ import { getData, mutate, newId, respond, snapshot } from './store.js'
 import { formatDateTime, formatShortDate, fromDateKey, isValidMobile, normalizeMobile, toDateKey } from '../utils/format.js'
 import { sendOrderText, textKindFor, textToSend } from './sms.js'
 import { cleanClothes } from '../utils/clothes.js'
-import { liveLocation } from '../utils/location.js'
+import { canCustomerPin, customerPin, pinFields, PIN_SOURCES } from '../utils/location.js'
 import { hasRoom, sessionsNeeded, slotsFor, slotsLabel } from '../utils/capacity.js'
 import { cashWithRider } from '../utils/payments.js'
 
@@ -155,7 +155,9 @@ export async function getOrderByTrackingCode(code) {
     payOnline: onlinePaymentsEnabled() && canPayOnline(order),
     onlineGateway: onlinePaymentsEnabled() ? onlineGateway() : null,
     weighedBy: order.weighedBy ?? null,
-    location: liveLocation(order),
+    // Customer location pin: whether it's set and who set it. Never the coordinates:
+    // the tracking link is shareable, the customer's home is not.
+    pin: { canPin: canCustomerPin(order), pinned: Boolean(customerPin(customer)), by: customerPin(customer)?.by ?? null },
     collectedBy: collectorRole(order),
     rush: Boolean(order.rush),
     items: order.items ?? [],
@@ -170,6 +172,24 @@ export async function getOrderByTrackingCode(code) {
     riderFirstName: rider?.name.split(' ')[0] ?? null,
     shop: { name: data.settings.shopName, phone: data.settings.shopPhone, address: data.settings.shopAddress, ebankInfo: data.settings.ebankInfo ?? '' },
   })
+}
+
+/**
+ * The customer pins their exact spot from the tracking link (public, the
+ * tracking code identifies them). Saved on the customer, so every later
+ * pickup or delivery uses it. Only while a trip to their door is still ahead.
+ */
+export async function pinLocationByTrackingCode(code, { lat, lng, accuracy = null } = {}) {
+  const fields = pinFields({ lat, lng, accuracy }, PIN_SOURCES.customer)
+  mutate((data) => {
+    const order = data.orders.find((o) => o.trackingCode === code)
+    if (!order) throw new Error('Order not found')
+    if (!canCustomerPin(order)) throw new Error('This order has no pickup or delivery at your address to pin.')
+    const customer = data.customers.find((c) => c.id === order.customerId)
+    if (!customer) throw new Error('Order not found')
+    Object.assign(customer, fields)
+  })
+  return respond({ pinned: true, by: PIN_SOURCES.customer })
 }
 
 /** Shop name and number for public pages (e.g. a tracking link that doesn't work). */
@@ -399,7 +419,6 @@ export async function changeStatus(id, to, { by = null } = {}) {
     }
     const now = new Date().toISOString()
     order.status = to
-    order.live = null // a shared position belongs to one trip
     if (to === 'in_progress') order.startedAt = now
     if (to === 'ready') order.readyAt = now
     if (['claimed', 'delivered', 'cancelled'].includes(to)) order.closedAt = now
@@ -455,7 +474,6 @@ export async function undoLastStatus(id, { by = null } = {}) {
     if (!undo) throw new Error('This status change can’t be undone.')
     const now = new Date().toISOString()
     order.status = undo.to
-    order.live = null
     // Clear what the undone step set.
     if (undo.from === 'in_progress') order.startedAt = null
     if (undo.from === 'ready') order.readyAt = null
@@ -553,7 +571,6 @@ export async function updateOrder(id, patch) {
       if (!canChangeRider(order)) throw new Error("This order's rider can't be changed now.")
       const rider = data.riders.find((r) => r.id === patch.riderId)
       if (!rider || !rider.active) throw new Error('Choose an active rider')
-      if (order.riderId !== rider.id) order.live = null
       order.riderId = rider.id
     }
     if ('bags' in patch) {

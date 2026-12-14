@@ -158,4 +158,19 @@ describe('changes go to the database', () => {
     expect(res.status).toBe(200)
     expect(JSON.stringify(res.body)).not.toMatch(/mobile|password|history/)
   })
+  it('the customer can pin their location from the tracking link, a limited number of times', async () => {
+    const o = sample.orders.find((x) => x.type === 'home_pickup' && x.status === 'pickup_scheduled')
+    const ok = await call('PUT', `/api/track/${o.trackingCode}/pin`, { lat: 14.6, lng: 121, accuracy: 9 })
+    expect(ok.status).toBe(200)
+    expect((await call('GET', `/api/track/${o.trackingCode}`)).body.pin).toEqual({ canPin: true, pinned: true, by: 'customer' })
+    expect((await call('PUT', `/api/track/${o.trackingCode}/pin`, { lat: 'x', lng: 121 })).status).toBe(400)
+    for (let i = 0; i < 8; i++) await call('PUT', `/api/track/${o.trackingCode}/pin`, { lat: 14.6, lng: 121 })
+    expect((await call('PUT', `/api/track/${o.trackingCode}/pin`, { lat: 14.6, lng: 121 })).status).toBe(429)
+  })
+
+  it('a rider can no longer share a live location', async () => {
+    const rider = await login('jun', 'rider').catch(() => null)
+    const res = await call('PUT', '/api/rider/trips/LT-1001/location', { lat: 1, lng: 1 }, rider)
+    expect(res.status).toBe(404)
+  })
 })

@@ -40,7 +40,7 @@ function messageFor(kind, order, shopName, shopPhone = '', ebankInfo = '', extra
         ? `${shopName}: Your laundry ${order.id} is ready for pickup. It's paid. Track: ${link}`
         : `${shopName}: Your laundry ${order.id} is ready for pickup. Amount due: ${due}. Track: ${link}`
     case 'pickup_scheduled':
-      return `${shopName}: Pickup for ${order.id} is set on ${order.pickup?.date ? formatLongDay(fromDateKey(order.pickup.date)) : 'the scheduled day'}. Track: ${link}`
+      return `${shopName}: Pickup for ${order.id} is set on ${order.pickup?.date ? formatLongDay(fromDateKey(order.pickup.date)) : 'the scheduled day'}. Pin your exact location and track: ${link}`
     case 'out_for_delivery':
       return order.payment
         ? `${shopName}: Your laundry ${order.id} is on the way. Track: ${link}`

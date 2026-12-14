@@ -29,6 +29,9 @@ describe('database mapping keeps every field', () => {
 
   it('customers', () => {
     for (const c of sample.customers) same(c, rowToCustomer(viaDb(customerToRow(c))))
+    // A pinned location survives the database.
+    const pinned = { ...sample.customers[0], pinLat: 14.599512, pinLng: 120.984222, pinAccuracy: 8, pinnedAt: '2026-12-01T04:00:00.000Z', pinnedBy: 'rider' }
+    same(pinned, rowToCustomer(viaDb(customerToRow(pinned))))
   })
 
   it('every sample order, with payments, history, clothes, texts and trips', () => {
@@ -38,12 +41,11 @@ describe('database mapping keeps every field', () => {
     }
   })
 
-  it('a removed payment, a live location, trip problems and calls', () => {
+  it('a removed payment, trip problems and calls', () => {
     const o = {
       ...structuredClone(sample.orders[0]),
       payment: { method: 'gcash', reference: 'R2', amount: 250, paidAt: '2026-12-01T03:00:00.000Z', recordedBy: 'u-1' },
       removedPayments: [{ method: 'cash', reference: '', amount: 250, paidAt: '2026-12-01T02:00:00.000Z', recordedBy: 'u-1', removedAt: '2026-12-01T02:30:00.000Z', removedBy: 'u-1' }],
-      live: { lat: 14.5995, lng: 120.9842, accuracy: 12, at: '2026-12-01T04:00:00.000Z' },
       tripIssues: [{ trip: 'delivery', reason: 'No one home', nextStep: 'try_later', note: '', at: '2026-12-01T05:00:00.000Z', by: 'r-1' }],
       calls: [{ at: '2026-12-01T04:59:00.000Z', by: 'r-1' }],
       someFutureField: { kept: true },
