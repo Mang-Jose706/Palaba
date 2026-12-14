@@ -1,5 +1,7 @@
-// SMS stub (CLAUDE.md rule 5). In the front end a text is only logged to the
-// console. The real back end will send it through Semaphore.
+// Customer texts (CLAUDE.md rule 5).
+// The server sends them through an Android phone (server/smsGateway.js). Without
+// a gateway (or when it fails) the text is still recorded on the order, marked
+// not sent, so staff know to tell the customer another way.
 //
 // Texts go out only when the customer must act. The system always sends the four
 // kinds in SYSTEM_TEXTS; "order_received" and "washing_started" are never sent.
@@ -112,6 +114,12 @@ export function isTextEnabled(kind) {
   return SYSTEM_TEXTS.includes(kind)
 }
 
+// Set by the server when the phone gateway is configured: async (to, message) => {}
+let smsSender = null
+export function setSmsSender(sender) {
+  smsSender = sender
+}
+
 /**
  * Send a text about an order. The system decides which kinds go out (SYSTEM_TEXTS).
  * @returns {Promise<{ sent: boolean, to?: string, message?: string }>}
@@ -123,8 +131,18 @@ export async function sendOrderText(kind, order) {
   if (!customer?.mobile) return { sent: false }
   const riderName = data.riders.find((r) => r.id === (order.payment?.handedInBy ?? order.payment?.recordedBy))?.name
   const message = messageFor(kind, order, data.settings.shopName || 'Your laundry shop', data.settings.shopPhone, data.settings.ebankInfo, { riderName })
-  console.log(`[SMS stub] ${TEXT_KINDS[kind]} → ${customer.mobile}: ${message}`)
   const entry = { kind, to: customer.mobile, at: new Date().toISOString() }
+  if (!smsSender) {
+    entry.notSent = 'No SMS phone set up'
+  } else {
+    try {
+      await smsSender(customer.mobile, message)
+    } catch (err) {
+      // The order still goes through; Order details shows the text as not sent.
+      entry.notSent = String(err?.message ?? err).slice(0, 200)
+    }
+  }
+  console.log(`[SMS ${entry.notSent ? 'NOT SENT' : 'sent'}] ${TEXT_KINDS[kind]} → ${customer.mobile}: ${message}${entry.notSent ? ` (${entry.notSent})` : ''}`)
   mutate((d) => {
     const o = d.orders.find((x) => x.id === order.id)
     if (o) o.texts = [...(o.texts ?? []), entry]

@@ -340,9 +340,13 @@ export default function OrderDetails() {
             {o.texts?.length ? (
               <ul className="flex flex-col gap-2 text-sm">
                 {o.texts.map((t) => (
-                  <li key={`${t.kind}-${t.at}`} className="flex justify-between gap-4">
-                    <span className="text-navy">{TEXT_KINDS[t.kind] ?? t.kind}</span>
-                    <span className="text-muted">{formatDateTime(t.at)}</span>
+                  <li key={`${t.kind}-${t.at}`} className="flex flex-col">
+                    <span className="flex justify-between gap-4">
+                      <span className="text-navy">{TEXT_KINDS[t.kind] ?? t.kind}</span>
+                      <span className="text-muted">{formatDateTime(t.at)}</span>
+                    </span>
+                    {/* Not delivered: staff tell the customer another way (call, Messenger). */}
+                    {t.notSent && <span className="text-[13px] text-danger-fg">Not sent: {t.notSent}</span>}
                   </li>
                 ))}
               </ul>
