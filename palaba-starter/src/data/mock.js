@@ -15,7 +15,6 @@ export const settings = {
   prices: {
     wash_dry: 140,
     wash_dry_fold: 175,
-    fold: 50,
   },
   // Bulky items: priced per piece, each takes a whole washing session.
   bulkyItems: [

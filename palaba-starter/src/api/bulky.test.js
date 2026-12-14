@@ -16,13 +16,8 @@ beforeEach(() => {
 const customer = { name: 'Bulky Test', mobile: '09175550111' }
 const dropOff = (extra) => createOrder({ type: 'drop_off', customer, service: 'wash_dry_fold', paymentOption: 'pay_at_pickup', ...extra })
 
-describe('Fold only service', () => {
-  it('is a third service priced per session like the others', async () => {
-    expect(SERVICES.fold.label).toBe('Fold only')
-    const o = await createOrder({ type: 'drop_off', customer, service: 'fold', kg: 6, paymentOption: 'pay_at_pickup' })
-    expect(o.rates.sessionPrice).toBe(50)
-    expect(orderTotal(o)).toBe(50)
-  })
+it('there are two services: wash & dry, and wash, dry & fold', () => {
+  expect(Object.keys(SERVICES)).toEqual(['wash_dry', 'wash_dry_fold'])
 })
 
 describe('bulky items (comforters…) priced per piece', () => {

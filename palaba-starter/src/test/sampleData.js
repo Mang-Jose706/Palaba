@@ -28,7 +28,6 @@ export const settings = {
   prices: {
     wash_dry: 140,
     wash_dry_fold: 175,
-    fold: 50,
   },
   bulkyItems: [
     { id: 'comforter', label: 'Comforter', price: 150 },

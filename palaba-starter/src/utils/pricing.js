@@ -13,7 +13,6 @@ export const SESSION_KG = 7
 export const SERVICES = {
   wash_dry: { id: 'wash_dry', label: 'Wash & dry' },
   wash_dry_fold: { id: 'wash_dry_fold', label: 'Wash, dry & fold' },
-  fold: { id: 'fold', label: 'Fold only' },
 }
 
 /** Pieces of bulky items on an order: [{ id, label, qty, price }]. */

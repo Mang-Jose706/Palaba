@@ -204,7 +204,7 @@ export async function migrate(db = getPool(), known = {}) {
     await q(`ALTER TABLE customers ADD COLUMN IF NOT EXISTS ${col} ${type} NULL`)
   }
 
-  // Bulky items (comforters…) and the Fold only service.
+  // Bulky items (comforters…).
   const hadBulky = known.hadBulkyTable ?? (await q("SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'bulky_items'")).length > 0
   await q('CREATE TABLE IF NOT EXISTS bulky_items (id VARCHAR(40) NOT NULL PRIMARY KEY, label VARCHAR(80) NOT NULL, price DECIMAL(10,2) NOT NULL, sort_order INT NOT NULL DEFAULT 0)')
   await q(
@@ -216,9 +216,10 @@ export async function migrate(db = getPool(), known = {}) {
     for (const [i, [id, label, price]] of defaults.entries()) await q('INSERT INTO bulky_items (id, label, price, sort_order) VALUES (?, ?, ?, ?)', [id, label, price, i])
     notes.push('bulky items added: Comforter ₱150, Blanket ₱100, Curtains ₱120 (change them in Settings → Pricing)')
   }
-  if (!(await q("SELECT 1 FROM service_prices WHERE service_id = 'fold'")).length && (await q('SELECT 1 FROM settings')).length) {
-    await q("INSERT INTO service_prices (service_id, price) VALUES ('fold', 50)")
-    notes.push('Fold only service added at ₱50 per session (change it in Settings → Pricing)')
+  // The Fold only service was removed: drop its price (no order can use it any more).
+  if ((await q("SELECT 1 FROM service_prices WHERE service_id = 'fold'")).length) {
+    await q("DELETE FROM service_prices WHERE service_id = 'fold'")
+    notes.push('Fold only service removed')
   }
 
   // Rider cash handed in to staff.
