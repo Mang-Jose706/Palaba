@@ -10,9 +10,13 @@ import { createLoginLimiter, createSessionStore } from './sessions.js'
 import * as repo from './db/repository.js'
 import { paymongoFromEnv } from './paymongo.js'
 import { createPaymentSimulator } from './paymentSimulator.js'
+import { semaphoreFromEnv } from './semaphore.js'
+import { setSmsSender } from '../src/api/sms.js'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const PORT = Number(process.env.PORT ?? 3001)
+// Links in customer texts need a full address. npm run demo / lan set it; otherwise this machine.
+if (!process.env.PUBLIC_URL) process.env.PUBLIC_URL = `http://localhost:${PORT}`
 
 const logger = {
   info: (...a) => console.log(new Date().toISOString(), ...a),
@@ -42,6 +46,10 @@ async function main() {
         ? `Online payment: PayMongo ${paymongo.live ? 'LIVE' : 'test mode'}`
         : 'Online payment: off (set PAYMONGO_SIMULATOR=1, or add PayMongo keys, in server/.env)',
   )
+  // Customer texts: real SMS through Semaphore when its key is set; otherwise the outbox (Texts page).
+  const sms = semaphoreFromEnv()
+  setSmsSender(sms)
+  logger.info(sms ? 'Texts: sent as real SMS through Semaphore' : 'Texts: OUTBOX only (shown on the Texts page, not sent; add SEMAPHORE_API_KEY to send)')
   const app = createApp({ engine, sessions: createSessionStore(repo.getPool()), limiter: createLoginLimiter(), logger, paymongo, publicUrl: process.env.PUBLIC_URL })
 
   // After "npm run build", the same server also serves the app itself.

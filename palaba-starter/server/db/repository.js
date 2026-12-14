@@ -195,6 +195,11 @@ export async function migrate(db = getPool(), known = {}) {
       notes.push('users.mobile is now unique (one account per number)')
     }
   }
+  // Texts keep the full message and whether it was really sent (Texts page).
+  for (const [col, type] of [['message', 'TEXT'], ['status', 'VARCHAR(10)'], ['error', 'VARCHAR(200)']]) {
+    await q(`ALTER TABLE order_texts ADD COLUMN IF NOT EXISTS ${col} ${type} NULL`)
+  }
+
   // Customer location pins replace the rider's live GPS.
   if (await q("SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'rider_locations'").then((r) => r.length)) {
     await q('DROP TABLE rider_locations')

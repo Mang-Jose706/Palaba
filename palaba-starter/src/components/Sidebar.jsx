@@ -1,5 +1,5 @@
 import { NavLink, useLocation } from 'react-router-dom'
-import { ChartColumn, ClipboardList, LogOut, PanelsTopLeft, SlidersHorizontal, Users } from 'lucide-react'
+import { ChartColumn, ClipboardList, LogOut, MessageSquareText, PanelsTopLeft, SlidersHorizontal, Users } from 'lucide-react'
 import Logo from './Logo.jsx'
 import { cx, focusRing } from './cx.js'
 
@@ -7,6 +7,7 @@ export const NAV_ITEMS = [
   { to: '/', label: 'Dashboard', icon: PanelsTopLeft, end: true },
   { to: '/orders', label: 'Orders', icon: ClipboardList, notOn: ['/orders/new'] },
   { to: '/customers', label: 'Customers', icon: Users },
+  { to: '/texts', label: 'Texts', icon: MessageSquareText },
   { to: '/reports', label: 'Reports', icon: ChartColumn, ownerOnly: true },
   { to: '/settings', label: 'Settings', icon: SlidersHorizontal, ownerOnly: true },
 ]

@@ -193,6 +193,7 @@ export const updateUser = (id, changes) => patch(`/users/${enc(id)}`, changes)
 export const setUserActive = (id, active) => post(`/users/${enc(id)}/active`, { active })
 export const deleteUser = (id) => del(`/users/${enc(id)}`)
 export const getReport = () => get('/reports')
+export const listTexts = () => get('/texts')
 
 
 // ── rider app ────────────────────────────────────────────────────────
