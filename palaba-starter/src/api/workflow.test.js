@@ -1,7 +1,7 @@
 // Workflow fixes from the full review: stuck orders, edits, accounts.
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { cancelOrder, changeStatus, editOrder, getOrder, listOrders, undoLastStatus, undoPayment, updateOrder } from './orders.js'
-import { addUser, changePassword, getCurrentUser, signIn, updateUser } from './staff.js'
+import { addUser, getCurrentUser, signIn, updateUser } from './staff.js'
 import { getRiderDay, reportTripProblem } from './rider.js'
 import { getSettings, updateSettings } from './settings.js'
 import { getData, mutate, resetData } from './store.js'
@@ -77,12 +77,13 @@ describe('saving is all-or-nothing', () => {
 })
 
 describe('accounts', () => {
-  it('new accounts must change the temporary password', async () => {
+  it('users keep the password the owner sets, and the owner can change it', async () => {
     const u = await addUser({ role: 'rider', name: 'New Rider', mobile: '09190000000', username: 'newrider', password: 'temp123' })
-    expect(u.mustChangePassword).toBe(true)
-    await expect(changePassword(u.id, { current: 'wrong', next: 'mine456' })).rejects.toThrow()
-    const after = await changePassword(u.id, { current: 'temp123', next: 'mine456' })
-    expect(after.mustChangePassword).toBe(false)
+    expect(u.mustChangePassword).toBeUndefined()
+    expect((await signIn('newrider', 'temp123')).role).toBe('rider')
+    await updateUser(u.id, { password: 'owner456' })
+    await expect(signIn('newrider', 'temp123')).rejects.toThrow()
+    expect((await signIn('newrider', 'owner456')).username).toBe('newrider')
   })
 
   it('a turned-off account is signed out', async () => {

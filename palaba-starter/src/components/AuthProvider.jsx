@@ -50,8 +50,6 @@ export function RequireRider({ children }) {
   if (loading) return null
   if (!user) return <Navigate to="/login" replace state={{ from: location }} />
   if (user.role !== 'rider') return <Navigate to="/" replace />
-  // First sign-in with a temporary password: set a new one first.
-  if (user.mustChangePassword) return <Navigate to="/rider/change-password" replace />
   return children
 }
 
@@ -64,7 +62,6 @@ export function RequireAuth({ ownerOnly = false, children }) {
   if (loading) return null
   if (!user) return <Navigate to="/login" replace state={{ from: location }} />
   if (user.role === 'rider') return <Navigate to="/rider" replace />
-  if (user.mustChangePassword) return <Navigate to="/change-password" replace />
   if (ownerOnly && user.role !== 'owner') return <Navigate to="/" replace />
   return children
 }

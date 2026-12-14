@@ -122,7 +122,6 @@ export async function getCurrentUser() {
 /** Only while the shop has no owner: creates the owner account. */
 export const signUp = (input) => post('/auth/signup', input)
 export const getSetupState = () => get('/setup')
-export const changePassword = (id, { current, next }) => post('/auth/change-password', { current, next })
 export const requestPasswordReset = (username) => post('/auth/password-reset', { username })
 export const resetPasswordWithCode = (username, { code, next }) => post('/auth/password-reset/confirm', { username, code, next })
 

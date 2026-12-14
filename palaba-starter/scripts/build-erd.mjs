@@ -18,7 +18,7 @@ const T = {
   users: [
     ['id', 'VARCHAR(40)', 'PK', 1], ['role', "ENUM(owner,staff,rider)", '', 1], ['name', 'VARCHAR(120)', '', 1], ['mobile', 'VARCHAR(20)', 'UQ', 1],
     ['username', 'VARCHAR(60)', 'UQ', 1], ['password_hash', 'VARCHAR(100)', '', 1], ['active', 'TINYINT(1)'], ['pending', 'TINYINT(1)'],
-    ['must_change_password', 'TINYINT(1)'], ['reset_code', 'VARCHAR(100)'], ['reset_expires_at', 'DATETIME(3)'], ['reset_tries', 'INT'], ['created_at', 'DATETIME(3)'],
+    ['reset_code', 'VARCHAR(100)'], ['reset_expires_at', 'DATETIME(3)'], ['reset_tries', 'INT'], ['created_at', 'DATETIME(3)'],
   ],
   sessions: [['token', 'CHAR(64)', 'PK', 1], ['user_id', 'VARCHAR(40)', 'FK', 1], ['app', 'ENUM(staff,rider)', '', 1], ['created_at', 'DATETIME(3)'], ['expires_at', 'DATETIME(3)', '', 1]],
   orders: [

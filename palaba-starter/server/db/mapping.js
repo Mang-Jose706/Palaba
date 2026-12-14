@@ -155,7 +155,6 @@ const userCodec = codec([
   ['password', 'password_hash', 'text'],
   ['active', 'active', 'bool'],
   ['pending', 'pending', 'bool'],
-  ['mustChangePassword', 'must_change_password', 'bool'],
   ['reset.code', 'reset_code', 'text'],
   ['reset.expiresAt', 'reset_expires_at', 'datetime'],
   ['reset.tries', 'reset_tries', 'number'],

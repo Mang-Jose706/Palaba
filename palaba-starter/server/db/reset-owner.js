@@ -4,8 +4,8 @@
 // Run it on the computer that runs the Palaba server, with the server
 // STOPPED. Only someone with access to that computer can run it, which is
 // the proof of ownership. It shows the owner's username and mobile number,
-// sets a temporary password that must be changed at the next login, and
-// signs the owner out on every device.
+// sets a new password, and signs the owner out on every device. The owner can
+// change it afterwards in Settings → Staff → Edit (their own account).
 
 import crypto from 'node:crypto'
 import mysql from 'mysql2/promise'
@@ -15,7 +15,7 @@ import { hashPassword } from '../../src/api/passwords.js'
 const PORT = process.env.PORT ?? '3001'
 
 // No 0/O or 1/l/I, so it can be read out and typed without mistakes.
-function temporaryPassword(length = 10) {
+function newPassword(length = 10) {
   const letters = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789'
   return Array.from(crypto.randomBytes(length), (b) => letters[b % letters.length]).join('')
 }
@@ -44,8 +44,8 @@ async function main() {
       return
     }
     const owner = owners[0]
-    const temp = temporaryPassword()
-    await db.query('UPDATE users SET password_hash = ?, must_change_password = 1, reset_code = NULL, reset_expires_at = NULL, reset_tries = NULL WHERE id = ?', [
+    const temp = newPassword()
+    await db.query('UPDATE users SET password_hash = ?, reset_code = NULL, reset_expires_at = NULL, reset_tries = NULL WHERE id = ?', [
       hashPassword(temp),
       owner.id,
     ])
@@ -56,10 +56,11 @@ Owner account reset
   Name:                ${owner.name}
   Username:            ${owner.username}
   Mobile number:       ${m.slice(0, 4)} ${m.slice(4, 7)} ${m.slice(7)}
-  Temporary password:  ${temp}
+  New password:        ${temp}
 
-Start the server again, log in with the username or mobile number and this
-temporary password, then set a new password. The owner was signed out on every device.
+Start the server again and log in with the username or mobile number and this
+password. To choose a different one: Settings → Staff → Edit your account.
+The owner was signed out on every device.
 `)
   } finally {
     await db.end()

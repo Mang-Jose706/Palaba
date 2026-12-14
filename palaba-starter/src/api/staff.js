@@ -59,12 +59,12 @@ export async function addUser({ role, name, mobile, username, password, active =
     throw new Error('Fill in all fields')
   }
   if (!isValidMobile(mobile)) throw new Error('Enter an 11-digit mobile number starting with 09')
-  if (password.length < 6) throw new Error('The temporary password needs at least 6 characters')
+  if (password.length < 6) throw new Error('The password needs at least 6 characters')
   checkUsername(username)
   const user = mutate((data) => {
     if (allUsers(data).some((u) => u.username.toLowerCase() === username.trim().toLowerCase())) throw new Error('That username is taken')
     checkMobileFree(data, mobile)
-    const u = { id: newId(role === 'rider' ? 'r' : 'u'), role, name: name.trim(), mobile: normalizeMobile(mobile), username: username.trim(), password: hashPassword(password), active, mustChangePassword: true }
+    const u = { id: newId(role === 'rider' ? 'r' : 'u'), role, name: name.trim(), mobile: normalizeMobile(mobile), username: username.trim(), password: hashPassword(password), active }
     data[role === 'rider' ? 'riders' : 'staff'].push(u)
     return u
   })
@@ -89,10 +89,8 @@ export async function updateUser(id, patch) {
       u.active = Boolean(patch.active)
       if (u.active) u.pending = false // turning on = approving a sign-up
     }
-    if (patch.password) {
-      u.password = hashPassword(patch.password)
-      u.mustChangePassword = true
-    }
+    // Passwords are set by the owner; the user keeps the one the owner gives them.
+    if (patch.password) u.password = hashPassword(patch.password)
     return u
   })
   return respond(publicUser(user))
@@ -131,7 +129,7 @@ export async function signIn(username, password) {
 /**
  * Create the OWNER account of a brand-new shop (public, only while the shop
  * has no owner). There is no public sign-up for staff or riders: the owner
- * creates their accounts in Settings (addUser), with a temporary password.
+ * creates their accounts in Settings (addUser) and sets their passwords.
  * @param {{ name, mobile, username, password }} input
  * @returns {{ user, pending: false }}
  */
@@ -191,24 +189,6 @@ export async function deleteUser(id) {
     data.riders = data.riders.filter((x) => x.id !== id)
   })
   return respond(true)
-}
-
-/**
- * Set a new password (first sign-in with a temporary password, or any time).
- * Clears the "must change password" flag.
- */
-export async function changePassword(id, { current, next }) {
-  if (!next || next.length < 6) throw new Error('Use at least 6 characters.')
-  const user = mutate((data) => {
-    const u = allUsers(data).find((x) => x.id === id)
-    if (!u) throw new Error('User not found')
-    if (!verifyPassword(current, u.password)) throw new Error('Your current password is wrong.')
-    if (next === current) throw new Error('Choose a password different from the temporary one.')
-    u.password = hashPassword(next)
-    u.mustChangePassword = false
-    return u
-  })
-  return respond(publicUser(user))
 }
 
 const RESET_MINUTES = 10
@@ -279,7 +259,6 @@ export async function resetPasswordWithCode(login, { code, next }) {
       return null
     }
     u.password = hashPassword(next)
-    u.mustChangePassword = false
     delete u.reset
     return u
   })

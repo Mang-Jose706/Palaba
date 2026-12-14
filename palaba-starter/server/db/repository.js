@@ -195,6 +195,9 @@ export async function migrate(db = getPool(), known = {}) {
       notes.push('users.mobile is now unique (one account per number)')
     }
   }
+  // No temporary passwords: users keep the password the owner sets.
+  await q('ALTER TABLE users DROP COLUMN IF EXISTS must_change_password')
+
   // Customer location pins replace the rider's live GPS.
   if (await q("SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'rider_locations'").then((r) => r.length)) {
     await q('DROP TABLE rider_locations')

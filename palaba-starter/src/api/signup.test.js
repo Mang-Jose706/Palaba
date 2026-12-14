@@ -24,9 +24,9 @@ describe('no public sign-up', () => {
     expect(getData().staff.some((u) => u.username === 'mia')).toBe(false)
   })
 
-  it('the owner adds staff and riders with a temporary password they must change', async () => {
+  it('the owner adds staff and riders with the password they will use', async () => {
     const rider = await addUser({ ...form, role: 'rider', username: 'mia.rider', mobile: '09172224444' })
-    expect(rider.mustChangePassword).toBe(true)
+    expect(rider.mustChangePassword).toBeUndefined()
     expect((await signIn('mia.rider', 'secret1')).role).toBe('rider')
   })
 

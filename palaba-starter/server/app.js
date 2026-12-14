@@ -120,7 +120,6 @@ export function createApp({ engine, sessions, limiter, logger = console, paymong
    * @param {string} path
    * @param {'public'|'any'|'staff'|'owner'|'rider'} role
    * @param {(req) => Promise<any>} handler  runs inside a transaction
-   * @param {{ beforeNewPassword?: boolean }} [opts]  allowed while the account still has a temporary password
    */
   function route(method, path, role, handler, opts = {}) {
     app[method](path, async (req, res) => {
@@ -129,7 +128,6 @@ export function createApp({ engine, sessions, limiter, logger = console, paymong
           req.user = await identify(req)
           if (!req.user) throw new HttpError(401, 'Please log in again.')
           if (!ROLE_OK[role](req.user)) throw new HttpError(403, 'Your account can’t do this.')
-          if (req.user.mustChangePassword && !opts.beforeNewPassword) throw new HttpError(403, 'Set a new password first.')
         }
         const result = await engine.transact(() => handler(req, res))
         if (!res.headersSent) res.json(result ?? null)
@@ -176,7 +174,7 @@ export function createApp({ engine, sessions, limiter, logger = console, paymong
   )
 
   // ── auth (signed in) ───────────────────────────────────────────────
-  route('get', '/api/auth/me', 'any', (req) => publicUser(req.user), { beforeNewPassword: true })
+  route('get', '/api/auth/me', 'any', (req) => publicUser(req.user))
   route(
     'post',
     '/api/auth/logout',
@@ -185,9 +183,7 @@ export function createApp({ engine, sessions, limiter, logger = console, paymong
       await sessions.remove(req.token)
       return null
     },
-    { beforeNewPassword: true },
   )
-  route('post', '/api/auth/change-password', 'any', (req) => api.changePassword(me(req), req.body ?? {}), { beforeNewPassword: true })
 
   // ── customer tracking page (public) ────────────────────────────────
   route('get', '/api/track/:code', 'public', (req) => api.getOrderByTrackingCode(req.params.code))

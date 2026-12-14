@@ -109,7 +109,7 @@ export default function AddStaffOrRiderDialog({ account, defaultRole = 'staff', 
           autoComplete="off"
         />
         <Input
-          label={editing ? 'New password (optional)' : 'Temporary password'}
+          label={editing ? 'New password (optional)' : 'Password'}
           value={form.password}
           onChange={set('password')}
           error={errors.password}

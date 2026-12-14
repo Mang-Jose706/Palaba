@@ -41,7 +41,6 @@ CREATE TABLE IF NOT EXISTS users (
   password_hash         VARCHAR(100)  NOT NULL,      -- bcrypt, never the plain password
   active                TINYINT(1)    NULL,
   pending               TINYINT(1)    NULL,
-  must_change_password  TINYINT(1)    NULL,
   reset_code            VARCHAR(100)  NULL,          -- owner password reset by SMS code (bcrypt hash)
   reset_expires_at      DATETIME(3)   NULL,
   reset_tries           INT           NULL,
