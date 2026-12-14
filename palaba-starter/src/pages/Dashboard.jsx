@@ -4,7 +4,6 @@ import { PackageCheck, Play, Plus, Scale, Search, Truck, WashingMachine } from '
 import Button from '../components/Button.jsx'
 import Input from '../components/Input.jsx'
 import Tabs from '../components/Tabs.jsx'
-import Card from '../components/Card.jsx'
 import OrderRow, { OrderList } from '../components/OrderRow.jsx'
 import useApiData from '../components/useApiData.js'
 import { useAuth } from '../components/AuthProvider.jsx'
@@ -14,7 +13,6 @@ import CapacityCard from '../components/CapacityCard.jsx'
 import AttentionButton from '../components/AttentionButton.jsx'
 import ActionNotice, { useMarkReady } from '../components/ActionNotice.jsx'
 import { getDashboardSummary, getSettings, listOrders } from '../api/index.js'
-import { formatPeso } from '../utils/pricing.js'
 import { isOverdue, isWeighed } from '../utils/orderRules.js'
 import { cx, pageShell } from '../components/cx.js'
 
@@ -174,28 +172,7 @@ export default function Dashboard() {
 
       {user?.role === 'owner' && <SetupChecklist />}
 
-      <section aria-label="Today's summary" className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <CapacityCard />
-        <Card as="section" aria-label="Collected today" className="flex flex-col gap-2 max-md:hidden">
-          <span className="text-sm text-muted">Collected today</span>
-          <span className="text-[28px] leading-9 font-bold text-navy">{s ? formatPeso(s.collectedToday) : '–'}</span>
-          {s && (
-            <dl className="mt-1 grid grid-cols-3 gap-2 text-sm">
-              {[
-                ['Cash', s.collectedByKind?.cash],
-                ['GCash / Maya / bank', s.collectedByKind?.ewallet],
-                ['Online', s.collectedByKind?.online],
-              ].map(([label, amount]) => (
-                <div key={label} className="rounded-control bg-[#F3F5F6] px-3 py-2">
-                  <dt className="text-[12px] text-muted">{label}</dt>
-                  <dd className="font-semibold text-navy">{formatPeso(amount ?? 0)}</dd>
-                </div>
-              ))}
-            </dl>
-          )}
-          <span className="mt-auto text-[13px] text-muted">Washed today: {s ? `${s.kilosWashedToday} kg` : '–'}</span>
-        </Card>
-      </section>
+      <CapacityCard />
 
       <section aria-label="Order board" className="flex flex-col gap-4">
         <Tabs

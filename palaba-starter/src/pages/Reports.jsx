@@ -49,26 +49,10 @@ export default function Reports() {
             />
           </section>
 
-          <div className="mt-4 grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
+          <div className="mt-4">
             <Card as="section" className="flex flex-col gap-5">
               <h2 className="text-lg font-semibold text-navy">Collections, last 7 days</h2>
               <CollectionsChart days={r.days} />
-            </Card>
-
-            <Card as="section" className="flex flex-col gap-4">
-              <h2 className="text-lg font-semibold text-navy">Collected today by method</h2>
-              <dl className="flex flex-col gap-3 text-sm">
-                {r.byMethod.map((m) => (
-                  <div key={m.id} className="flex justify-between gap-4">
-                    <dt className="text-muted">{m.label}</dt>
-                    <dd className="text-navy">{formatPeso(m.total)}</dd>
-                  </div>
-                ))}
-                <div className="flex justify-between gap-4 border-t border-line pt-3 text-base font-semibold">
-                  <dt>Total</dt>
-                  <dd>{formatPeso(r.collectedToday)}</dd>
-                </div>
-              </dl>
             </Card>
           </div>
 

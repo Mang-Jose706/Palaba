@@ -11,7 +11,7 @@ describe('getReport', () => {
     expect(r.days).toHaveLength(7)
     expect(r.days.at(-1).isToday).toBe(true)
     expect(r.last7Days).toBe(r.days.reduce((s, d) => s + d.total, 0))
-    expect(r.collectedToday).toBe(r.byMethod.reduce((s, m) => s + m.total, 0))
+    expect(r.collectedToday).toBe(r.days.at(-1).total)
   })
 
   it('to collect at pickup: open, unpaid, weighed, shop-pickup orders only', async () => {

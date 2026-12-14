@@ -1,7 +1,7 @@
 // Owner reports (mock). Never includes SMS costs (rule 5).
 
 import { orderTotal } from '../utils/pricing.js'
-import { ALL_METHODS, isClosed, isPaid, isUnclaimed, unclaimedLabel } from '../utils/orderRules.js'
+import { isClosed, isPaid, isUnclaimed, unclaimedLabel } from '../utils/orderRules.js'
 import { toDateKey } from '../utils/format.js'
 import { getData, respond } from './store.js'
 import { riderMoney } from './collections.js'
@@ -37,12 +37,6 @@ export async function getReport(now = new Date()) {
   })
   const today = days[days.length - 1]
 
-  const todayPaid = paid.filter((o) => toDateKey(o.payment.paidAt) === todayKey)
-  const byMethod = ALL_METHODS.map((m) => ({
-    id: m.id,
-    label: m.label,
-    total: todayPaid.filter((o) => o.payment.method === m.id).reduce((s, o) => s + o.payment.amount, 0),
-  })).filter((m) => m.total > 0 || ['cash', 'gcash', 'maya', 'bank'].includes(m.id))
 
   // Open, unpaid shop-pickup orders with a known amount: money still to collect at the counter.
   const toCollect = orders
@@ -63,7 +57,6 @@ export async function getReport(now = new Date()) {
     last7Days: days.reduce((s, d) => s + d.total, 0),
     range: { from: days[0].date, to: today.date },
     days,
-    byMethod,
     toCollect,
     toCollectTotal: toCollect.reduce((s, o) => s + o.amount, 0),
     unclaimedCount: orders.filter((o) => isUnclaimed(o, settings, now)).length,

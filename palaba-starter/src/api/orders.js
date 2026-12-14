@@ -203,16 +203,6 @@ export async function getDashboardSummary(now = new Date()) {
     collectedToday: orders
       .filter((o) => o.payment && !o.payment.refundedAt && isSameDay(o.payment.paidAt, now))
       .reduce((sum, o) => sum + o.payment.amount, 0),
-    // Collected today, split: cash, e-wallet / bank recorded by staff, and online (PayMongo).
-    collectedByKind: (() => {
-      const paid = orders.filter((o) => o.payment && !o.payment.refundedAt && isSameDay(o.payment.paidAt, now))
-      const sum = (f) => paid.filter(f).reduce((s, o) => s + o.payment.amount, 0)
-      return {
-        cash: sum((o) => o.payment.method === 'cash'),
-        ewallet: sum((o) => o.payment.recordedBy !== 'online' && o.payment.method !== 'cash'),
-        online: sum((o) => o.payment.recordedBy === 'online'),
-      }
-    })(),
   })
 }
 

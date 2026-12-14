@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { resetData } from './store.js'
 import sampleData from '../test/sampleData.js'
-import { getAttention, getDashboardSummary, recordPayment, sendOutForDelivery } from './orders.js'
+import { getAttention, sendOutForDelivery } from './orders.js'
 import { completeDelivery, reportTripProblem } from './rider.js'
 
 beforeEach(() => {
@@ -27,17 +27,5 @@ describe('Dashboard: needs attention', () => {
     expect(group(await getAttention(), 'overdue')).toBeUndefined()
     const later = new Date(Date.now() + 10 * 24 * 60 * 60 * 1000)
     expect(group(await getAttention(later), 'overdue').items.length).toBeGreaterThan(0)
-  })
-})
-
-describe('Dashboard: collected today by kind', () => {
-  it('splits cash, e-wallet or bank, and online', async () => {
-    const before = (await getDashboardSummary()).collectedByKind
-    await recordPayment('LT-1051', { method: 'gcash', reference: '1', by: 'u-02' })
-    await recordPayment('LT-1038', { method: 'cash', by: 'u-02' })
-    const after = (await getDashboardSummary()).collectedByKind
-    expect(after.ewallet).toBeGreaterThan(before.ewallet)
-    expect(after.cash).toBeGreaterThan(before.cash)
-    expect(after.online).toBe(before.online)
   })
 })
