@@ -15,7 +15,7 @@ const NAV = [
  * phone-width column).
  *
  * - With `title` + `back`: back arrow header (Pickup, Delivery, Report, Profile…).
- * - Without: logo header with Report and the rider's name (opens Profile),
+ * - Without: logo header with Report and the rider's initials (opens Profile),
  *   plus the bottom tab bar (Pick up, Delivery).
  */
 export default function RiderShell({ title, back, children }) {
@@ -45,10 +45,9 @@ export default function RiderShell({ title, back, children }) {
               <Link
                 to="/rider/account"
                 aria-label={`${user?.name ?? 'Rider'}: open profile`}
-                className={cx('flex min-h-11 items-center gap-2 rounded-control py-1 pr-1 pl-2 hover:bg-tint', focusRing)}
+                className={cx('grid size-11 place-items-center rounded-full hover:bg-tint', focusRing)}
               >
-                <span className="max-w-[110px] truncate text-sm font-semibold text-navy">{user?.name?.split(' ')[0]}</span>
-                <Avatar name={user?.name} className="size-8 text-xs" />
+                <Avatar name={user?.name} className="size-9 text-xs" />
               </Link>
             </>
           )}
