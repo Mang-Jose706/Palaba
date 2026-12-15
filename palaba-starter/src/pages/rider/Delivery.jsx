@@ -30,7 +30,7 @@ export default function Delivery() {
 
   if (!o) {
     return (
-      <RiderShell title={`Delivery · ${id}`}>
+      <RiderShell title={`Delivery · ${id}`} back="/rider/deliveries">
         {trip.error ? <Notice tone="danger">{trip.error.message}</Notice> : <p className="text-sm text-muted">Loading…</p>}
       </RiderShell>
     )
@@ -52,7 +52,7 @@ export default function Delivery() {
   }
 
   return (
-    <RiderShell title={`Delivery · ${o.id}`}>
+    <RiderShell title={`Delivery · ${o.id}`} back="/rider/deliveries">
       <div className="flex flex-wrap gap-2">
         <StatusBadge status={o.status} />
         <PaymentBadge order={o} />
@@ -119,7 +119,7 @@ export default function Delivery() {
               if (!ok) return
               run(async () => {
                 await completeDelivery(o.id, { riderId: user.id, cashCollected: !paid && cashCollected })
-                navigate('/rider', { state: { message: `${o.id} delivered.` } })
+                navigate('/rider/deliveries', { state: { message: `${o.id} delivered.` } })
               })
             }}
           >

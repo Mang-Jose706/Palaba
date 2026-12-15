@@ -25,7 +25,8 @@ export default function WeighPickupOrderDialog({ order, user, onClose, onDone })
   const preview = { ...order, kg: weightOk ? Number(kg) : null }
   const price = orderPrice(preview)
   const sendsText = Boolean(textToSend(order, 'weighed_by_staff'))
-  const pickedUp = order.history?.find((h) => h.status === 'received')
+  // When the rider picked it up (picked_up), or older orders: when it was received.
+  const pickedUp = order.history?.find((h) => h.status === 'picked_up') ?? order.history?.find((h) => h.status === 'received')
 
   function submit() {
     run(async () => {

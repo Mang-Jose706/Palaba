@@ -19,7 +19,7 @@ beforeEach(() => {
 describe('rider pickup', () => {
   it('the rider only picks up: no weight, no payment, order stays Unpaid', async () => {
     const o = await completePickup('LT-1052', { riderId: 'r-01', bags: 2 })
-    expect(o.status).toBe('received')
+    expect(o.status).toBe('picked_up') // in the rider's vehicle until dropped off at the shop
     expect(o.bags).toBe(2)
     expect(o.kg).toBeNull()
     expect(o.weighedBy).toBeNull()

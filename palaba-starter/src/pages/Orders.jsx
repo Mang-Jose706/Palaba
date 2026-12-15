@@ -21,7 +21,7 @@ const TABS = [
   { id: 'received', label: 'Received', statuses: ['received'] },
   { id: 'processing', label: 'Processing', statuses: ['in_progress'] },
   { id: 'ready', label: 'Ready', statuses: ['ready'] },
-  { id: 'on_the_way', label: 'On the way', statuses: ['pickup_scheduled', 'out_for_delivery'] },
+  { id: 'on_the_way', label: 'On the way', statuses: ['pickup_scheduled', 'picked_up', 'out_for_delivery'] },
   { id: 'claimed', label: 'Claimed', statuses: ['claimed', 'delivered'] },
   { id: 'cancelled', label: 'Cancelled', statuses: ['cancelled'] },
 ]

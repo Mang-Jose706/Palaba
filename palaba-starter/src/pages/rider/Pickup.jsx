@@ -78,7 +78,7 @@ export default function Pickup() {
         bags: bags === '' ? undefined : Number(bags),
         note,
       })
-      navigate('/rider', { state: { message: `${o.id} picked up.` } })
+      navigate('/rider', { state: { message: `${o.id} picked up. It's under To drop off until you leave it at the shop.` } })
     } catch (err) {
       setError(err.message)
       setBusy(false)

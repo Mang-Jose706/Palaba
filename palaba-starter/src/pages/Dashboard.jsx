@@ -53,7 +53,7 @@ const TABS = [
     label: 'On the way',
     icon: Truck,
     shortLabel: 'Trips',
-    statuses: ['pickup_scheduled', 'out_for_delivery'],
+    statuses: ['pickup_scheduled', 'picked_up', 'out_for_delivery'],
   },
 ]
 

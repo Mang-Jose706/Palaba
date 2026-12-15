@@ -233,7 +233,7 @@ export async function getDashboardSummary(now = new Date()) {
       to_start: orders.filter((o) => o.status === 'received' && isWeighed(o)).length,
       processing: count('in_progress'),
       ready: count('ready'),
-      on_the_way: count('pickup_scheduled') + count('out_for_delivery'),
+      on_the_way: count('pickup_scheduled') + count('picked_up') + count('out_for_delivery'),
     },
     todaysOrders: orders.filter((o) => isSameDay(o.createdAt, now)).length,
     unclaimedOrders: orders.filter((o) => isUnclaimed(o, settings, now)).length,

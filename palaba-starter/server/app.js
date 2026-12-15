@@ -290,6 +290,8 @@ export function createApp({ engine, sessions, limiter, logger = console, paymong
   route('get', '/api/rider/trips/:id', 'rider', (req) => api.getRiderTrip(id(req), me(req)))
   route('post', '/api/rider/trips/:id/call', 'rider', (req) => api.logRiderCall(id(req), me(req)))
   route('post', '/api/rider/trips/:id/pickup', 'rider', (req) => api.completePickup(id(req), { ...req.body, riderId: me(req) }))
+  // Drop picked-up laundry off at the shop: one or many orders at once.
+  route('post', '/api/rider/dropoff', 'rider', (req) => api.dropOffAtShop(req.body?.ids, { riderId: me(req) }))
   // At the door: pin the customer's spot when they haven't (never the rider's own position for tracking).
   route('put', '/api/rider/trips/:id/pin', 'rider', (req) => api.pinCustomerLocation(id(req), { ...req.body, riderId: me(req) }))
   // Riders never record payments: they only confirm they collected the cash.

@@ -77,7 +77,10 @@ function PinCard({ code, pin, onSaved }) {
 function stepLabel(o, step) {
   switch (step.status) {
     case 'pickup_scheduled':
-      return step.state === 'done' ? 'Picked up from your home' : 'Pickup scheduled'
+      return 'Pickup scheduled'
+    case 'picked_up':
+      // The rider has it and is bringing it to the shop.
+      return 'On the way'
     case 'received':
       return o.type === 'home_pickup' ? 'Received at the shop' : 'Received'
     case 'in_progress':
@@ -117,6 +120,8 @@ function headline(o) {
   switch (o.status) {
     case 'pickup_scheduled':
       return ['Pickup scheduled', `${o.riderFirstName ? `${o.riderFirstName}, our rider,` : 'Our rider'} will pick up your laundry ${dayPhrase(o.pickupDate)}.`]
+    case 'picked_up':
+      return ['On the way', `${o.riderFirstName ? `${o.riderFirstName}, our rider,` : 'Our rider'} picked up your laundry and is bringing it to the shop.`]
     case 'received':
       return ['We have your laundry', textWhen]
     case 'in_progress':

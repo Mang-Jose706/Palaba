@@ -42,11 +42,11 @@ export async function getRiderDay(riderId, now = new Date()) {
     .filter((o) => o.status === 'pickup_scheduled' && o.pickup?.date && o.pickup.date <= today)
     .map((o) => ({ ...o, overdue: o.pickup.date < today }))
     .sort((a, b) => a.pickup.date.localeCompare(b.pickup.date) || a.createdAt.localeCompare(b.createdAt))
-  const done = mine.filter(
-    (o) =>
-      (o.status === 'delivered' && o.closedAt && toDateKey(o.closedAt) === today) ||
-      (o.pickedUpAt && toDateKey(o.pickedUpAt) === today),
-  )
+  // Picked up and still in the vehicle: to drop off at the shop.
+  const inVehicle = mine.filter((o) => o.status === 'picked_up').sort((a, b) => String(a.pickedUpAt).localeCompare(String(b.pickedUpAt)))
+  const deliveredToday = mine.filter((o) => o.status === 'delivered' && o.closedAt && toDateKey(o.closedAt) === today)
+  const pickedUpToday = mine.filter((o) => o.pickedUpAt && toDateKey(o.pickedUpAt) === today)
+  const done = [...new Set([...deliveredToday, ...pickedUpToday])]
 
   return respond({
     now: nowTrips,
@@ -57,6 +57,9 @@ export async function getRiderDay(riderId, now = new Date()) {
     cashToHandIn: data.orders.filter((o) => cashWithRider(o) && o.riderCash.by === riderId).reduce((s, o) => s + o.riderCash.amount, 0),
     pickups: later.length,
     tripCount: nowTrips.length + later.length,
+    inVehicle,
+    // Report: what the rider finished today.
+    report: { pickups: pickedUpToday.length, deliveries: deliveredToday.length },
   })
 }
 
@@ -76,7 +79,8 @@ export async function logRiderCall(id, riderId) {
 }
 
 /**
- * Finish a pickup at the door and mark it picked up (status → received).
+ * Finish a pickup at the door (status → picked_up: the laundry is in the
+ * rider's vehicle). It becomes received when the rider drops it off at the shop.
  * The rider never weighs: staff weigh at the shop and set the price, and the
  * order stays Unpaid until the full amount is recorded.
  *
@@ -93,7 +97,30 @@ export async function completePickup(id, { riderId, bags, note = '' }) {
     if (note.trim()) o.notes = [o.notes, `Rider: ${note.trim()}`].filter(Boolean).join('\n')
     o.pickedUpAt = new Date().toISOString()
   })
-  return changeStatus(id, 'received', { by: riderId })
+  return changeStatus(id, 'picked_up', { by: riderId })
+}
+
+/**
+ * The rider dropped laundry off at the shop: one or many picked-up orders at
+ * once (status → received). Only the rider's own, picked-up orders.
+ * @returns {Promise<{ dropped: string[] }>}
+ */
+export async function dropOffAtShop(ids, { riderId }) {
+  const list = [...new Set((ids ?? []).filter(Boolean))]
+  if (!list.length) throw new Error('Choose the orders you dropped off.')
+  for (const id of list) {
+    const o = findRiderOrder(getData(), id, riderId)
+    if (!riderId || o.riderId !== riderId) throw new Error('This trip is not assigned to you.')
+    if (o.status !== 'picked_up') throw new Error(`${id} is not in your vehicle.`)
+  }
+  const at = new Date().toISOString()
+  for (const id of list) {
+    mutate((data) => {
+      findRiderOrder(data, id, riderId).droppedOffAt = at
+    })
+    await changeStatus(id, 'received', { by: riderId })
+  }
+  return respond({ dropped: list })
 }
 
 /**

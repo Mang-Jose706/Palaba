@@ -13,8 +13,7 @@ export default function RiderAccount() {
   const confirm = useConfirm()
   const navigate = useNavigate()
   return (
-    <RiderShell>
-      <h1 className="text-2xl font-bold text-navy">Account</h1>
+    <RiderShell title="Profile" back="/rider">
       <Card className="flex items-center gap-3 p-4">
         <Avatar name={user.name} className="size-12" />
         <div>

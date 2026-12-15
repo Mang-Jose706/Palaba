@@ -101,6 +101,16 @@ export const orders = [
     createdAt: at(0, 8, 5),
   }),
 
+  // ── picked_up (in the rider's vehicle, on the way to the shop) ────
+  order({
+    id: 'LT-1041', trackingCode: 'n5w2pk', customerId: 'c-01', service: 'wash_dry',
+    type: 'home_pickup', returnMethod: 'shop_pickup', paymentOption: 'after_weighing',
+    status: 'picked_up', riderId: 'r-01', bags: 2,
+    pickup: { date: dateOnly(0), address: '8 Luna St., Poblacion', landmark: 'beside the bakery' },
+    pickedUpAt: at(0, 9, 30),
+    createdAt: at(1, 16, 0),
+  }),
+
   // ── received (To start) ───────────────────────────────────────────
   order({
     id: 'LT-1050', trackingCode: 'h4c9tz', customerId: 'c-05',

@@ -83,7 +83,7 @@ CREATE TABLE IF NOT EXISTS orders (
   type               ENUM('drop_off','home_pickup') NOT NULL,
   return_method      ENUM('shop_pickup','home_delivery') NOT NULL,
   service            VARCHAR(40)   NOT NULL,
-  status             ENUM('pickup_scheduled','received','in_progress','ready','out_for_delivery','claimed','delivered','cancelled') NOT NULL,
+  status             ENUM('pickup_scheduled','picked_up','received','in_progress','ready','out_for_delivery','claimed','delivered','cancelled') NOT NULL,
   kg                 DECIMAL(8,3)  NULL,
   bags               INT           NULL,
   rush               TINYINT(1)    NULL,

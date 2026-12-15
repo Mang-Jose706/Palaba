@@ -53,9 +53,9 @@ describe('nextAction', () => {
 })
 
 describe('canCancel (rule 4)', () => {
-  it('only before washing starts: pickup scheduled or received', () => {
+  it('only before washing starts: pickup scheduled, picked up or received', () => {
     for (const status of Object.keys(STATUSES)) {
-      expect(canCancel(make({ status }))).toBe(status === 'received' || status === 'pickup_scheduled')
+      expect(canCancel(make({ status }))).toBe(['received', 'pickup_scheduled', 'picked_up'].includes(status))
     }
   })
 })
@@ -140,6 +140,7 @@ describe('statusSteps (tracker matches the real status)', () => {
     const o = make({ type: 'home_pickup', returnMethod: 'home_delivery', status: 'out_for_delivery' })
     expect(statusSteps(o).map((s) => s.status)).toEqual([
       'pickup_scheduled',
+      'picked_up',
       'received',
       'in_progress',
       'ready',

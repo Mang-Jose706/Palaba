@@ -66,7 +66,7 @@ export default function PickupNotDone({ trip: tripType = 'pickup' }) {
         nextStep,
         note,
       })
-      navigate('/rider', { state: { message: `Reported ${o.id}. The shop will follow up.` } })
+      navigate(tripType === 'delivery' ? '/rider/deliveries' : '/rider', { state: { message: `Reported ${o.id}. The shop will follow up.` } })
     } catch (err) {
       setError(err.message)
       setBusy(false)

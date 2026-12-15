@@ -1,5 +1,5 @@
 import { useRef } from 'react'
-import { Routes, Route, useLocation } from 'react-router-dom'
+import { Routes, Route, useLocation, Navigate } from 'react-router-dom'
 
 import AppLayout from './components/AppLayout.jsx'
 import { RequireAuth, RequireRider } from './components/AuthProvider.jsx'
@@ -21,7 +21,8 @@ import TodaysTrips from './pages/rider/TodaysTrips.jsx'
 import Pickup from './pages/rider/Pickup.jsx'
 import Delivery from './pages/rider/Delivery.jsx'
 import PickupNotDone from './pages/rider/PickupNotDone.jsx'
-import RiderDone from './pages/rider/RiderDone.jsx'
+import RiderReport from './pages/rider/RiderDone.jsx'
+import RiderDeliveries from './pages/rider/RiderDeliveries.jsx'
 import RiderAccount from './pages/rider/RiderAccount.jsx'
 
 import Tracking from './pages/track/Tracking.jsx'
@@ -67,7 +68,9 @@ export default function App() {
       {/* Rider (phone) */}
       <Route path="/rider/login" element={<RiderLogin />} />
       <Route path="/rider" element={<RequireRider><TodaysTrips /></RequireRider>} />
-      <Route path="/rider/done" element={<RequireRider><RiderDone /></RequireRider>} />
+      <Route path="/rider/deliveries" element={<RequireRider><RiderDeliveries /></RequireRider>} />
+      <Route path="/rider/report" element={<RequireRider><RiderReport /></RequireRider>} />
+      <Route path="/rider/done" element={<Navigate to="/rider/report" replace />} />
       <Route path="/rider/account" element={<RequireRider><RiderAccount /></RequireRider>} />
       <Route path="/rider/pickup/:id" element={<RequireRider><Pickup /></RequireRider>} />
       <Route path="/rider/pickup/:id/not-done" element={<RequireRider><PickupNotDone trip="pickup" /></RequireRider>} />

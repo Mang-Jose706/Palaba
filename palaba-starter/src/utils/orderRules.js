@@ -6,6 +6,8 @@ import { cashWithRider } from './payments.js'
 
 export const STATUSES = {
   pickup_scheduled: { label: 'Pickup scheduled', tone: 'info' },
+  // The rider has the laundry and is bringing it to the shop.
+  picked_up: { label: 'Picked up', tone: 'info' },
   received: { label: 'Received', tone: 'neutral' },
   in_progress: { label: 'In progress', tone: 'info' },
   ready: { label: 'Ready', tone: 'success' },
@@ -96,7 +98,7 @@ export function isClosed(order) {
  * `received`. From `in_progress` on, cancelling is not possible.
  */
 export function canCancel(order) {
-  return order.status === 'pickup_scheduled' || order.status === 'received'
+  return ['pickup_scheduled', 'picked_up', 'received'].includes(order.status)
 }
 
 /** Rule 2: release (mark claimed) only a ready, fully paid, shop-pickup order. */
@@ -123,7 +125,7 @@ export function canRecordPayment(order) {
  * from in_progress on, while the order is still open.
  */
 export function showCannotCancel(order) {
-  return !canCancel(order) && !isClosed(order) && order.status !== 'pickup_scheduled'
+  return !canCancel(order) && !isClosed(order) && !['pickup_scheduled', 'picked_up'].includes(order.status)
 }
 
 /**
@@ -133,7 +135,7 @@ export function showCannotCancel(order) {
  */
 export function otherStaffActions(order) {
   const actions = []
-  if (order.status === 'pickup_scheduled') actions.push({ type: 'mark_received', label: 'Mark received at shop', to: 'received' })
+  if (['pickup_scheduled', 'picked_up'].includes(order.status)) actions.push({ type: 'mark_received', label: 'Mark received at shop', to: 'received' })
   if (canDeliver(order)) actions.push({ type: 'mark_delivered', label: 'Mark delivered', to: 'delivered' })
   return actions
 }
@@ -149,7 +151,7 @@ export function openTripIssue(order) {
 
 /** A received, unpaid order can still be corrected (service, bags; weight per canWeigh). */
 export function canEditOrder(order) {
-  return order.status === 'received' && !isPaid(order)
+  return ['picked_up', 'received'].includes(order.status) && !isPaid(order)
 }
 
 /** Pickup date can change until the rider picks it up; the rider can change until delivered. */
@@ -158,7 +160,7 @@ export function canReschedulePickup(order) {
 }
 /** The order still has a trip ahead for its rider: a pickup, or a delivery not yet done. */
 export function needsRider(order) {
-  return order.status === 'pickup_scheduled' || (isHomeDelivery(order) && ['received', 'in_progress', 'ready', 'out_for_delivery'].includes(order.status))
+  return ['pickup_scheduled', 'picked_up'].includes(order.status) || (isHomeDelivery(order) && ['received', 'in_progress', 'ready', 'out_for_delivery'].includes(order.status))
 }
 export function canChangeRider(order) {
   return needsRider(order)
@@ -200,6 +202,9 @@ export function canWeigh(order) {
 export function nextStatuses(order) {
   switch (order.status) {
     case 'pickup_scheduled':
+      // The rider picks it up (picked_up); staff can also receive it directly.
+      return ['picked_up', 'received', 'cancelled']
+    case 'picked_up':
       return ['received', 'cancelled']
     case 'received':
       return isWeighed(order) ? ['in_progress', 'cancelled'] : ['cancelled']
@@ -266,7 +271,7 @@ export function statusHeadline(order) {
  *   or … ready → out_for_delivery → delivered for home delivery.
  */
 export function statusPath(order) {
-  const path = order.type === 'home_pickup' ? ['pickup_scheduled', 'received'] : ['received']
+  const path = order.type === 'home_pickup' ? ['pickup_scheduled', 'picked_up', 'received'] : ['received']
   path.push('in_progress', 'ready')
   if (isHomeDelivery(order)) path.push('out_for_delivery', 'delivered')
   else path.push('claimed')

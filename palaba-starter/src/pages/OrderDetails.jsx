@@ -298,7 +298,7 @@ export default function OrderDetails() {
                   ? 'Not yet'
                   : [o.weighedByName ?? (o.weighedBy === 'rider' ? 'Rider' : 'Shop staff'), o.weighedAt && formatDateTime(o.weighedAt)].filter(Boolean).join(' · ')}
               </Row>
-              {['received', 'pickup_scheduled'].includes(o.status) && (
+              {['received', 'picked_up', 'pickup_scheduled'].includes(o.status) && (
                 <Row label="Wash day">
                   {formatLongDay(fromDateKey(washDay(o)))} · {sessionsNeeded(o)} {sessionsNeeded(o) === 1 ? 'slot' : 'slots'}
                 </Row>

@@ -39,6 +39,8 @@ export function timeLabel(order, now = new Date()) {
   switch (order.status) {
     case 'pickup_scheduled':
       return order.pickup?.date ? dayWord(fromDateKey(order.pickup.date), now) : 'Pickup scheduled'
+    case 'picked_up':
+      return order.pickedUpAt ? `Picked up ${when(order.pickedUpAt, now, { timeOnlyToday: true })}` : 'Picked up'
     case 'received':
     case 'in_progress':
       return order.promisedAt ? `Due ${when(order.promisedAt, now)}` : `Received ${formatShortDate(order.createdAt)}`

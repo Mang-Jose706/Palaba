@@ -28,6 +28,7 @@ export function tripSummary(order) {
     const day = date && date !== toDateKey(new Date()) ? formatShortDate(fromDateKey(date)) : null
     return [day, rider].filter(Boolean).join(' · ')
   }
+  if (order.status === 'picked_up') return rider ? `With rider ${rider}, on the way to the shop` : 'On the way to the shop'
   if (order.status === 'out_for_delivery') return rider ? `With rider ${rider}` : 'Out for delivery'
   return ''
 }

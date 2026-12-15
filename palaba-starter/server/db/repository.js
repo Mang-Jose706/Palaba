@@ -195,6 +195,9 @@ export async function migrate(db = getPool(), known = {}) {
       notes.push('users.mobile is now unique (one account per number)')
     }
   }
+  // Picked up: the laundry is in the rider's vehicle on the way to the shop.
+  await q("ALTER TABLE orders MODIFY status ENUM('pickup_scheduled','picked_up','received','in_progress','ready','out_for_delivery','claimed','delivered','cancelled') NOT NULL")
+
   // No temporary passwords: users keep the password the owner sets.
   await q('ALTER TABLE users DROP COLUMN IF EXISTS must_change_password')
 
