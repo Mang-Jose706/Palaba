@@ -14,7 +14,7 @@ import ActionNotice, { useMarkReady } from '../components/ActionNotice.jsx'
 import { getDashboardSummary, getSettings, getSlots, listOrders } from '../api/index.js'
 import { toDateKey } from '../utils/format.js'
 import { isOverdue, isWeighed } from '../utils/orderRules.js'
-import { cx, pageShell } from '../components/cx.js'
+import { cx, focusRing, pageShell } from '../components/cx.js'
 
 // Dashboard tabs (CLAUDE.md "Dashboard behavior").
 const TABS = [
@@ -64,27 +64,94 @@ const inTab = (t, o) => t.statuses.includes(o.status) && (!t.test || t.test(o))
  * The Dashboard's headline: today's washing slots (the shop's daily capacity),
  * e.g. "17 slots left today · 13 of 30 booked", with a bar.
  */
+/** The next 7 days, today first: [{ key: "2026-12-15", day: "Tue", date: 15 }] */
+function weekDays(from = new Date()) {
+  return Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(from)
+    d.setDate(d.getDate() + i)
+    return { key: toDateKey(d), day: i === 0 ? 'Today' : d.toLocaleDateString('en-US', { weekday: 'short' }), date: d.getDate() }
+  })
+}
+
+/** Small week calendar of washing slots: one column per day, slots left and a bar. */
+function WeekSlots({ week, slots }) {
+  return (
+    <div className="grid grid-cols-7 gap-1.5">
+      {week.map((d, i) => {
+        const s = slots?.find((x) => x.date === d.key)
+        const full = s?.capacity > 0 && s.left === 0
+        const pct = s?.capacity ? Math.min(100, Math.round((s.used / s.capacity) * 100)) : 0
+        return (
+          <div
+            key={d.key}
+            className={cx('flex flex-col items-center gap-1 rounded-control px-1 py-2 text-center', i === 0 ? 'bg-tint ring-1 ring-accent/40' : 'bg-bg')}
+          >
+            <span className="text-[11px] font-medium text-muted">{d.day}</span>
+            <span className="text-base leading-none font-semibold text-navy">{d.date}</span>
+            <span className={cx('text-[13px] leading-none font-bold', full ? 'text-danger-fg' : 'text-navy')}>
+              {!s ? '…' : !s.capacity ? '–' : full ? 'Full' : s.left}
+            </span>
+            <span className="h-1 w-full overflow-hidden rounded-full bg-[#E3E8F0]" role="presentation">
+              <span className={cx('block h-full rounded-full', full ? 'bg-danger-fg' : 'bg-accent')} style={{ width: `${pct}%` }} />
+            </span>
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
 function TodaySlots() {
-  const slots = useApiData(() => getSlots([toDateKey(new Date())]), [])
+  const week = useMemo(() => weekDays(), [])
+  const slots = useApiData(() => getSlots(week.map((d) => d.key)), [week])
+  const [open, setOpen] = useState(false)
   const s = slots.data?.[0]
   if (!s) return <h1 className="text-2xl font-bold tracking-tight text-navy">Slots today</h1>
   if (!s.capacity) return <h1 className="text-2xl font-bold tracking-tight text-navy">No slot limit today</h1>
   const pct = Math.min(100, Math.round((s.used / s.capacity) * 100))
   const full = s.left === 0
   return (
-    <div className="flex min-w-0 flex-col gap-1.5">
-      <h1 className="flex items-baseline gap-2 text-navy">
-        <span className={cx('text-4xl leading-none font-bold tracking-tight', full && 'text-danger-fg')}>{full ? 'Full' : s.left}</span>
-        <span className="text-lg font-semibold">{full ? 'no slots left today' : `${s.left === 1 ? 'slot' : 'slots'} left today`}</span>
-      </h1>
-      <div className="flex items-center gap-2.5">
-        <span className="h-2 w-40 overflow-hidden rounded-full bg-[#EEF2F7] md:w-56" role="presentation">
-          <span className={cx('block h-full rounded-full', full ? 'bg-danger-fg' : 'bg-accent')} style={{ width: `${pct}%` }} />
-        </span>
-        <span className="text-sm whitespace-nowrap text-muted">
-          {s.used} of {s.capacity} booked
-        </span>
+    // Hover, focus or tap the slots box: a small week calendar of slots left opens under it.
+    <div
+      className="relative min-w-0"
+      onMouseEnter={() => setOpen(true)}
+      onMouseLeave={() => setOpen(false)}
+      onFocus={() => setOpen(true)}
+      onBlur={() => setOpen(false)}
+    >
+      <div
+        role="button"
+        tabIndex={0}
+        aria-expanded={open}
+        aria-controls="week-slots"
+        aria-label={`${full ? 'No' : s.left} slots left today, ${s.used} of ${s.capacity} booked. Show this week's slots.`}
+        onClick={() => setOpen((v) => !v)}
+        className={cx('-m-2 flex cursor-default flex-col gap-1.5 rounded-control p-2 transition-colors hover:bg-tint', focusRing)}
+      >
+        <h1 className="flex items-baseline gap-2 text-navy">
+          <span className={cx('text-4xl leading-none font-bold tracking-tight', full && 'text-danger-fg')}>{full ? 'Full' : s.left}</span>
+          <span className="text-lg font-semibold">{full ? 'no slots left today' : `${s.left === 1 ? 'slot' : 'slots'} left today`}</span>
+        </h1>
+        <div className="flex items-center gap-2.5">
+          <span className="h-2 w-40 overflow-hidden rounded-full bg-[#EEF2F7] md:w-56" role="presentation">
+            <span className={cx('block h-full rounded-full', full ? 'bg-danger-fg' : 'bg-accent')} style={{ width: `${pct}%` }} />
+          </span>
+          <span className="text-sm whitespace-nowrap text-muted">
+            {s.used} of {s.capacity} booked
+          </span>
+        </div>
       </div>
+      {open && (
+        <div
+          id="week-slots"
+          role="dialog"
+          aria-label="Slots left this week"
+          className="absolute top-full left-0 z-40 mt-2 w-[min(400px,calc(100vw-2rem))] rounded-card border border-line bg-surface p-3 shadow-xl"
+        >
+          <p className="mb-2 text-[13px] font-semibold text-navy">Slots left this week</p>
+          <WeekSlots week={week} slots={slots.data} />
+        </div>
+      )}
     </div>
   )
 }

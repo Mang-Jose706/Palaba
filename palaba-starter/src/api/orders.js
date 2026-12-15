@@ -32,7 +32,7 @@ import { formatDateTime, formatShortDate, fromDateKey, isValidMobile, normalizeM
 import { sendOrderText, TEXT_KINDS, textKindFor, textStatus, textToSend } from './sms.js'
 import { cleanClothes } from '../utils/clothes.js'
 import { canCustomerPin, customerPin, pinFields, PIN_SOURCES } from '../utils/location.js'
-import { hasRoom, sessionsNeeded, slotsFor, slotsLabel } from '../utils/capacity.js'
+import { hasRoom, pickupMissed, sessionsNeeded, slotsFor, slotsLabel, washDay } from '../utils/capacity.js'
 import { cashWithRider } from '../utils/payments.js'
 
 // ── helpers ───────────────────────────────────────────────────────────
@@ -283,6 +283,15 @@ export async function getAttention(now = new Date()) {
         .map((o) => item(o, o.onlinePaymentIssue.problem)),
     },
     {
+      id: 'missed',
+      label: 'Pickup date passed',
+      tone: 'danger',
+      // Not picked up on its day: it takes no washing slot until rescheduled.
+      items: orders
+        .filter((o) => pickupMissed(o, toDateKey(now)) && !openTripIssue(o))
+        .map((o) => item(o, `Set for ${formatShortDate(fromDateKey(o.pickup.date))}: reschedule it`)),
+    },
+    {
       id: 'texts',
       label: 'Text not sent',
       tone: 'danger',
@@ -360,7 +369,8 @@ export async function createOrder(input) {
   }
 
   const created = mutate((data) => {
-    checkSlots(data, washDate ?? input.pickup.date, { kg: type === 'drop_off' ? input.kg : null })
+    // Bulky items (comforters…) take a slot each: count them too.
+    checkSlots(data, washDate ?? input.pickup.date, { kg: type === 'drop_off' ? input.kg : null, bulky })
     let customerId = input.customerId
     if (!customerId) {
       const c = input.customer
@@ -636,7 +646,10 @@ export async function editOrder(id, { service, kg, bags, rush, bulky, userId = n
     }
     if (bulky) {
       // Re-priced from today's Settings, like a service change.
-      order.bulky = bulkyFromSettings(bulky, data.settings)
+      const next = bulkyFromSettings(bulky, data.settings)
+      // More pieces need more slots on the order's washing day.
+      if (bulkyCount(next) > bulkyCount(order.bulky) && !order.startedAt) checkSlots(data, washDay(order), { ...order, bulky: next }, order.id)
+      order.bulky = next
     }
     if (kg != null && kg !== '' && Number(kg) !== order.kg) {
       if (!canWeigh(order)) throw new Error("This order's weight can no longer be changed.")

@@ -2,7 +2,11 @@
 //
 // - An order takes its slots on its wash day: the day washing started, else the
 //   planned day (drop-off: the chosen wash day; home pickup: the pickup date).
-// - Orders still waiting after their planned day roll over to today.
+// - Laundry already at the shop and not washed after its planned day rolls
+//   over to today (it still has to be washed).
+// - A home pickup whose date passed without being picked up does NOT roll over:
+//   the laundry isn't at the shop. It stays on its past day (so it takes no
+//   room today or later) until staff reschedule it (see pickupMissed).
 // - An order that isn't weighed yet holds 1 session.
 // - Each bulky item (comforter, blanket…) takes a session of its own.
 // - Capacity 0 (or not set) means no limit.
@@ -21,7 +25,13 @@ export function sessionsNeeded(order) {
 export function washDay(order, today = toDateKey(new Date())) {
   if (order.startedAt) return toDateKey(order.startedAt)
   const planned = order.washDate ?? order.pickup?.date ?? toDateKey(order.createdAt)
-  return planned > today ? planned : today
+  if (planned > today) return planned
+  return pickupMissed(order, today) ? planned : today
+}
+
+/** A home pickup still waiting to be picked up after its date: staff must reschedule it. */
+export function pickupMissed(order, today = toDateKey(new Date())) {
+  return order.status === 'pickup_scheduled' && Boolean(order.pickup?.date) && order.pickup.date < today
 }
 
 /**
