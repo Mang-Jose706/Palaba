@@ -44,7 +44,7 @@ The app starts empty: no accounts, customers or orders.
 | Who | Logs in at (username **or** mobile number) |
 |---|---|
 | Owner, staff and riders | `/login`: one log in for everyone; each person lands on their own screens (riders on Today's trips). `/rider/login` still works and redirects there |
-| Customers | no login: `/t/<tracking code>` from the claim slip QR code, or `/track` with the order number and mobile number (linked from the log in page) |
+| Customers | no login: `/t/<tracking code>` from the claim slip QR code, or `/track` with the order number and mobile number (its own page, separate from the staff log in; the address is printed on the claim slip) |
 
 **Forgotten password:** the owner uses **Forgot password?** with their username or mobile number; a 6-digit code (with the username) is texted to the owner's phone through the SMS provider (the code is never written in the server log; if texting is off, the page says so). Codes expire in 10 minutes, allow 5 tries, at most 3 per hour, and are stored hashed. Staff and riders are reset by the owner in Settings. Lost phone: stop the server and run `npm run reset-owner-password` on the server computer; it shows the owner's username and sets a new password.
 
