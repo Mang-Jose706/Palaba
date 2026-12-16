@@ -360,6 +360,7 @@ Table 14. Data dictionary: settings, service_prices, bulky_items.
 | settings.shop_name, shop_phone, shop_address, ebank_info | VARCHAR | | Shop details shown to customers. |
 | settings.pickup_fee, delivery_fee, rush_fee | DECIMAL(10,2) | | Flat fees. |
 | settings.daily_sessions | INT | | Washing capacity per day (7 kg sessions). |
+| settings.temp_slots | INT | | Temporary slot limit per day: extra load a full day can take, held on the next day (0 = none). |
 | settings.unclaimed_after_days | INT | | Days before a ready order counts as unclaimed. |
 | service_prices.service_id / price | VARCHAR(40) / DECIMAL(10,2) | PK | Price per 7 kg session for each service. |
 | bulky_items.id / label / price / sort_order | VARCHAR / DECIMAL / INT | PK | Items priced per piece (comforter, blanket…). |

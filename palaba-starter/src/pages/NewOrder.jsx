@@ -44,7 +44,15 @@ const PICKUP_STEPS = ['Type', 'Customer', 'Service', 'Delivery', 'Pickup', 'Revi
 const DELIVERY_DAY_ENDS = 20
 
 
-function TemporarySlotNote({ slots, need }) {
+function TemporarySlotNote({ slots, need, first }) {
+  // The first day (today) and its temporary slot are full: the order went to a later day.
+  if (first && slots && first.date !== slots.date && !canBook(first, need)) {
+    return (
+      <Notice tone="neutral">
+        {formatShortDate(fromDateKey(first.date))} is full, and so is its temporary slot, so this order is booked for {formatShortDate(fromDateKey(slots.date))}.
+      </Notice>
+    )
+  }
   const extra = slots ? overflowFor(slots, need) : 0
   if (!extra) return null
   const next = formatShortDate(fromDateKey(nextDay(slots.date)))
@@ -564,7 +572,7 @@ export default function NewOrder() {
                 ) : (
                   <>
                     <Select label="Wash day" value={washDate} onChange={(e) => setWashDate(e.target.value)} options={dayChoices} error={errors.day} />
-                    <TemporarySlotNote slots={slots.data?.find((x) => x.date === washDate)} need={need} />
+                    <TemporarySlotNote slots={slots.data?.find((x) => x.date === washDate)} need={need} first={slots.data?.[0]} />
                   </>
                 )}
               </Section>
@@ -625,7 +633,7 @@ export default function NewOrder() {
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <Select label="Pickup date" value={pickupDay} onChange={(e) => setPickupDay(e.target.value)} options={dayChoices} error={errors.day} />
                 <div className="sm:col-span-2 empty:hidden">
-                  <TemporarySlotNote slots={slots.data?.find((x) => x.date === pickupDay)} need={need} />
+                  <TemporarySlotNote slots={slots.data?.find((x) => x.date === pickupDay)} need={need} first={slots.data?.[0]} />
                 </div>
                 <Select
                   label="Rider"

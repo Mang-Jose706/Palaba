@@ -89,7 +89,8 @@ function collectorRole(order) {
 function checkSlots(data, date, order, excludeId, { allowTemporary = false } = {}) {
   const today = toDateKey(new Date())
   const day = date > today ? date : today
-  const slots = slotsFor(data.orders, data.settings.dailySessions, day, { today, excludeId })
+  const tempCapacity = data.settings.tempSlots
+  const slots = slotsFor(data.orders, data.settings.dailySessions, day, { today, excludeId, tempCapacity })
   const need = sessionsNeeded(order)
   if (hasRoom(slots, need)) return 0
   const when = formatShortDate(fromDateKey(day))
@@ -97,6 +98,7 @@ function checkSlots(data, date, order, excludeId, { allowTemporary = false } = {
     const next = slotsFor(data.orders, data.settings.dailySessions, nextDay(day), { today, excludeId })
     const extra = overflowFor({ ...slots, nextLeft: next.left }, need)
     if (extra != null) return extra
+    if (need - slots.left > slots.tempLeft) throw new Error(`${when} is full, and so is its temporary slot. Book it for the next day.`)
     throw new Error(`${when} is full, and ${formatShortDate(fromDateKey(nextDay(day)))} has no room to hold the rest. Choose another day.`)
   }
   if (slots.left === 0) throw new Error(`${when} is full. Choose another day.`)
@@ -231,7 +233,10 @@ export async function getSlots(dates, { excludeId } = {}) {
   const { orders, settings } = getData()
   // nextLeft: the next day's room, for the temporary slot (it holds the rest there).
   return respond(
-    dates.map((d) => ({ ...slotsFor(orders, settings.dailySessions, d, { excludeId }), nextLeft: slotsFor(orders, settings.dailySessions, nextDay(d), { excludeId }).left })),
+    dates.map((d) => ({
+      ...slotsFor(orders, settings.dailySessions, d, { excludeId, tempCapacity: settings.tempSlots }),
+      nextLeft: slotsFor(orders, settings.dailySessions, nextDay(d), { excludeId }).left,
+    })),
   )
 }
 

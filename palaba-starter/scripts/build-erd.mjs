@@ -44,7 +44,7 @@ const T = {
   order_bulky_items: [['id', 'INT AUTO_INCREMENT', 'PK', 1], ['order_id', 'VARCHAR(20)', 'FK', 1], ['item_id', 'VARCHAR(40)', '', 1], ['label', 'VARCHAR(80)'], ['qty', 'INT', '', 1], ['price', 'DECIMAL(10,2)', '', 1]],
   settings: [
     ['id', 'TINYINT (always 1)', 'PK', 1], ['shop_name', 'VARCHAR(120)', '', 1], ['shop_phone', 'VARCHAR(20)'], ['shop_address', 'VARCHAR(255)'], ['ebank_info', 'VARCHAR(255)'],
-    ['pickup_fee', 'DECIMAL(10,2)', '', 1], ['delivery_fee', 'DECIMAL(10,2)', '', 1], ['rush_fee', 'DECIMAL(10,2)', '', 1], ['daily_sessions', 'INT', '', 1], ['unclaimed_after_days', 'INT', '', 1],
+    ['pickup_fee', 'DECIMAL(10,2)', '', 1], ['delivery_fee', 'DECIMAL(10,2)', '', 1], ['rush_fee', 'DECIMAL(10,2)', '', 1], ['daily_sessions', 'INT', '', 1], ['temp_slots', 'INT', '', 1], ['unclaimed_after_days', 'INT', '', 1],
   ],
   service_prices: [['service_id', 'VARCHAR(40)', 'PK', 1], ['price', 'DECIMAL(10,2)', '', 1]],
   bulky_items: [['id', 'VARCHAR(40)', 'PK', 1], ['label', 'VARCHAR(80)', '', 1], ['price', 'DECIMAL(10,2)', '', 1], ['sort_order', 'INT']],

@@ -141,6 +141,7 @@ const settingsCodec = codec(
     ['deliveryFee', 'delivery_fee', 'number'],
     ['rushFee', 'rush_fee', 'number'],
     ['dailySessions', 'daily_sessions', 'number'],
+    ['tempSlots', 'temp_slots', 'number'],
     ['unclaimedAfterDays', 'unclaimed_after_days', 'number'],
   ],
   ['prices', 'bulkyItems'],

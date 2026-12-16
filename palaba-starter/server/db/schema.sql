@@ -14,6 +14,7 @@ CREATE TABLE IF NOT EXISTS settings (
   delivery_fee          DECIMAL(10,2) NULL DEFAULT 0,
   rush_fee              DECIMAL(10,2) NULL DEFAULT 0,
   daily_sessions        INT           NULL     DEFAULT 0,
+  temp_slots            INT           NULL     DEFAULT 5,       -- temporary slot limit per day (0 = none)
   unclaimed_after_days  INT           NULL     DEFAULT 3,
   extra                 JSON          NULL
 );

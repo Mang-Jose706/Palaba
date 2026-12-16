@@ -27,6 +27,8 @@ export const settings = {
   rushFee: 50,
   // Laundry slots: washing sessions the shop can do in a day (0 = no limit).
   dailySessions: 30,
+  // Temporary slot: extra load a full day can take, held on the next day (0 = none).
+  tempSlots: 5,
   unclaimedAfterDays: 3,
 }
 

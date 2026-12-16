@@ -16,6 +16,8 @@
 //   If the shop finishes the day's work, it can wash the order that day (the
 //   next day's hold is then let go). If not, the order moves to the next day,
 //   where its room is already held.
+// - The temporary slot has its own daily limit (Settings, 0 = none). When it is
+//   full too, a new order is booked on a later day.
 
 import { bulkyCount, sessionsFor } from './pricing.js'
 import { toDateKey } from './format.js'
@@ -62,10 +64,10 @@ export function pickupMissed(order, today = toDateKey(new Date())) {
 }
 
 /**
- * @returns {{ date: string, used: number, capacity: number, left: number|null, temp: number }}
- *   left is null when there is no limit; temp: sessions in the day's temporary slot
+ * @returns {{ date: string, used: number, capacity: number, left: number|null, temp: number, tempCapacity: number, tempLeft: number }}
+ *   left is null when there is no limit; temp: sessions in the day's temporary slot (tempCapacity at most)
  */
-export function slotsFor(orders, capacity, date, { today = toDateKey(new Date()), excludeId } = {}) {
+export function slotsFor(orders, capacity, date, { today = toDateKey(new Date()), excludeId, tempCapacity = 0 } = {}) {
   let used = 0
   let temp = 0
   for (const o of orders) {
@@ -80,7 +82,8 @@ export function slotsFor(orders, capacity, date, { today = toDateKey(new Date())
     }
   }
   const limit = Number(capacity) || 0
-  return { date, used, capacity: limit, left: limit ? Math.max(0, limit - used) : null, temp }
+  const tempLimit = Number(tempCapacity) || 0
+  return { date, used, capacity: limit, left: limit ? Math.max(0, limit - used) : null, temp, tempCapacity: tempLimit, tempLeft: Math.max(0, tempLimit - temp) }
 }
 
 export function hasRoom(slots, need = 1) {
@@ -89,13 +92,14 @@ export function hasRoom(slots, need = 1) {
 
 /**
  * Sessions that would go to the day's temporary slot: 0 when the order fits, null when
- * even the temporary slot can't take it (the next day has no room to hold the rest).
+ * the temporary slot can't take the rest (it is full, or the next day has no room to hold it).
  * `slots.nextLeft` is the next day's slots left (null: no limit).
  */
 export function overflowFor(slots, need = 1) {
   if (hasRoom(slots, need)) return 0
   if (slots.nextLeft === undefined) return null
   const rest = need - slots.left
+  if (rest > (slots.tempLeft ?? 0)) return null
   return slots.nextLeft == null || slots.nextLeft >= rest ? rest : null
 }
 

@@ -40,6 +40,11 @@ export async function updateSettings(patch) {
       if (!Number.isInteger(n) || n < 0) throw new Error('Washing slots must be a whole number, 0 or more')
       s.dailySessions = n
     }
+    if ('tempSlots' in patch) {
+      const n = Number(patch.tempSlots)
+      if (!Number.isInteger(n) || n < 0) throw new Error('Temporary slots must be a whole number, 0 or more')
+      s.tempSlots = n
+    }
     for (const [k, v] of Object.entries(s.prices)) {
       s.prices[k] = Number(v)
       if (!(s.prices[k] > 0)) throw new Error('Service prices must be more than 0')

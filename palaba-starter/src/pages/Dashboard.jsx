@@ -87,9 +87,8 @@ function WeekSlots({ week, slots }) {
             className={cx('flex flex-col items-center gap-1 rounded-control px-1 py-2 text-center', i === 0 ? 'bg-tint ring-1 ring-accent/40' : 'bg-bg')}
           >
             <span className="text-[11px] font-medium text-muted">{d.day}</span>
-            <span className="text-base leading-none font-semibold text-navy">{d.date}</span>
-            <span className={cx('text-[13px] leading-none font-bold', full ? 'text-danger-fg' : 'text-navy')}>
-              {!s ? '…' : !s.capacity ? '–' : full ? 'Full' : s.left}
+            <span className={cx('text-[13px] leading-none font-bold whitespace-nowrap', full ? 'text-danger-fg' : 'text-navy')}>
+              {!s ? '…' : !s.capacity ? '–' : `${s.left}/${s.capacity}`}
             </span>
             <span className="h-1 w-full overflow-hidden rounded-full bg-[#E3E8F0]" role="presentation">
               <span className={cx('block h-full rounded-full', full ? 'bg-danger-fg' : 'bg-accent')} style={{ width: `${pct}%` }} />
@@ -140,7 +139,9 @@ function TodaySlots() {
             {s.used} of {s.capacity} booked
           </span>
           {s.temp > 0 && (
-            <span className="rounded-full bg-warning-bg px-2 py-0.5 text-[12px] font-semibold whitespace-nowrap text-warning-fg">+{s.temp} in temporary slot</span>
+            <span className="rounded-full bg-warning-bg px-2 py-0.5 text-[12px] font-semibold whitespace-nowrap text-warning-fg">
+              Temporary slot {s.temp}/{s.tempCapacity}
+            </span>
           )}
         </div>
       </div>
@@ -153,11 +154,7 @@ function TodaySlots() {
         >
           <p className="mb-2 text-[13px] font-semibold text-navy">Slots left this week</p>
           <WeekSlots week={week} slots={slots.data} />
-          {s.temp > 0 && (
-            <p className="mt-2 text-[12px] text-muted">
-              Temporary slot: {s.temp} more today, held tomorrow. Wash them today if the day's work is done; if not, they move to tomorrow.
-            </p>
-          )}
+
         </div>
       )}
     </div>

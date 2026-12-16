@@ -205,13 +205,15 @@ function BulkyItems({ settings }) {
 
 function Slots({ settings }) {
   const [value, setValue] = useState(String(settings.dailySessions ?? 0))
+  const [temp, setTemp] = useState(String(settings.tempSlots ?? 0))
   const [msg, setMsg] = useFlash()
   async function save(e) {
     e.preventDefault()
     try {
       if (value === '') throw new Error('Enter the number of washing slots.')
-      await updateSettings({ dailySessions: Number(value) })
-      setMsg({ tone: 'success', text: 'Washing slots saved.' })
+      if (temp === '') throw new Error('Enter the number of temporary slots.')
+      await updateSettings({ dailySessions: Number(value), tempSlots: Number(temp) })
+      setMsg({ tone: 'success', text: 'Slots saved.' })
     } catch (err) {
       setMsg({ tone: 'danger', text: err.message })
     }
@@ -220,6 +222,16 @@ function Slots({ settings }) {
     <SectionCard title="Daily slots" subtitle={`1 slot = ${SESSION_KG} kg · 0 = no limit`}>
       <form onSubmit={save} noValidate className="flex flex-col gap-4">
         <Input label="Slots per day" type="number" inputMode="numeric" min="0" step="1" value={value} onChange={(e) => setValue(e.target.value)} />
+        <Input
+          label="Temporary slots per day"
+          type="number"
+          inputMode="numeric"
+          min="0"
+          step="1"
+          value={temp}
+          onChange={(e) => setTemp(e.target.value)}
+          hint="Extra load a full day can take, held on the next day. When these are full too, orders go to the next day. 0 = none."
+        />
         <Button type="submit" fullWidth>
           Save slots
         </Button>

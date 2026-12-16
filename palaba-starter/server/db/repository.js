@@ -236,6 +236,8 @@ export async function migrate(db = getPool(), known = {}) {
     for (const [c, type] of missing) await q(`ALTER TABLE ${table} ADD COLUMN ${c} ${type} AFTER ${after}`)
     return missing.length
   }
+  // Temporary slot limit, set by the owner (5 to start).
+  if (await addColumns('settings', [['temp_slots', 'INT NULL DEFAULT 5']], 'daily_sessions')) notes.push('settings: temporary slot limit added (5 per day; change it in Settings)')
   // Temporary slot: its own column (it was kept in `extra` at first).
   if (await addColumns('orders', [['overflow_slots', 'TINYINT NULL']], 'wash_date')) notes.push('orders: temporary slot column added')
   const moved = await q(
