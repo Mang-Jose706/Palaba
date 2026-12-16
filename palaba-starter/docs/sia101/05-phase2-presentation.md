@@ -89,9 +89,9 @@ Subsystems: Order Management · Pricing & Payment · Rider Pickup & Delivery · 
 
 | To the shop | Back to the customer | Fees | When they pay |
 |---|---|---|---|
-| Drop-off | Shop pickup | none | Now, or at pickup |
+| Drop-off | Claim at shop | none | Now, or at pickup |
 | Drop-off | Delivery | delivery fee | Now, or to the rider |
-| Home pickup | Shop pickup | pickup fee | After weighing |
+| Home pickup | Claim at shop | pickup fee | After weighing |
 | Home pickup | Delivery | both fees | After weighing, or to the rider |
 
 Statuses: Pickup scheduled → Received → In progress → Ready → Out for delivery → Claimed or Delivered (or Cancelled before washing).

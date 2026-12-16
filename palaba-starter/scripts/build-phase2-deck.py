@@ -288,7 +288,7 @@ s = new_slide('Every order is one of four combinations', notes=(
     "after weighing, and the customer is texted the amount. Two rules hold for all four: full payment only, and laundry "
     "is never handed over unpaid. A rider who collects cash marks it, and staff record the payment when the cash is handed in."))
 kicker(s, 'Part 1 · Business process (BPM)')
-text(s, 2.45, 1.45, 2.9, 0.35, 'BACK: SHOP PICKUP', size=12, bold=True, color=MUTED, font=HEAD, align=PP_ALIGN.CENTER)
+text(s, 2.45, 1.45, 2.9, 0.35, 'BACK: CLAIM AT SHOP', size=12, bold=True, color=MUTED, font=HEAD, align=PP_ALIGN.CENTER)
 text(s, 5.45, 1.45, 2.9, 0.35, 'BACK: DELIVERY', size=12, bold=True, color=MUTED, font=HEAD, align=PP_ALIGN.CENTER)
 rows = [('IN: DROP-OFF', [('No fees', 'Pay now or at pickup'), ('Delivery fee', 'Pay now or to the rider')]),
         ('IN: HOME PICKUP', [('Pickup fee', 'Pay after weighing'), ('Both fees', 'After weighing, or to the rider')])]
