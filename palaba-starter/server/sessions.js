@@ -1,33 +1,53 @@
-// Login sessions: a random token per signed-in device, kept in the `sessions` table.
+// Login sessions as JSON Web Tokens (server/jwt.js).
+//
+// Each login gets a signed JWT: { sub: user id, app: staff|rider, sid, iat, exp }.
+// The server checks the signature and expiry on every request, then looks up the
+// session id (`sid`) in the `sessions` table: logging out or turning an account
+// off deletes that row, so the token stops working at once (a bare JWT can't be
+// cancelled before it expires).
 import crypto from 'node:crypto'
+import { signJwt, verifyJwt } from './jwt.js'
 
 const DAYS = 7
 
 const toDateTime = (d) => d.toISOString().replace('T', ' ').replace('Z', '')
 
-export function createSessionStore(db) {
+/**
+ * @param {object} db  mysql pool
+ * @param {{ secret: string }} opts  JWT_SECRET from server/.env
+ */
+export function createSessionStore(db, { secret } = {}) {
+  if (!secret) throw new Error('JWT_SECRET missing')
+  const claimsOf = (token, opts) => {
+    const claims = verifyJwt(token, secret, opts)
+    return claims && /^[a-f0-9]{64}$/.test(claims.sid ?? '') ? claims : null
+  }
   return {
     async create(userId, app) {
-      const token = crypto.randomBytes(32).toString('hex')
+      const sid = crypto.randomBytes(32).toString('hex')
       const now = new Date()
       const expires = new Date(now.getTime() + DAYS * 24 * 60 * 60 * 1000)
       await db.query('INSERT INTO sessions (token, user_id, app, created_at, expires_at) VALUES (?, ?, ?, ?, ?)', [
-        token,
+        sid,
         userId,
         app,
         toDateTime(now),
         toDateTime(expires),
       ])
-      return token
+      return signJwt({ sub: userId, app, sid, exp: Math.floor(expires.getTime() / 1000) }, secret)
     },
     /** @returns {Promise<{ userId: string, app: string } | null>} */
     async find(token) {
-      if (!/^[a-f0-9]{64}$/.test(token ?? '')) return null
-      const [rows] = await db.query('SELECT user_id, app FROM sessions WHERE token = ? AND expires_at > ?', [token, toDateTime(new Date())])
-      return rows[0] ? { userId: rows[0].user_id, app: rows[0].app } : null
+      const claims = claimsOf(token)
+      if (!claims) return null
+      const [rows] = await db.query('SELECT user_id, app FROM sessions WHERE token = ? AND expires_at > ?', [claims.sid, toDateTime(new Date())])
+      const row = rows[0]
+      // The token must belong to the session's user.
+      return row && row.user_id === claims.sub ? { userId: row.user_id, app: row.app } : null
     },
     async remove(token) {
-      await db.query('DELETE FROM sessions WHERE token = ?', [token])
+      const claims = claimsOf(token, { ignoreExpiry: true })
+      if (claims) await db.query('DELETE FROM sessions WHERE token = ?', [claims.sid])
     },
     async removeForUser(userId) {
       await db.query('DELETE FROM sessions WHERE user_id = ?', [userId])

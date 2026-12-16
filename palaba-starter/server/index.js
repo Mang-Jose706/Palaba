@@ -1,6 +1,7 @@
 // Start the Palaba API:  npm run server
 // Settings come from server/.env (copy server/.env.example).
 
+import crypto from 'node:crypto'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import express from 'express'
@@ -67,7 +68,14 @@ async function main() {
     }, 10_000).unref()
   }
   logger.info(sms ? `Texts: sent through ${sms.target}${sms.allowsLinks ? ' (tracking links included)' : ' (no links: networks drop texts with links from a regular SIM)'}` : 'Texts: OFF (set SMS_PROVIDER=semaphore with SEMAPHORE_API_KEY, or SMS_GATEWAY_URL for an Android phone, in server/.env). Texts are recorded as not sent.')
-  const app = createApp({ engine, sessions: createSessionStore(repo.getPool()), limiter: createLoginLimiter(), logger, paymongo, publicUrl: process.env.PUBLIC_URL })
+  // Login tokens are JWTs signed with JWT_SECRET (server/.env). Without one, a temporary
+  // secret is made: everyone has to log in again after a restart.
+  let jwtSecret = process.env.JWT_SECRET?.trim()
+  if (!jwtSecret || jwtSecret.length < 32) {
+    jwtSecret = crypto.randomBytes(48).toString('base64url')
+    logger.info('Login tokens: JWT_SECRET is missing or too short in server/.env; using a temporary one (logins reset on restart)')
+  }
+  const app = createApp({ engine, sessions: createSessionStore(repo.getPool(), { secret: jwtSecret }), limiter: createLoginLimiter(), logger, paymongo, publicUrl: process.env.PUBLIC_URL })
 
   // After "npm run build", the same server also serves the app itself.
   const dist = path.resolve(here, '../dist')
