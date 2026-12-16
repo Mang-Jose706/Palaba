@@ -5,6 +5,7 @@ import { formatMobile, isValidMobile, normalizeMobile } from '../utils/format.js
 import { needsRider } from '../utils/orderRules.js'
 import { hashPassword, verifyPassword } from './passwords.js'
 import { canSendSms, sendSms } from './sms.js'
+import { maskMobile } from '../utils/mask.js'
 
 const SESSION_KEY = 'palaba:session'
 
@@ -243,7 +244,7 @@ export async function requestPasswordReset(login) {
     u.resetSentAt = [...recent, new Date(now).toISOString()]
   })
   // The code itself never goes into the server log.
-  console.log(`[SMS sent] Password reset code → ${owner.mobile}`)
+  console.log(`[SMS sent] Password reset code → ${maskMobile(owner.mobile)}`)
   return respond({ message: RESET_SENT })
 }
 

@@ -9,6 +9,7 @@
 import { formatPeso, orderTotal, roundKg } from '../utils/pricing.js'
 import { formatLongDay, fromDateKey } from '../utils/format.js'
 import { getData, mutate } from './store.js'
+import { maskMobile, maskText } from '../utils/mask.js'
 import { onlinePaymentsEnabled } from './online.js'
 
 export const TEXT_KINDS = {
@@ -284,7 +285,8 @@ export async function sendOrderText(kind, order) {
       entry.notSent = String(err?.message ?? err).slice(0, 200)
     }
   }
-  console.log(`[SMS ${entry.notSent ? 'NOT SENT' : entry.state ?? 'sent'}] ${TEXT_KINDS[kind]} → ${customer.mobile}: ${message}${entry.notSent ? ` (${entry.notSent})` : ''}`)
+  // Masked: the log never holds the customer's full number or tracking link.
+  console.log(`[SMS ${entry.notSent ? 'NOT SENT' : entry.state ?? 'sent'}] ${TEXT_KINDS[kind]} → ${maskMobile(customer.mobile)}: ${maskText(message)}${entry.notSent ? ` (${entry.notSent})` : ''}`)
   mutate((d) => {
     const o = d.orders.find((x) => x.id === order.id)
     if (o) o.texts = [...(o.texts ?? []), entry]

@@ -12,6 +12,7 @@ import * as repo from './db/repository.js'
 import { paymongoFromEnv } from './paymongo.js'
 import { createPaymentSimulator } from './paymentSimulator.js'
 import { smsFromEnv } from './smsProvider.js'
+import { maskLogArg } from '../src/utils/mask.js'
 import { refreshTextStates, setSmsSender, setSmsStatusChecker, textsToFollow } from '../src/api/sms.js'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
@@ -19,9 +20,11 @@ const PORT = Number(process.env.PORT ?? 3001)
 // Links in customer texts need a full address. npm run demo / lan set it; otherwise this machine.
 if (!process.env.PUBLIC_URL) process.env.PUBLIC_URL = `http://localhost:${PORT}`
 
+// Every log line is masked: mobile numbers, emails, tokens, password hashes,
+// tracking codes and secret fields never reach the log in full (src/utils/mask.js).
 const logger = {
-  info: (...a) => console.log(new Date().toISOString(), ...a),
-  error: (...a) => console.error(new Date().toISOString(), ...a),
+  info: (...a) => console.log(new Date().toISOString(), ...a.map(maskLogArg)),
+  error: (...a) => console.error(new Date().toISOString(), ...a.map(maskLogArg)),
 }
 
 async function main() {
