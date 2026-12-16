@@ -42,7 +42,7 @@ export default function WeighPickupOrderDialog({ order, user, onClose, onDone })
   const details = [
     pickedUp && `Picked up${order.rider ? ` by ${order.rider.name.split(' ')[0]}` : ''} at ${formatTime(pickedUp.at)}`,
     `${order.bags ?? 1} ${order.bags === 1 ? 'bag' : 'bags'}`,
-    order.returnMethod === 'home_delivery' ? 'Deliver back home' : 'Customer picks up at the shop',
+    order.returnMethod === 'home_delivery' ? 'Deliver back home' : 'Claim at shop',
   ].filter(Boolean)
 
   return (

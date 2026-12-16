@@ -454,7 +454,7 @@ export default function OrderDetails() {
                   {o.pickup?.date && formatLongDay(fromDateKey(o.pickup.date))}
                 </Row>
                 <Row label="Rider">{o.rider?.name ?? 'Not assigned'}</Row>
-                <Row label="After washing">{isHomeDelivery(o) ? 'Deliver back home' : 'Customer picks up at the shop'}</Row>
+                <Row label="After washing">{isHomeDelivery(o) ? 'Deliver back home' : 'Claim at shop'}</Row>
               </dl>
             </SectionCard>
           )}

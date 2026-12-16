@@ -53,7 +53,7 @@ export default function ClaimSlip({ order, settings, trackingUrl, className }) {
             <Row label="Pickup">
               {order.pickup?.date && formatLongDay(fromDateKey(order.pickup.date))}
             </Row>
-            <Row label="After washing">{order.returnMethod === 'home_delivery' ? 'Delivered home' : 'Pickup at the shop'}</Row>
+            <Row label="After washing">{order.returnMethod === 'home_delivery' ? 'Delivered home' : 'Claim at shop'}</Row>
           </>
         ) : (
           <>
@@ -65,7 +65,7 @@ export default function ClaimSlip({ order, settings, trackingUrl, className }) {
                 {order.promisedAt && <Row label="Delivery">{formatDateTime(order.promisedAt)}</Row>}
               </>
             ) : (
-              <Row label="Pickup at the shop">Any time once it's ready</Row>
+              <Row label="Claim at shop">Any time once it's ready</Row>
             )}
           </>
         )}

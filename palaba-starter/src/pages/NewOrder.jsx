@@ -31,7 +31,7 @@ const TYPES = [
 ]
 
 const RETURN_METHODS = [
-  { value: 'shop_pickup', title: 'Shop pickup', caption: 'The customer collects it at the shop' },
+  { value: 'shop_pickup', title: 'Claim at shop', caption: 'The customer claims it at the shop' },
   { value: 'home_delivery', title: 'Delivery', caption: 'A rider brings it back home' },
 ]
 
@@ -637,7 +637,7 @@ export default function NewOrder() {
                     {name.trim()} · {mobile}
                   </ReviewRow>
                   <ReviewRow label="Order type">
-                    {isPickup ? 'Home pickup' : 'Drop-off'} → {deliveredHome ? 'Delivery' : 'Shop pickup'}
+                    {isPickup ? 'Home pickup' : 'Drop-off'} → {deliveredHome ? 'Delivery' : 'Claim at shop'}
                   </ReviewRow>
                   {(isPickup || deliveredHome) && (
                     <ReviewRow label="Address">{[address.trim(), landmark.trim()].filter(Boolean).join(' · ')}</ReviewRow>

@@ -103,7 +103,7 @@ export default function Pickup() {
       <Section title="Order">
         <dl className="flex flex-col gap-2.5">
           <Row label="Service">{serviceLabel(o.service)}</Row>
-          <Row label="After washing">{o.returnMethod === 'home_delivery' ? 'Deliver back home' : 'Customer picks up at the shop'}</Row>
+          <Row label="After washing">{o.returnMethod === 'home_delivery' ? 'Deliver back home' : 'Claim at shop'}</Row>
           <Row label="Payment">Unpaid · set after the shop weighs it</Row>
           {o.notes && <Row label="Notes">{o.notes}</Row>}
         </dl>
