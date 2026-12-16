@@ -6,6 +6,7 @@ import { updateSettings } from './settings.js'
 import { bulkyFromSettings, computePrice, orderTotal, SERVICES } from '../utils/pricing.js'
 import { sessionsNeeded } from '../utils/capacity.js'
 import { isWeighed } from '../utils/orderRules.js'
+import { toDateKey } from '../utils/format.js'
 import { serviceSummary } from '../components/OrderRow.jsx'
 
 beforeEach(() => {
@@ -41,7 +42,7 @@ describe('bulky items (comforters…) priced per piece', () => {
   it('each piece takes its own washing slot', async () => {
     expect(sessionsNeeded({ kg: 5, bulky: [{ qty: 2 }] })).toBe(3)
     expect(sessionsNeeded({ kg: 0, bulky: [{ qty: 1 }] })).toBe(1)
-    const today = new Date().toISOString().slice(0, 10)
+    const today = toDateKey(new Date())
     const before = (await getSlots([today]))[0].used
     await dropOff({ kg: 5, bulky: { comforter: 2 } })
     expect((await getSlots([today]))[0].used).toBe(before + 3)
@@ -59,7 +60,7 @@ describe('bulky items (comforters…) priced per piece', () => {
       customer: { ...customer, address: 'X' },
       service: 'wash_dry',
       paymentOption: 'after_weighing',
-      pickup: { date: new Date().toISOString().slice(0, 10), address: '1 Test St.' },
+      pickup: { date: toDateKey(new Date()), address: '1 Test St.' },
       riderId: 'r-01',
       bulky: { comforter: 1 },
     })
