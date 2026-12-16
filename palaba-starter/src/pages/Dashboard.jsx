@@ -139,6 +139,9 @@ function TodaySlots() {
           <span className="text-sm whitespace-nowrap text-muted">
             {s.used} of {s.capacity} booked
           </span>
+          {s.temp > 0 && (
+            <span className="rounded-full bg-warning-bg px-2 py-0.5 text-[12px] font-semibold whitespace-nowrap text-warning-fg">+{s.temp} in temporary slot</span>
+          )}
         </div>
       </div>
       {open && (
@@ -150,6 +153,11 @@ function TodaySlots() {
         >
           <p className="mb-2 text-[13px] font-semibold text-navy">Slots left this week</p>
           <WeekSlots week={week} slots={slots.data} />
+          {s.temp > 0 && (
+            <p className="mt-2 text-[12px] text-muted">
+              Temporary slot: {s.temp} more today, held tomorrow. Wash them today if the day's work is done; if not, they move to tomorrow.
+            </p>
+          )}
         </div>
       )}
     </div>

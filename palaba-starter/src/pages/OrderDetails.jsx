@@ -24,7 +24,7 @@ import { TEXT_KINDS, getOrder, getSettings, markReady, resendOrderText, textStat
 import { CANNOT_CANCEL_MESSAGE, STATUSES, canCancel, canUndoPayment, statusLabel, undoInfo, canChangeRider, canEditOrder, canReschedulePickup, openTripIssue, otherStaffActions, canRecordPayment, isClosed, isHomeDelivery, isPaid, nextAction, paymentOptionLabel, showCannotCancel, statusHeadline, statusSteps, isWeighed, methodLabel } from '../utils/orderRules.js'
 import { rebookLink } from '../utils/rebook.js'
 import { customerPin, hasHomeTrip } from '../utils/location.js'
-import { sessionsNeeded, washDay } from '../utils/capacity.js'
+import { nextDay, overflowOf, sessionsNeeded, washDay } from '../utils/capacity.js'
 import { formatPeso, orderPrice, roundKg, sessionsFor } from '../utils/pricing.js'
 import { formatDateTime, formatLongDay, formatMobile, formatShortDate, fromDateKey } from '../utils/format.js'
 import { useBackTo } from '../components/backTo.js'
@@ -224,6 +224,7 @@ export default function OrderDetails() {
           <h1 className="text-[28px] leading-9 font-bold tracking-tight text-navy max-md:sr-only">{o.id}</h1>
           <Badge tone={statusTone}>{statusHeadline(o)}</Badge>
           {o.rush && <Badge tone="danger">Rush</Badge>}
+          {overflowOf(o) > 0 && <Badge tone="warning">Temporary slot</Badge>}
           <OverdueBadge order={o} />
           <UnclaimedBadge order={o} settings={settings.data} />
         </div>
@@ -301,6 +302,11 @@ export default function OrderDetails() {
               {['received', 'picked_up', 'pickup_scheduled'].includes(o.status) && (
                 <Row label="Wash day">
                   {formatLongDay(fromDateKey(washDay(o)))} · {sessionsNeeded(o)} {sessionsNeeded(o) === 1 ? 'slot' : 'slots'}
+                  {overflowOf(o) > 0 && (
+                    <span className="block text-[13px] text-muted">
+                      {overflowOf(o)} in the temporary slot, held on {formatShortDate(fromDateKey(nextDay(washDay(o))))}. Wash it today if the day's work is done; if not, it moves there.
+                    </span>
+                  )}
                 </Row>
               )}
             </dl>

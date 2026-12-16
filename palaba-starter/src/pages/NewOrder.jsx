@@ -19,11 +19,11 @@ import useApiData from '../components/useApiData.js'
 import { useAuth } from '../components/AuthProvider.jsx'
 import { useConfirm } from '../components/ConfirmProvider.jsx'
 import { createOrder, findCustomerByMobile, getCustomer, getOrder, getSettings, getSlots, listRiders, updateCustomer } from '../api/index.js'
-import { dayOptions, hasRoom, sessionsNeeded } from '../utils/capacity.js'
+import { canBook, dayOptions, nextDay, overflowFor, sessionsNeeded } from '../utils/capacity.js'
 import { SERVICES, bulkyCount, bulkyFromSettings, computePrice, formatPeso, roundKg } from '../utils/pricing.js'
 import BulkyCounter from '../components/BulkyCounter.jsx'
 import { PAYMENT_METHODS, paymentOptionsFor } from '../utils/orderRules.js'
-import { formatMobile, fromDateKey, isValidMobile, normalizeMobile, upcomingDays } from '../utils/format.js'
+import { formatMobile, formatShortDate, fromDateKey, isValidMobile, normalizeMobile, upcomingDays } from '../utils/format.js'
 
 const TYPES = [
   { value: 'drop_off', title: 'Drop-off', caption: 'The customer brings the laundry to the shop' },
@@ -43,6 +43,18 @@ const PICKUP_STEPS = ['Type', 'Customer', 'Service', 'Delivery', 'Pickup', 'Revi
 // (after 8:00 PM, when the shop closes).
 const DELIVERY_DAY_ENDS = 20
 
+
+function TemporarySlotNote({ slots, need }) {
+  const extra = slots ? overflowFor(slots, need) : 0
+  if (!extra) return null
+  const next = formatShortDate(fromDateKey(nextDay(slots.date)))
+  return (
+    <Notice tone="neutral">
+      This day is full: {extra} of {need} {need === 1 ? 'slot goes' : 'slots go'} to its <strong>temporary slot</strong>, held on {next} so the order is secured. If the
+      day's work is done early, wash it that day; if not, it moves to {next}.
+    </Notice>
+  )
+}
 
 function Section({ title, children }) {
   return (
@@ -151,8 +163,8 @@ export default function NewOrder() {
   const chosenDay = isPickup ? pickupDay : washDate
   useEffect(() => {
     const current = slots.data?.find((x) => x.date === chosenDay)
-    if (!current || hasRoom(current, need)) return
-    const free = slots.data.find((x) => hasRoom(x, need))
+    if (!current || canBook(current, need)) return
+    const free = slots.data.find((x) => canBook(x, need))
     if (free) (isPickup ? setPickupDay : setWashDate)(free.date)
   }, [slots.data, need, chosenDay, isPickup])
   // Home delivery: deliver the day after washing (rush: on its wash day). Shop pickup has no
@@ -552,6 +564,7 @@ export default function NewOrder() {
                 ) : (
                   <>
                     <Select label="Wash day" value={washDate} onChange={(e) => setWashDate(e.target.value)} options={dayChoices} error={errors.day} />
+                    <TemporarySlotNote slots={slots.data?.find((x) => x.date === washDate)} need={need} />
                   </>
                 )}
               </Section>
@@ -611,6 +624,9 @@ export default function NewOrder() {
             <Section title="Pickup">
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <Select label="Pickup date" value={pickupDay} onChange={(e) => setPickupDay(e.target.value)} options={dayChoices} error={errors.day} />
+                <div className="sm:col-span-2 empty:hidden">
+                  <TemporarySlotNote slots={slots.data?.find((x) => x.date === pickupDay)} need={need} />
+                </div>
                 <Select
                   label="Rider"
                   value={riderId}

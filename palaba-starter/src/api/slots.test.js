@@ -7,7 +7,7 @@ import sampleData from '../test/sampleData.js'
 import { dayOptions, washDay } from '../utils/capacity.js'
 import { toDateKey, upcomingDays } from '../utils/format.js'
 
-const [today, tomorrow, later] = upcomingDays(3).map((d) => d.value)
+const [today, tomorrow, later, afterLater] = upcomingDays(4).map((d) => d.value)
 const customer = { name: 'Test Customer', mobile: '0917 000 1111' }
 const dropOff = (extra) => createOrder({ type: 'drop_off', customer, service: 'wash_dry', kg: 7, paymentOption: 'pay_at_pickup', ...extra })
 const pickup = (date) => createOrder({ type: 'home_pickup', customer, service: 'wash_dry', returnMethod: 'shop_pickup', paymentOption: 'after_weighing', riderId: 'r-01', pickup: { date, address: 'Purok 1' } })
@@ -26,23 +26,26 @@ describe('laundry slots (daily washing capacity)', () => {
     expect([a.used, a.left, b.used, b.left]).toEqual([2, 1, 1, 2])
   })
 
-  it('blocks a full day for drop-offs and pickups, and frees it when cancelled', async () => {
+  it('blocks a full day when the next day cannot hold the rest either, and frees it when cancelled', async () => {
     const big = await dropOff({ kg: 21 })
+    await dropOff({ kg: 21, washDate: tomorrow }) // tomorrow full too: no temporary slot today
     await expect(dropOff()).rejects.toThrow(/full/)
     await expect(pickup(today)).rejects.toThrow(/full/)
-    await dropOff({ washDate: tomorrow })
+    await dropOff({ washDate: later })
     await cancelOrder(big.id, { reason: 'Entered by mistake' })
     await dropOff()
   })
 
-  it('refuses an order that needs more sessions than are left', async () => {
-    await dropOff({ kg: 14 })
-    await expect(dropOff({ kg: 10 })).rejects.toThrow(/1 slot left/)
+  it('refuses an order when the rest does not fit in the next day', async () => {
+    await dropOff({ kg: 14 }) // today 2 of 3
+    await dropOff({ kg: 14, washDate: tomorrow }) // tomorrow 1 left
+    await expect(dropOff({ kg: 21 })).rejects.toThrow(/no room to hold the rest/) // 1 fits, 2 can't be held
   })
 
   it('checks the new day when a pickup is rescheduled, but not an unchanged one', async () => {
     const p = await pickup(tomorrow)
     await dropOff({ kg: 21, washDate: later })
+    await dropOff({ kg: 21, washDate: afterLater })
     await expect(updateOrder(p.id, { pickup: { date: later } })).rejects.toThrow(/full/)
     await updateSettings({ dailySessions: 1 })
     await updateOrder(p.id, { pickup: { date: tomorrow, address: 'Purok 2' } })

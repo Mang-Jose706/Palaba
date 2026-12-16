@@ -6,6 +6,7 @@ import { isHomeDelivery, isOverdue, nextAction, openTripIssue } from '../utils/o
 import { formatShortDate, fromDateKey, toDateKey } from '../utils/format.js'
 import { bulkyCount, roundKg, serviceLabel } from '../utils/pricing.js'
 import { timeLabel } from '../utils/orderDisplay.js'
+import { overflowOf } from '../utils/capacity.js'
 import { useFromHere } from './backTo.js'
 
 /** "Wash, dry & fold · 6 kg" or "… · to weigh". */
@@ -75,6 +76,7 @@ export default function OrderRow({ order, settings, onAction, showStatus = false
       <div className="flex flex-wrap items-center gap-2">
         {showStatus && <StatusBadge status={order.status} />}
         {order.rush && <Badge tone="danger">Rush</Badge>}
+        {overflowOf(order) > 0 && <Badge tone="warning">Temporary slot</Badge>}
         <OverdueBadge order={order} />
         <PaymentBadge order={order} />
         {order.status === 'received' && order.washDate > toDateKey(new Date()) && <Badge tone="neutral">Wash {formatShortDate(fromDateKey(order.washDate))}</Badge>}

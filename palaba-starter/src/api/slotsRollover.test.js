@@ -42,6 +42,7 @@ describe('slots: what counts on today', () => {
   it('booking counts bulky items, so a day cannot be overbooked with comforters', async () => {
     getData().settings.dailySessions = 2
     const base = { type: 'home_pickup', customer: { name: 'Bulky Booker', mobile: '09170008888' }, service: 'wash_dry', returnMethod: 'shop_pickup', paymentOption: 'after_weighing', riderId: 'r-01', pickup: { date: day(3), address: 'Purok 1' } }
+    await createOrder({ ...base, bulky: { comforter: 2 }, pickup: { date: day(4), address: 'Purok 1' } }) // next day full: no temporary slot
     await expect(createOrder({ ...base, bulky: { comforter: 3 } })).rejects.toThrow(/full|only/)
     const ok = await createOrder({ ...base, bulky: { comforter: 2 } })
     expect(ok.id).toBeTruthy()

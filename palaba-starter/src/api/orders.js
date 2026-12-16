@@ -32,7 +32,7 @@ import { formatDateTime, formatShortDate, fromDateKey, isValidMobile, normalizeM
 import { sendOrderText, TEXT_KINDS, textKindFor, textStatus, textToSend } from './sms.js'
 import { cleanClothes } from '../utils/clothes.js'
 import { canCustomerPin, customerPin, pinFields, PIN_SOURCES } from '../utils/location.js'
-import { hasRoom, pickupMissed, sessionsNeeded, slotsFor, slotsLabel, washDay } from '../utils/capacity.js'
+import { hasRoom, nextDay, overflowFor, pickupMissed, sessionsNeeded, slotsFor, slotsLabel, washDay } from '../utils/capacity.js'
 import { cashWithRider } from '../utils/payments.js'
 
 // ── helpers ───────────────────────────────────────────────────────────
@@ -81,14 +81,24 @@ function collectorRole(order) {
   return order.payment.handedInBy || String(order.payment.recordedBy ?? '').startsWith('r-') ? 'rider' : 'shop'
 }
 
-/** Rule: a full washing day takes no more orders. */
-function checkSlots(data, date, order, excludeId) {
+/**
+ * Rule: a full washing day takes no more orders, except into its temporary slot: the part
+ * that doesn't fit waits there, and the same number of slots is held on the next day.
+ * @returns {number} sessions put in the temporary slot (0 when the order fits)
+ */
+function checkSlots(data, date, order, excludeId, { allowTemporary = false } = {}) {
   const today = toDateKey(new Date())
   const day = date > today ? date : today
   const slots = slotsFor(data.orders, data.settings.dailySessions, day, { today, excludeId })
   const need = sessionsNeeded(order)
-  if (hasRoom(slots, need)) return
+  if (hasRoom(slots, need)) return 0
   const when = formatShortDate(fromDateKey(day))
+  if (allowTemporary) {
+    const next = slotsFor(data.orders, data.settings.dailySessions, nextDay(day), { today, excludeId })
+    const extra = overflowFor({ ...slots, nextLeft: next.left }, need)
+    if (extra != null) return extra
+    throw new Error(`${when} is full, and ${formatShortDate(fromDateKey(nextDay(day)))} has no room to hold the rest. Choose another day.`)
+  }
   if (slots.left === 0) throw new Error(`${when} is full. Choose another day.`)
   throw new Error(`${when} has only ${slotsLabel(slots)} and this order needs ${need}. Choose another day.`)
 }
@@ -219,7 +229,10 @@ export async function getShopContact() {
 /** Washing slots used and left for each date key. */
 export async function getSlots(dates, { excludeId } = {}) {
   const { orders, settings } = getData()
-  return respond(dates.map((d) => slotsFor(orders, settings.dailySessions, d, { excludeId })))
+  // nextLeft: the next day's room, for the temporary slot (it holds the rest there).
+  return respond(
+    dates.map((d) => ({ ...slotsFor(orders, settings.dailySessions, d, { excludeId }), nextLeft: slotsFor(orders, settings.dailySessions, nextDay(d), { excludeId }).left })),
+  )
 }
 
 /** Dashboard tab counts and summary cards. */
@@ -370,7 +383,7 @@ export async function createOrder(input) {
 
   const created = mutate((data) => {
     // Bulky items (comforters…) take a slot each: count them too.
-    checkSlots(data, washDate ?? input.pickup.date, { kg: type === 'drop_off' ? input.kg : null, bulky })
+    const overflow = checkSlots(data, washDate ?? input.pickup.date, { kg: type === 'drop_off' ? input.kg : null, bulky }, undefined, { allowTemporary: true })
     let customerId = input.customerId
     if (!customerId) {
       const c = input.customer
@@ -415,6 +428,7 @@ export async function createOrder(input) {
       payment: null,
       status,
       washDate,
+      overflow: overflow || undefined, // sessions in the wash day's temporary slot
       riderId: type === 'home_pickup' || deliveredDropOff ? input.riderId ?? null : null,
       deliveryTo: deliveredDropOff ? { address: input.deliveryTo.address.trim(), landmark: input.deliveryTo.landmark?.trim() ?? '' } : null,
       pickup: type === 'home_pickup' ? { landmark: '', ...input.pickup } : null,
@@ -599,7 +613,10 @@ export async function updateOrder(id, patch) {
       if (!canReschedulePickup(order)) throw new Error('This pickup is already done.')
       const p = { ...order.pickup, ...patch.pickup }
       if (!p.date || !p.address?.trim()) throw new Error('Enter the pickup date and address')
-      if (p.date !== order.pickup?.date) checkSlots(data, p.date, order, order.id)
+      if (p.date !== order.pickup?.date) {
+        const overflow = checkSlots(data, p.date, order, order.id, { allowTemporary: true })
+        order.overflow = overflow || undefined
+      }
       order.pickup = p
     }
     if ('deliveryTo' in patch) {

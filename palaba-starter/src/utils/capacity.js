@@ -10,6 +10,12 @@
 // - An order that isn't weighed yet holds 1 session.
 // - Each bulky item (comforter, blanket…) takes a session of its own.
 // - Capacity 0 (or not set) means no limit.
+// - Temporary slot: when an order needs more than the day has left, the rest
+//   (order.overflow sessions) goes to that day's temporary slot, and the same
+//   number of slots is held on the next day, so the load is secured there.
+//   If the shop finishes the day's work, it can wash the order that day (the
+//   next day's hold is then let go). If not, the order moves to the next day,
+//   where its room is already held.
 
 import { bulkyCount, sessionsFor } from './pricing.js'
 import { toDateKey } from './format.js'
@@ -29,24 +35,73 @@ export function washDay(order, today = toDateKey(new Date())) {
   return pickupMissed(order, today) ? planned : today
 }
 
+/** The day the order was booked for (before any rollover). */
+function plannedDay(order) {
+  return order.washDate ?? order.pickup?.date ?? toDateKey(order.createdAt)
+}
+
+/** "2026-11-08" → "2026-11-09" */
+export function nextDay(key) {
+  const [y, m, d] = key.split('-').map(Number)
+  return toDateKey(new Date(y, m - 1, d + 1))
+}
+
+/**
+ * Sessions of an order in its day's temporary slot. 0 once it moved to the next day
+ * (it then counts there in full) or was started on another day.
+ */
+export function overflowOf(order, today = toDateKey(new Date())) {
+  const k = Math.min(Number(order.overflow) || 0, sessionsNeeded(order))
+  if (!k || order.status === 'cancelled') return 0
+  return washDay(order, today) === plannedDay(order) ? k : 0
+}
+
 /** A home pickup still waiting to be picked up after its date: staff must reschedule it. */
 export function pickupMissed(order, today = toDateKey(new Date())) {
   return order.status === 'pickup_scheduled' && Boolean(order.pickup?.date) && order.pickup.date < today
 }
 
 /**
- * @returns {{ date: string, used: number, capacity: number, left: number|null }}  left is null when there is no limit
+ * @returns {{ date: string, used: number, capacity: number, left: number|null, temp: number }}
+ *   left is null when there is no limit; temp: sessions in the day's temporary slot
  */
-export function slotsFor(orders, capacity, date, { today, excludeId } = {}) {
-  const used = orders
-    .filter((o) => o.status !== 'cancelled' && o.id !== excludeId && washDay(o, today) === date)
-    .reduce((sum, o) => sum + sessionsNeeded(o), 0)
+export function slotsFor(orders, capacity, date, { today = toDateKey(new Date()), excludeId } = {}) {
+  let used = 0
+  let temp = 0
+  for (const o of orders) {
+    if (o.status === 'cancelled' || o.id === excludeId) continue
+    const day = washDay(o, today)
+    const k = overflowOf(o, today)
+    if (day === date) {
+      used += sessionsNeeded(o) - k
+      temp += k
+    } else if (k && !o.startedAt && nextDay(day) === date) {
+      used += k // held for the temporary slot's load
+    }
+  }
   const limit = Number(capacity) || 0
-  return { date, used, capacity: limit, left: limit ? Math.max(0, limit - used) : null }
+  return { date, used, capacity: limit, left: limit ? Math.max(0, limit - used) : null, temp }
 }
 
 export function hasRoom(slots, need = 1) {
   return slots.left == null || slots.left >= need
+}
+
+/**
+ * Sessions that would go to the day's temporary slot: 0 when the order fits, null when
+ * even the temporary slot can't take it (the next day has no room to hold the rest).
+ * `slots.nextLeft` is the next day's slots left (null: no limit).
+ */
+export function overflowFor(slots, need = 1) {
+  if (hasRoom(slots, need)) return 0
+  if (slots.nextLeft === undefined) return null
+  const rest = need - slots.left
+  return slots.nextLeft == null || slots.nextLeft >= rest ? rest : null
+}
+
+/** The order can be booked on this day, in its slots or partly in the temporary slot. */
+export function canBook(slots, need = 1) {
+  return overflowFor(slots, need) != null
 }
 
 /** "5 slots left" / "Full" / "" (no limit) */
@@ -56,11 +111,15 @@ export function slotsLabel(slots) {
   return `${slots.left} ${slots.left === 1 ? 'slot' : 'slots'} left`
 }
 
-/** Select options for a list of days; days without room for `need` sessions are disabled. */
+/**
+ * Select options for a list of days. A day without room for `need` sessions shows how many
+ * go to its temporary slot; it is disabled only when the next day can't hold them either.
+ */
 export function dayOptions(days, slots, need = 1) {
   return days.map((d) => {
     const s = slots?.find((x) => x.date === d.value) // null while loading
-    const note = slotsLabel(s)
-    return { value: d.value, label: note ? `${d.label} · ${note}` : d.label, disabled: Boolean(s) && !hasRoom(s, need) }
+    const extra = s ? overflowFor(s, need) : 0
+    const note = !s ? '' : extra ? `${slotsLabel(s)} · ${extra} to temporary slot` : slotsLabel(s)
+    return { value: d.value, label: note ? `${d.label} · ${note}` : d.label, disabled: Boolean(s) && extra === null }
   })
 }
