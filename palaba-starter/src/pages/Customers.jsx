@@ -34,7 +34,7 @@ export default function Customers() {
     <main className={pageShell}>
       <PageHeader
         title="Customers"
-        subtitle={`${all.data?.length ?? 0} customers · Staff and the owner can edit details`}
+        subtitle={`${all.data?.length ?? 0} customers`}
       >
         <Button icon={Plus} onClick={() => setEditing({})}>
           Add customer

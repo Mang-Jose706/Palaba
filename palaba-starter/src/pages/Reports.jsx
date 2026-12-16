@@ -20,7 +20,7 @@ export default function Reports() {
 
   return (
     <main className={pageShell}>
-      <PageHeader title="Reports" subtitle={`${today} · Owner only`} />
+      <PageHeader title="Reports" subtitle={`${today}`} />
 
       {!r ? (
         <p className="mt-8 text-sm text-muted">Loading…</p>
@@ -82,47 +82,8 @@ export default function Reports() {
             </>
           )}
 
-          <h2 className="mt-8 text-lg font-semibold text-navy">Orders to collect at pickup</h2>
-          <Table caption="Orders to collect at pickup" className="mt-3">
-            <thead>
-              <tr>
-                <Th>Order</Th>
-                <Th>Customer</Th>
-                <Th>Status</Th>
-                <Th>Amount due</Th>
-                <Th>
-                  <span className="sr-only">Actions</span>
-                </Th>
-              </tr>
-            </thead>
-            <tbody>
-              {r.toCollect.length === 0 && (
-                <tr>
-                  <Td colSpan={5} className="py-8 text-center text-muted">
-                    Nothing to collect. Every open order is paid.
-                  </Td>
-                </tr>
-              )}
-              {r.toCollect.map((o) => (
-                <tr key={o.id}>
-                  <Td className="text-navy">{o.id}</Td>
-                  <Td className="text-navy">{o.customerName}</Td>
-                  <Td>{o.unclaimed ? <Badge tone="danger">{o.unclaimedLabel}</Badge> : <StatusBadge status={o.status} />}</Td>
-                  <Td className="font-semibold text-navy">{formatPeso(o.amount)}</Td>
-                  <Td align="right">
-                    <Link
-                      to={`/orders/${o.id}`}
-                      state={fromHere}
-                      aria-label={`View ${o.id}`}
-                      className={cx('rounded-sm px-2 py-1 text-sm font-medium text-accent hover:underline', focusRing)}
-                    >
-                      View
-                    </Link>
-                  </Td>
-                </tr>
-              ))}
-            </tbody>
-          </Table>
+          
+          
         </>
       )}
     </main>
