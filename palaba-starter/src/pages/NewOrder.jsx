@@ -35,9 +35,9 @@ const RETURN_METHODS = [
   { value: 'home_delivery', title: 'Delivery', caption: 'A rider brings it back home' },
 ]
 
-// A drop-off has no Schedule step: the wash day (and delivery, if any) is set with the service.
-const DROP_OFF_STEPS = ['Type', 'Customer', 'Service', 'Review']
-const PICKUP_STEPS = ['Type', 'Customer', 'Service', 'Pickup', 'Review']
+// The wash day is set with the service; how it goes back to the customer comes right after.
+const DROP_OFF_STEPS = ['Type', 'Customer', 'Service', 'Delivery', 'Review']
+const PICKUP_STEPS = ['Type', 'Customer', 'Service', 'Delivery', 'Pickup', 'Review']
 
 // Promised pickup times for drop-offs: 8:00 AM – 8:00 PM, every hour.
 const PROMISE_TIMES = Array.from({ length: 13 }, (_, i) => {
@@ -94,6 +94,7 @@ export default function NewOrder() {
   const type = params.get('type') === 'pickup' ? 'home_pickup' : 'drop_off'
   const isPickup = type === 'home_pickup'
   const STEPS = isPickup ? PICKUP_STEPS : DROP_OFF_STEPS
+  const current = STEPS[step - 1]
 
   const settings = useApiData(() => getSettings(), [])
   const riders = useApiData(() => listRiders({ activeOnly: true }), [])
@@ -281,11 +282,13 @@ export default function NewOrder() {
 
   /** Which step a field error belongs to. */
   function stepOf(key) {
-    if (key === 'name' || key === 'mobile') return 2
-    if (key === 'address') return isPickup ? 2 : 3
-    if (key === 'kg') return 3
-    if (key === 'reference') return STEPS.length
-    return isPickup ? 4 : 3 // day, promise, riderId
+    const at = (label) => STEPS.indexOf(label) + 1
+    if (key === 'name' || key === 'mobile') return at('Customer')
+    if (key === 'kg') return at('Service')
+    if (key === 'reference') return at('Review')
+    if (key === 'day') return at(isPickup ? 'Pickup' : 'Service')
+    if (key === 'address') return at(isPickup ? 'Customer' : 'Delivery')
+    return at(isPickup ? 'Pickup' : 'Delivery') // promise, riderId
   }
 
   function goTo(n) {
@@ -472,18 +475,15 @@ export default function NewOrder() {
         <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-5 py-5 md:px-6">
           {rebookedFrom && step === 1 && <Notice tone="neutral">Rebooking from {rebookedFrom}. Check the details, then enter the weight and date.</Notice>}
 
-          {step === 1 && (
+          {current === 'Type' && (
             <>
               <Section title="Order type">
                 <ChoiceCards label="To the shop" options={TYPES} value={type} onChange={switchType} />
               </Section>
-              <Section title="Delivery type">
-                <ChoiceCards label="Back to the customer" options={RETURN_METHODS} value={returnMethod} onChange={setReturnMethod} />
-              </Section>
             </>
           )}
 
-          {step === 2 && (
+          {current === 'Customer' && (
             <>
               <Section title="Customer">
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -528,7 +528,7 @@ export default function NewOrder() {
             </>
           )}
 
-          {step === 3 && (
+          {current === 'Service' && (
             <>
               <Section title="Service">
                 <ChoiceCards label="Service" options={serviceOptions} value={service} onChange={setService} />
@@ -557,12 +557,37 @@ export default function NewOrder() {
                 ) : (
                   <>
                     <Select label="Wash day" value={washDate} onChange={(e) => setWashDate(e.target.value)} options={dayChoices} error={errors.day} />
-                    {!deliveredHome && <p className="-mt-2 text-[13px] text-muted">The customer can collect it any time once it's ready. They get a text when it is.</p>}
                   </>
                 )}
               </Section>
+              {s?.bulkyItems?.length > 0 && (
+                <Section title="Bulky items">
+                  <p className="-mt-2 text-[13px] text-muted">Comforters and other big pieces are washed on their own and priced per piece.</p>
+                  <BulkyCounter items={s.bulkyItems} value={bulkyPicked} onChange={setBulkyPicked} />
+                </Section>
+              )}
+              <Section title="Notes">
+                {clothesOpen || items.length > 0 ? (
+                  <ClothesInput value={items} onChange={setItems} />
+                ) : (
+                  <TextButton className="self-start" onClick={() => setClothesOpen(true)}>
+                    <Plus className="mr-1 size-4" aria-hidden="true" />
+                    Add clothes list
+                  </TextButton>
+                )}
+                <Input label="Staff note" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Optional" />
+              </Section>
+            </>
+          )}
+
+          {current === 'Delivery' && (
+            <>
+              <Section title="Back to the customer">
+                <ChoiceCards label="Back to the customer" options={RETURN_METHODS} value={returnMethod} onChange={setReturnMethod} />
+                {!deliveredHome && <p className="text-[13px] text-muted">The customer can collect it any time once it's ready. They get a text when it is.</p>}
+              </Section>
               {!isPickup && deliveredHome && (
-                <Section title="Delivery">
+                <Section title="Delivery details">
                   <Input label="Address" value={address} onChange={(e) => setAddress(e.target.value)} error={errors.address} placeholder="Street, barangay" />
                   <Input label="Landmark" value={landmark} onChange={(e) => setLandmark(e.target.value)} placeholder="Optional" />
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
@@ -585,27 +610,10 @@ export default function NewOrder() {
                   </div>
                 </Section>
               )}
-              {s?.bulkyItems?.length > 0 && (
-                <Section title="Bulky items">
-                  <p className="-mt-2 text-[13px] text-muted">Comforters and other big pieces are washed on their own and priced per piece.</p>
-                  <BulkyCounter items={s.bulkyItems} value={bulkyPicked} onChange={setBulkyPicked} />
-                </Section>
-              )}
-              <Section title="Notes">
-                {clothesOpen || items.length > 0 ? (
-                  <ClothesInput value={items} onChange={setItems} />
-                ) : (
-                  <TextButton className="self-start" onClick={() => setClothesOpen(true)}>
-                    <Plus className="mr-1 size-4" aria-hidden="true" />
-                    Add clothes list
-                  </TextButton>
-                )}
-                <Input label="Staff note" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Optional" />
-              </Section>
             </>
           )}
 
-          {step === 4 && isPickup && (
+          {current === 'Pickup' && (
             <Section title="Pickup">
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <Select label="Pickup date" value={pickupDay} onChange={(e) => setPickupDay(e.target.value)} options={dayChoices} error={errors.day} />
@@ -621,7 +629,7 @@ export default function NewOrder() {
             </Section>
           )}
 
-          {step === STEPS.length && (
+          {current === 'Review' && (
             <>
               <Section title="Review">
                 <dl className="flex flex-col gap-2 rounded-control border border-line p-4">
