@@ -35,7 +35,9 @@ const RETURN_METHODS = [
   { value: 'home_delivery', title: 'Delivery', caption: 'A rider brings it back home' },
 ]
 
-const STEPS = ['Type', 'Customer', 'Service', 'Schedule', 'Review']
+// A drop-off has no Schedule step: the wash day (and delivery, if any) is set with the service.
+const DROP_OFF_STEPS = ['Type', 'Customer', 'Service', 'Review']
+const PICKUP_STEPS = ['Type', 'Customer', 'Service', 'Pickup', 'Review']
 
 // Promised pickup times for drop-offs: 8:00 AM – 8:00 PM, every hour.
 const PROMISE_TIMES = Array.from({ length: 13 }, (_, i) => {
@@ -91,6 +93,7 @@ export default function NewOrder() {
   const [reached, setReached] = useState(1) // furthest step opened; earlier ones can be clicked
   const type = params.get('type') === 'pickup' ? 'home_pickup' : 'drop_off'
   const isPickup = type === 'home_pickup'
+  const STEPS = isPickup ? PICKUP_STEPS : DROP_OFF_STEPS
 
   const settings = useApiData(() => getSettings(), [])
   const riders = useApiData(() => listRiders({ activeOnly: true }), [])
@@ -279,10 +282,10 @@ export default function NewOrder() {
   /** Which step a field error belongs to. */
   function stepOf(key) {
     if (key === 'name' || key === 'mobile') return 2
-    if (key === 'address') return isPickup ? 2 : 4
+    if (key === 'address') return isPickup ? 2 : 3
     if (key === 'kg') return 3
-    if (key === 'reference') return 5
-    return 4 // day, promise, riderId
+    if (key === 'reference') return STEPS.length
+    return isPickup ? 4 : 3 // day, promise, riderId
   }
 
   function goTo(n) {
@@ -549,8 +552,39 @@ export default function NewOrder() {
                     Rush (+{formatPeso(s?.rushFee ?? 0)})
                   </Checkbox>
                 </div>
-                {isPickup && <p className="text-[13px] text-muted">Staff weigh it at the shop; the customer gets the amount by text.</p>}
+                {isPickup ? (
+                  <p className="text-[13px] text-muted">Staff weigh it at the shop; the customer gets the amount by text.</p>
+                ) : (
+                  <>
+                    <Select label="Wash day" value={washDate} onChange={(e) => setWashDate(e.target.value)} options={dayChoices} error={errors.day} />
+                    {!deliveredHome && <p className="-mt-2 text-[13px] text-muted">The customer can collect it any time once it's ready. They get a text when it is.</p>}
+                  </>
+                )}
               </Section>
+              {!isPickup && deliveredHome && (
+                <Section title="Delivery">
+                  <Input label="Address" value={address} onChange={(e) => setAddress(e.target.value)} error={errors.address} placeholder="Street, barangay" />
+                  <Input label="Landmark" value={landmark} onChange={(e) => setLandmark(e.target.value)} placeholder="Optional" />
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                    <Select
+                      label="Delivery date"
+                      value={promiseDay}
+                      onChange={(e) => setPromiseDay(e.target.value)}
+                      options={days.filter((d) => d.value >= washDate)}
+                      error={errors.promise}
+                    />
+                    <Select label="Time" value={promiseTime} onChange={(e) => setPromiseTime(e.target.value)} options={PROMISE_TIMES} />
+                    <Select
+                      label="Rider"
+                      value={riderId}
+                      onChange={(e) => setRiderId(e.target.value)}
+                      error={errors.riderId}
+                      placeholder={riders.data?.length ? undefined : 'No active riders'}
+                      options={riderOptions}
+                    />
+                  </div>
+                </Section>
+              )}
               {s?.bulkyItems?.length > 0 && (
                 <Section title="Bulky items">
                   <p className="-mt-2 text-[13px] text-muted">Comforters and other big pieces are washed on their own and priced per piece.</p>
@@ -571,61 +605,23 @@ export default function NewOrder() {
             </>
           )}
 
-          {step === 4 && (
-            <>
-              {isPickup ? (
-                <Section title="Pickup">
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    <Select label="Pickup date" value={pickupDay} onChange={(e) => setPickupDay(e.target.value)} options={dayChoices} error={errors.day} />
-                    <Select
-                      label="Rider"
-                      value={riderId}
-                      onChange={(e) => setRiderId(e.target.value)}
-                      error={errors.riderId}
-                      placeholder={riders.data?.length ? undefined : 'No active riders'}
-                      options={riderOptions}
-                    />
-                  </div>
-                </Section>
-              ) : (
-                <Section title="Schedule">
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    <Select className="sm:col-span-2" label="Wash day" value={washDate} onChange={(e) => setWashDate(e.target.value)} options={dayChoices} error={errors.day} />
-                    {deliveredHome ? (
-                      <>
-                        <Select
-                          label="Delivery date"
-                          value={promiseDay}
-                          onChange={(e) => setPromiseDay(e.target.value)}
-                          options={days.filter((d) => d.value >= washDate)}
-                          error={errors.promise}
-                        />
-                        <Select label="Time" value={promiseTime} onChange={(e) => setPromiseTime(e.target.value)} options={PROMISE_TIMES} />
-                      </>
-                    ) : (
-                      <p className="text-[13px] text-muted sm:col-span-2">The customer can collect it any time once it's ready. They get a text when it is.</p>
-                    )}
-                  </div>
-                </Section>
-              )}
-              {!isPickup && deliveredHome && (
-                <Section title="Delivery address">
-                  <Input label="Address" value={address} onChange={(e) => setAddress(e.target.value)} error={errors.address} placeholder="Street, barangay" />
-                  <Input label="Landmark" value={landmark} onChange={(e) => setLandmark(e.target.value)} placeholder="Optional" />
-                  <Select
-                    label="Rider"
-                    value={riderId}
-                    onChange={(e) => setRiderId(e.target.value)}
-                    error={errors.riderId}
-                    placeholder={riders.data?.length ? undefined : 'No active riders'}
-                    options={riderOptions}
-                  />
-                </Section>
-              )}
-            </>
+          {step === 4 && isPickup && (
+            <Section title="Pickup">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <Select label="Pickup date" value={pickupDay} onChange={(e) => setPickupDay(e.target.value)} options={dayChoices} error={errors.day} />
+                <Select
+                  label="Rider"
+                  value={riderId}
+                  onChange={(e) => setRiderId(e.target.value)}
+                  error={errors.riderId}
+                  placeholder={riders.data?.length ? undefined : 'No active riders'}
+                  options={riderOptions}
+                />
+              </div>
+            </Section>
           )}
 
-          {step === 5 && (
+          {step === STEPS.length && (
             <>
               <Section title="Review">
                 <dl className="flex flex-col gap-2 rounded-control border border-line p-4">
