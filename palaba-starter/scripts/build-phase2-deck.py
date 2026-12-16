@@ -303,12 +303,12 @@ for r, (label, cells) in enumerate(rows):
 text(s, 0.6, 5.95, 7.8, 0.9, [[('Rules for all four: ', {'bold': True}), ('full payment only, and laundry is never handed over unpaid. Riders only collect cash; staff record every payment.', {})]], size=15)
 box(s, 8.85, 1.45, 3.9, 5.4, fill=WHITE, line=LINE)
 text(s, 9.15, 1.7, 3.4, 0.4, 'Order statuses', size=17, bold=True, font=HEAD)
-steps = ['Pickup scheduled', 'Received (weighed)', 'In progress', 'Ready', 'Out for delivery', 'Claimed or Delivered']
+steps = ['Pickup scheduled', 'Picked up (on the way)', 'Received (weighed)', 'In progress', 'Ready', 'Out for delivery', 'Claimed or Delivered']
 for i, st in enumerate(steps):
-    y = 2.3 + i * 0.68
+    y = 2.25 + i * 0.58
     c = s.shapes.add_shape(MSO_SHAPE.OVAL, Inches(9.2), Inches(y), Inches(0.38), Inches(0.38))
     c.fill.solid()
-    c.fill.fore_color.rgb = BLUE if i < 5 else GREEN
+    c.fill.fore_color.rgb = BLUE if i < len(steps) - 1 else GREEN
     c.line.fill.background()
     no_shadow(c)
     text(s, 9.2, y + 0.05, 0.38, 0.3, str(i + 1), size=12, bold=True, color=WHITE, align=PP_ALIGN.CENTER, font=HEAD)
@@ -407,7 +407,7 @@ for i, (m, path) in enumerate(eps):
 s = new_slide('Live demo', dark=True, notes=(
     "Demo script, about 4 minutes. 1) Log in as staff. Create a home pickup for a volunteer's phone number; their phone "
     "gets the Pickup set text. 2) On the phone, open the Track page, enter the order number and mobile number, and pin the "
-    "location. 3) Log in as the rider on a second phone: Navigate goes straight to the pin; mark it picked up. 4) Back on "
+    "location. 3) Log in as the rider on a second phone: Navigate goes straight to the pin; mark it picked up, then drop it off at the shop under To drop off. 4) Back on "
     "the laptop, weigh the order; the customer gets the amount; pay online with the payment simulator. 5) Mark it ready or "
     "send it out: another text; show the order's texts marked Delivered. 6) Try to release an unpaid order and see it refused. "
     "Before presenting: XAMPP MySQL on, npm run demo, SMS phone charging with the app open, one test text. Backup: npm run lan."))
@@ -416,7 +416,7 @@ bubbles(s, [(11.9, -0.5, 1.8, 16), (-0.4, 6.4, 1.3, 18)])
 demo = [
     'Book a home pickup: the customer gets a text',
     'Customer finds the order on the Track page and pins the location',
-    'Rider navigates to the pin and picks it up',
+    'Rider navigates to the pin, picks it up and drops it off at the shop',
     'Staff weigh it: the amount is texted; pay online',
     'Mark ready or send out: another text, marked Delivered',
     'Try to release an unpaid order: refused',
