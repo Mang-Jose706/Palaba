@@ -23,9 +23,9 @@ const T = {
   sessions: [['token', 'CHAR(64)', 'PK', 1], ['user_id', 'VARCHAR(40)', 'FK', 1], ['app', 'ENUM(staff,rider)', '', 1], ['created_at', 'DATETIME(3)'], ['expires_at', 'DATETIME(3)', '', 1]],
   orders: [
     ['id', 'VARCHAR(20)', 'PK', 1], ['tracking_code', 'VARCHAR(12)', 'UQ', 1], ['customer_id', 'VARCHAR(40)', 'FK', 1], ['type', 'ENUM(drop_off,home_pickup)', '', 1],
-    ['return_method', 'ENUM(shop_pickup,…)', '', 1], ['service', 'VARCHAR(40)', '', 1], ['status', 'ENUM(8 statuses)', '', 1], ['kg', 'DECIMAL(8,3)', '', 1],
+    ['return_method', 'ENUM(shop_pickup,…)', '', 1], ['service', 'VARCHAR(40)', '', 1], ['status', 'ENUM(9 statuses)', '', 1], ['kg', 'DECIMAL(8,3)', '', 1],
     ['bags', 'INT'], ['rush', 'TINYINT(1)', '', 1], ['payment_option', 'VARCHAR(30)', '', 1], ['rate_session_price', 'DECIMAL(10,2)'], ['rate_pickup_fee', 'DECIMAL(10,2)'],
-    ['rate_delivery_fee', 'DECIMAL(10,2)'], ['rate_rush_fee', 'DECIMAL(10,2)'], ['wash_date', 'DATE', '', 1], ['promised_at', 'DATETIME(3)'], ['rider_id', 'VARCHAR(40)', 'FK*', 1],
+    ['rate_delivery_fee', 'DECIMAL(10,2)'], ['rate_rush_fee', 'DECIMAL(10,2)'], ['wash_date', 'DATE', '', 1], ['overflow_slots', 'TINYINT', '', 1], ['promised_at', 'DATETIME(3)'], ['rider_id', 'VARCHAR(40)', 'FK*', 1],
     ['weighed_by', 'VARCHAR(10)'], ['weighed_by_id', 'VARCHAR(40)'], ['weighed_at', 'DATETIME(3)'], ['pickup_date', 'DATE'], ['pickup_address', 'VARCHAR(255)'],
     ['pickup_landmark', 'VARCHAR(255)'], ['delivery_address', 'VARCHAR(255)'], ['delivery_landmark', 'VARCHAR(255)'], ['notes', 'TEXT'], ['cancel_reason', 'VARCHAR(255)'],
     ['cancel_note', 'VARCHAR(255)'], ['created_at', 'DATETIME(3)', '', 1], ['picked_up_at', 'DATETIME(3)'], ['started_at', 'DATETIME(3)'], ['ready_at', 'DATETIME(3)'], ['closed_at', 'DATETIME(3)'],

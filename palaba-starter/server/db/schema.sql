@@ -94,7 +94,8 @@ CREATE TABLE IF NOT EXISTS orders (
   rate_delivery_fee  DECIMAL(10,2) NULL,
   rate_rush_fee      DECIMAL(10,2) NULL,
   wash_date          DATE          NULL,
-  promised_at        DATETIME(3)   NULL,
+  overflow_slots     TINYINT       NULL,                    -- slots in the wash day's temporary slot (held on the next day)
+  promised_at        DATETIME(3)   NULL,                    -- delivery day (home delivery only); claim at shop: any time once ready
   rider_id           VARCHAR(40)   NULL,
   weighed_by         VARCHAR(10)   NULL,                    -- staff | rider
   weighed_by_id      VARCHAR(40)   NULL,

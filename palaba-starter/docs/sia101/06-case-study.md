@@ -273,7 +273,8 @@ Table 9. Data dictionary: orders.
 | rate_session_price | DECIMAL(10,2) | | Price per 7 kg session, copied from settings. |
 | rate_pickup_fee, rate_delivery_fee, rate_rush_fee | DECIMAL(10,2) | | Fees copied from settings. |
 | wash_date | DATE | | Planned washing day (drop-off). |
-| promised_at | DATETIME(3) | | Promised delivery time (drop-off delivered home only; a shop pickup is collected any time once ready). |
+| overflow_slots | TINYINT | | Slots of this order in the wash day's temporary slot; the same number is held on the next day. |
+| promised_at | DATETIME(3) | | Delivery day (home delivery only; an order claimed at the shop has none: any time once ready). |
 | rider_id | VARCHAR(40) | FK* | Assigned rider (users.id), checked by the app. |
 | weighed_by, weighed_by_id, weighed_at | VARCHAR / DATETIME(3) | | Who weighed the laundry and when. |
 | pickup_date, pickup_address, pickup_landmark | DATE / VARCHAR(255) | | Home pickup details. |

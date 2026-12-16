@@ -197,6 +197,7 @@ const orderCodec = codec(
     ['rates.deliveryFee', 'rate_delivery_fee', 'number'],
     ['rates.rushFee', 'rate_rush_fee', 'number'],
     ['washDate', 'wash_date', 'date'],
+    ['overflow', 'overflow_slots', 'number'],
     ['promisedAt', 'promised_at', 'datetime'],
     ['riderId', 'rider_id', 'text'],
     ['weighedBy', 'weighed_by', 'text'],

@@ -129,6 +129,18 @@ Statuses: Pickup scheduled → Received → In progress → Ready → Out for de
 
 **Action item:** None; redraw with `node scripts/build-erd.mjs` after a schema change.
 
+### Normalization (two slides right after the ERD)
+
+**UNF → 1NF:** the paper order slip holds everything, with four repeating groups (clothes, bulky items, payments, status changes). 1NF gives each repeating group its own table, keyed by `order_id` plus what makes the row unique: ORDER, ORDER_ITEM, ORDER_BULKY, PAYMENT, STATUS_HISTORY.
+
+**2NF:** in ORDER_BULKY (`order_id`, `bulky_item`) the label depends on the item alone, so the item list moves to `bulky_items`; child tables get their own `id`.
+
+**3NF:** on an order, the customer's details depend on `customer_id` (to `customers`), the rider's on `rider_id` (to `users`), the service price on `service` (to `service_prices`), the shop fees to `settings`, and the staff name on a payment to `users`.
+
+**Result:** the 14 tables in the ERD, all in 3NF. Kept on purpose: the price and label on the day of the order (`orders.rate_*`, `order_bulky_items.label/price`) are facts about that order, so later price changes never change an old bill.
+
+**Speaker notes:** We normalized the data starting from the paper order slip. First normal form removes the repeating groups; second normal form moves the bulky item list out, because its label depends on only part of the key; third normal form moves the customer, rider, service price and shop fees to their own tables, so the order keeps only their ids. That gives our 14 tables. The price copied into each order is kept on purpose: it records what the customer was charged that day.
+
 ## Slide 7: Data Flow & Process Flow
 
 **Visual:** `diagrams/dfd-level1-clear.png` (Level 1 DFD), with `diagrams/flow-notification.png` as a second visual.

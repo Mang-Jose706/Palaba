@@ -228,7 +228,6 @@ export async function migrate(db = getPool(), known = {}) {
     notes.push('Fold only service removed')
   }
 
-  // Rider cash handed in to staff.
   const columns = async (table) =>
     new Set((await q('SELECT COLUMN_NAME AS c FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?', [table])).map((r) => r.c))
   const addColumns = async (table, list, after) => {
@@ -237,6 +236,17 @@ export async function migrate(db = getPool(), known = {}) {
     for (const [c, type] of missing) await q(`ALTER TABLE ${table} ADD COLUMN ${c} ${type} AFTER ${after}`)
     return missing.length
   }
+  // Temporary slot: its own column (it was kept in `extra` at first).
+  if (await addColumns('orders', [['overflow_slots', 'TINYINT NULL']], 'wash_date')) notes.push('orders: temporary slot column added')
+  const moved = await q(
+    "UPDATE orders SET overflow_slots = JSON_EXTRACT(extra, '$.overflow'), extra = NULLIF(JSON_REMOVE(extra, '$.overflow'), '{}') WHERE JSON_EXTRACT(extra, '$.overflow') IS NOT NULL",
+  )
+  if (moved.affectedRows) notes.push(`temporary slot moved to its column for ${moved.affectedRows} order(s)`)
+  // No pickup schedule: an order claimed at the shop has no promised time any more.
+  const cleared = await q("UPDATE orders SET promised_at = NULL WHERE return_method = 'shop_pickup' AND promised_at IS NOT NULL")
+  if (cleared.affectedRows) notes.push(`pickup times cleared from ${cleared.affectedRows} order(s) claimed at the shop`)
+
+  // Rider cash handed in to staff.
   if (
     await addColumns(
       'payments',
