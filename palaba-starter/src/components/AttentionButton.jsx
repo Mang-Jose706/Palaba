@@ -4,7 +4,7 @@ import { Bell, X } from 'lucide-react'
 import useApiData from './useApiData.js'
 import { cx, focusRing } from './cx.js'
 import { useFromHere } from './backTo.js'
-import { getAttention } from '../api/index.js'
+import { dismissAttention, getAttention } from '../api/index.js'
 
 const DOT = { danger: 'bg-danger-fg', warning: 'bg-warning-fg' }
 
@@ -19,8 +19,25 @@ export default function AttentionButton({ className }) {
   const box = useRef(null)
   const button = useRef(null)
   const fromHere = useFromHere()
-  const a = attention.data
-  const count = a?.count ?? 0
+  const [hidden, setHidden] = useState([]) // dismissed here, until the next reload confirms it
+  const shown = attention.data && {
+    groups: attention.data.groups
+      .map((g) => ({ ...g, items: g.items.filter((i) => !hidden.includes(`${g.id}:${i.id}:${i.mark}`)) }))
+      .filter((g) => g.items.length),
+  }
+  const a = shown
+  const count = a ? a.groups.reduce((n, g) => n + g.items.length, 0) : 0
+
+  async function dismiss(g, i) {
+    const key = `${g.id}:${i.id}:${i.mark}`
+    setHidden((h) => [...h, key])
+    try {
+      await dismissAttention(i.id, g.id, i.mark)
+    } catch {
+      setHidden((h) => h.filter((k) => k !== key)) // not saved: show it again
+    }
+    attention.reload()
+  }
   // Things change on the server (texts fail, riders report problems): check every 20 s.
   useEffect(() => {
     const timer = setInterval(attention.reload, 20_000)
@@ -74,7 +91,7 @@ export default function AttentionButton({ className }) {
           id="attention-panel"
           role="dialog"
           aria-label="Needs attention"
-          className="absolute right-0 z-40 mt-2 w-[min(380px,calc(100vw-2rem))] overflow-hidden rounded-card border border-line bg-surface shadow-xl"
+          className="absolute right-0 z-40 mt-2 w-[min(380px,calc(100vw-2rem))] overflow-hidden rounded-card border border-line bg-surface shadow-xl max-md:fixed max-md:top-20 max-md:right-3 max-md:left-3 max-md:mt-0 max-md:w-auto"
         >
           <div className="flex items-center justify-between border-b border-line px-4 py-3">
             <h2 className="font-semibold text-navy">Needs attention</h2>
@@ -96,18 +113,27 @@ export default function AttentionButton({ className }) {
                   </h3>
                   <ul className="pb-2">
                     {g.items.map((i) => (
-                      <li key={i.id}>
+                      <li key={i.id} className="flex items-start hover:bg-tint">
                         <Link
                           to={`/orders/${i.id}`}
                           state={fromHere}
                           onClick={() => setOpen(false)}
-                          className={cx('flex flex-col px-4 py-2 hover:bg-tint', focusRing)}
+                          className={cx('flex min-w-0 flex-1 flex-col py-2 pl-4', focusRing)}
                         >
                           <span className="text-sm text-navy">
                             <span className="font-medium">{i.id}</span> · {i.customerName}
                           </span>
                           <span className="text-[13px] text-muted">{i.detail}</span>
                         </Link>
+                        <button
+                          type="button"
+                          onClick={() => dismiss(g, i)}
+                          aria-label={`Dismiss ${i.id} from ${g.label}`}
+                          title="Dismiss: it no longer needs attention"
+                          className={cx('m-1 grid size-9 shrink-0 place-items-center rounded-control text-muted hover:bg-surface hover:text-navy', focusRing)}
+                        >
+                          <X className="size-4" aria-hidden="true" />
+                        </button>
                       </li>
                     ))}
                   </ul>

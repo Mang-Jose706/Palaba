@@ -156,6 +156,7 @@ export const setClothes = (id, items) => put(`/orders/${enc(id)}/clothes`, { ite
 export const editOrder = (id, { service, kg, bags, rush }) => put(`/orders/${enc(id)}/details`, { service, kg, bags, rush })
 export const getDashboardSummary = () => get('/dashboard')
 export const getAttention = () => get('/attention')
+export const dismissAttention = (orderId, group, mark) => post('/attention/dismiss', { orderId, group, mark })
 export const resendOrderText = (id, kind) => post(`/orders/${enc(id)}/texts/${enc(kind)}/resend`)
 export const getSlots = (dates, { excludeId } = {}) => get(`/slots${qs({ dates, excludeId })}`)
 

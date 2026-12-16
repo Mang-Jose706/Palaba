@@ -54,8 +54,9 @@ export default function CollectionsChart({ days, height = 170, className }) {
         })}
       </div>
 
-      {/* Accessible version of the chart */}
-      <table className="sr-only">
+      {/* Accessible version of the chart (in a hidden box: a hidden table alone can widen the page) */}
+      <div className="sr-only">
+      <table>
         <caption>Collections per day, last 7 days</caption>
         <thead>
           <tr>
@@ -77,6 +78,7 @@ export default function CollectionsChart({ days, height = 170, className }) {
           ))}
         </tbody>
       </table>
+      </div>
     </figure>
   )
 }

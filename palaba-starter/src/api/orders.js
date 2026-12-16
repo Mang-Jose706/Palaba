@@ -271,7 +271,9 @@ export async function getDashboardSummary(now = new Date()) {
 export async function getAttention(now = new Date()) {
   const data = getData()
   const { orders, settings } = data
-  const item = (o, detail) => ({ id: o.id, customerName: data.customers.find((c) => c.id === o.customerId)?.name ?? '', detail })
+  // mark: what makes this issue this issue (its due day, report time…). Staff can dismiss an item;
+  // it stays hidden until the same order has a new issue of that kind (a different mark).
+  const item = (o, detail, mark) => ({ id: o.id, customerName: data.customers.find((c) => c.id === o.customerId)?.name ?? '', detail, mark: String(mark ?? detail) })
   const riderName = (id) => data.riders.find((r) => r.id === id)?.name?.split(' ')[0] ?? 'the rider'
   const weekAgo = new Date(now).getTime() - 7 * 24 * 60 * 60 * 1000
   const groups = [
@@ -279,7 +281,7 @@ export async function getAttention(now = new Date()) {
       id: 'overdue',
       label: 'Overdue',
       tone: 'danger',
-      items: orders.filter((o) => isOverdue(o, now)).map((o) => item(o, `Delivery was due ${formatShortDate(o.promisedAt)}`)),
+      items: orders.filter((o) => isOverdue(o, now)).map((o) => item(o, `Delivery was due ${formatShortDate(o.promisedAt)}`, o.promisedAt)),
     },
     {
       id: 'trips',
@@ -289,7 +291,7 @@ export async function getAttention(now = new Date()) {
         .filter((o) => openTripIssue(o))
         .map((o) => {
           const t = openTripIssue(o)
-          return item(o, `${t.trip === 'pickup' ? 'Pickup' : 'Delivery'}: ${t.reason}`)
+          return item(o, `${t.trip === 'pickup' ? 'Pickup' : 'Delivery'}: ${t.reason}`, t.at)
         }),
     },
     {
@@ -298,7 +300,7 @@ export async function getAttention(now = new Date()) {
       tone: 'danger',
       items: orders
         .filter((o) => o.onlinePaymentIssue && new Date(o.onlinePaymentIssue.at).getTime() > weekAgo)
-        .map((o) => item(o, o.onlinePaymentIssue.problem)),
+        .map((o) => item(o, o.onlinePaymentIssue.problem, o.onlinePaymentIssue.at)),
     },
     {
       id: 'missed',
@@ -307,7 +309,7 @@ export async function getAttention(now = new Date()) {
       // Not picked up on its day: it takes no washing slot until rescheduled.
       items: orders
         .filter((o) => pickupMissed(o, toDateKey(now)) && !openTripIssue(o))
-        .map((o) => item(o, `Set for ${formatShortDate(fromDateKey(o.pickup.date))}: reschedule it`)),
+        .map((o) => item(o, `Set for ${formatShortDate(fromDateKey(o.pickup.date))}: reschedule it`, o.pickup.date)),
     },
     {
       id: 'texts',
@@ -318,25 +320,45 @@ export async function getAttention(now = new Date()) {
         .filter((o) => !['cancelled', 'claimed', 'delivered'].includes(o.status))
         .map((o) => ({ o, t: o.texts?.at(-1) }))
         .filter(({ t }) => t && new Date(t.at).getTime() > new Date(now).getTime() - 3 * 24 * 60 * 60 * 1000 && textStatus(t, now).problem)
-        .map(({ o, t }) => item(o, `${TEXT_KINDS[t.kind] ?? t.kind}: ${textStatus(t, now).reason}`)),
+        .map(({ o, t }) => item(o, `${TEXT_KINDS[t.kind] ?? t.kind}: ${textStatus(t, now).reason}`, t.at)),
     },
     {
       id: 'unclaimed',
       label: 'Unclaimed',
       tone: 'warning',
-      items: orders.filter((o) => isUnclaimed(o, settings, now)).map((o) => item(o, unclaimedLabel(o, settings, now))),
+      items: orders.filter((o) => isUnclaimed(o, settings, now)).map((o) => item(o, unclaimedLabel(o, settings, now), o.readyAt)),
     },
     {
       id: 'cash',
       label: 'Cash with rider',
       tone: 'warning',
-      items: orders.filter(cashWithRider).map((o) => item(o, `${formatPeso(o.riderCash.amount)} with ${riderName(o.riderCash.by)}`)),
+      items: orders.filter(cashWithRider).map((o) => item(o, `${formatPeso(o.riderCash.amount)} with ${riderName(o.riderCash.by)}`, o.riderCash.at)),
     },
-  ].filter((g) => g.items.length)
+  ]
+    // Leave out what staff dismissed (unless it is a new issue of the same kind).
+    .map((g) => ({ ...g, items: g.items.filter((i) => orders.find((o) => o.id === i.id)?.attentionDismissed?.[g.id] !== i.mark) }))
+    .filter((g) => g.items.length)
   return respond({ groups, count: groups.reduce((s, g) => s + g.items.length, 0) })
 }
 
 // ── writes ────────────────────────────────────────────────────────────
+
+const ATTENTION_GROUPS = ['overdue', 'trips', 'online', 'missed', 'texts', 'unclaimed', 'cash']
+
+/**
+ * Hide one Needs attention item that no longer matters. It comes back only if the order
+ * gets a new issue of that kind (for example, another text fails).
+ */
+export async function dismissAttention(orderId, group, mark, { by = null } = {}) {
+  if (!ATTENTION_GROUPS.includes(group)) throw new Error('Unknown Needs attention item')
+  if (typeof mark !== 'string' || !mark || mark.length > 300) throw new Error('Unknown Needs attention item')
+  mutate((data) => {
+    const order = findOrder(data, orderId)
+    order.attentionDismissed = { ...(order.attentionDismissed ?? {}), [group]: mark }
+    order.attentionDismissedBy = by
+  })
+  return respond({ ok: true })
+}
 
 /**
  * Create a drop-off or home-pickup order.

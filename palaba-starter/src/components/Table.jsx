@@ -11,7 +11,7 @@ import { cx } from './cx.js'
  */
 export default function Table({ caption, className, children }) {
   return (
-    <div className={cx('overflow-x-auto rounded-card border border-line bg-surface', className)}>
+    <div className={cx('relative overflow-x-auto rounded-card border border-line bg-surface', className)}>
       <table className="w-full border-collapse text-left text-sm">
         {caption && <caption className="sr-only">{caption}</caption>}
         {children}

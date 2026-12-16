@@ -250,6 +250,7 @@ export function createApp({ engine, sessions, limiter, logger = console, paymong
   route('delete', '/api/orders/:id/payment', 'staff', (req) => api.undoPayment(id(req), { by: me(req) }))
   route('get', '/api/dashboard', 'staff', () => api.getDashboardSummary())
   route('get', '/api/attention', 'staff', () => api.getAttention())
+  route('post', '/api/attention/dismiss', 'staff', (req) => api.dismissAttention(req.body?.orderId, req.body?.group, req.body?.mark, { by: me(req) }))
   // Send a failed or stuck text again.
   route('post', '/api/orders/:id/texts/:kind/resend', 'staff', async (req) => {
     await api.resendOrderText(id(req), req.params.kind)

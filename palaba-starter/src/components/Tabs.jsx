@@ -49,8 +49,8 @@ export default function Tabs({ tabs, value, onChange, variant = 'board', label =
               'relative min-h-control flex-1 rounded-control px-4 max-md:min-h-control-mobile text-sm whitespace-nowrap transition',
               focusRing,
               variant === 'board' && [
-                // Phones (staff-mobile-dashboard.html): white pill, "Start 3" centered.
-                'flex min-w-0 items-center justify-center gap-1.5 px-2 font-medium',
+                // Phones: white pill, the label with its count under it (five tabs fit a narrow screen).
+                'flex min-w-0 items-center justify-center gap-1.5 px-2 font-medium max-md:flex-col max-md:gap-0 max-md:px-1 max-md:py-1.5 max-md:text-[13px] max-md:leading-tight',
                 active ? 'max-md:bg-surface max-md:text-navy max-md:shadow-sm' : 'max-md:text-muted',
                 // Desktop (Figma): label left, count right, light-blue active fill, blue dividers.
                 'md:min-w-36 md:justify-between md:gap-3 md:px-4',
@@ -67,7 +67,7 @@ export default function Tabs({ tabs, value, onChange, variant = 'board', label =
           >
             {variant === 'board' ? (
               <>
-                <span className="flex min-w-0 items-center gap-2">
+                <span className="flex min-w-0 items-center gap-2 max-md:max-w-full max-md:truncate">
                   {tab.icon && <tab.icon className="size-4 shrink-0 max-md:hidden" aria-hidden="true" />}
                   {tab.shortLabel ? (
                     <span>

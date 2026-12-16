@@ -81,7 +81,7 @@ describe('failed texts need attention and can be sent again', () => {
     phone.set('msg-1', { state: 'Failed', error: 'RESULT_RIL_MODEM_ERR' })
     await refreshTextStates()
     const group = (await getAttention()).groups.find((g) => g.id === 'texts')
-    expect(group.items).toEqual([{ id: o.id, customerName: 'Jose Test', detail: expect.stringMatching(/^Ready for pickup: The SMS phone’s modem/) }])
+    expect(group.items).toEqual([{ id: o.id, customerName: 'Jose Test', detail: expect.stringMatching(/^Ready for pickup: The SMS phone’s modem/), mark: expect.any(String) }])
 
     await resendOrderText(o.id, 'ready_for_pickup')
     expect(lastText(o.id)).toMatchObject({ gatewayId: 'msg-2', state: 'queued' })
