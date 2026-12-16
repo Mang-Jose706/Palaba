@@ -376,6 +376,7 @@ export function paymentLabel(order) {
  * back (or expect delivery). Ready and closed orders are never overdue.
  */
 export function isOverdue(order, now = new Date()) {
-  if (!['received', 'in_progress'].includes(order.status) || !order.promisedAt) return false
+  // Only a home delivery has a promised time; shop pickup is any time once it's ready.
+  if (!isHomeDelivery(order) || !['received', 'in_progress'].includes(order.status) || !order.promisedAt) return false
   return new Date(order.promisedAt).getTime() < new Date(now).getTime()
 }

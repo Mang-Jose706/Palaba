@@ -65,7 +65,7 @@ export default function ClaimSlip({ order, settings, trackingUrl, className }) {
                 {order.promisedAt && <Row label="Delivery">{formatDateTime(order.promisedAt)}</Row>}
               </>
             ) : (
-              order.promisedAt && <Row label="Pickup at the shop">{formatDateTime(order.promisedAt)}</Row>
+              <Row label="Pickup at the shop">Any time once it's ready</Row>
             )}
           </>
         )}

@@ -155,7 +155,8 @@ export default function NewOrder() {
     const free = slots.data.find((x) => hasRoom(x, need))
     if (free) (isPickup ? setPickupDay : setWashDate)(free.date)
   }, [slots.data, need, chosenDay, isPickup])
-  // Promise the day after washing; a rush order is promised on its wash day.
+  // Home delivery: deliver the day after washing (rush: on its wash day). Shop pickup has no
+  // schedule: the customer collects it any time once it's ready.
   useEffect(() => {
     const i = days.findIndex((d) => d.value === washDate)
     setPromiseDay(days[Math.min(days.length - 1, i + (rush ? 0 : 1))].value)
@@ -266,7 +267,7 @@ export default function NewOrder() {
     if (!name.trim()) e.name = 'Enter the customer name.'
     if (!isPickup && !billableKg && !pieces) e.kg = 'Enter the weight, or add a bulky item.'
     if (dayChoices.find((d) => d.value === chosenDay)?.disabled) e.day = 'Not enough washing slots on this day. Choose another.'
-    if (!isPickup && promiseDay < washDate) e.promise = "The promised date can't be before the wash day."
+    if (!isPickup && deliveredHome && promiseDay < washDate) e.promise = "The delivery date can't be before the wash day."
     if ((isPickup || deliveredHome) && !address.trim()) e.address = isPickup ? 'Enter the pickup address.' : 'Enter the delivery address.'
     if ((isPickup || deliveredHome) && !riderId) e.riderId = 'Choose a rider.'
     if (!isPickup && paymentOption === 'pay_now' && method !== 'cash' && !reference.trim()) {
@@ -368,6 +369,7 @@ export default function NewOrder() {
           pickup: { date: pickupDay, address: address.trim(), landmark: landmark.trim() },
         })
       } else {
+        // Only a home delivery is scheduled; shop pickup is any time once it's ready.
         const promised = fromDateKey(promiseDay)
         promised.setHours(Number(promiseTime), 0, 0, 0)
         order = await createOrder({
@@ -377,7 +379,7 @@ export default function NewOrder() {
           returnMethod,
           riderId: deliveredHome ? riderId : undefined,
           deliveryTo: deliveredHome ? { address: address.trim(), landmark: landmark.trim() } : undefined,
-          promisedAt: promised.toISOString(),
+          promisedAt: deliveredHome ? promised.toISOString() : null,
           payment: paymentOption === 'pay_now' ? { method, reference: reference.trim() } : undefined,
         })
       }
@@ -589,14 +591,20 @@ export default function NewOrder() {
                 <Section title="Schedule">
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <Select className="sm:col-span-2" label="Wash day" value={washDate} onChange={(e) => setWashDate(e.target.value)} options={dayChoices} error={errors.day} />
-                    <Select
-                      label={deliveredHome ? 'Delivery date' : 'Pickup date'}
-                      value={promiseDay}
-                      onChange={(e) => setPromiseDay(e.target.value)}
-                      options={days.filter((d) => d.value >= washDate)}
-                      error={errors.promise}
-                    />
-                    <Select label="Time" value={promiseTime} onChange={(e) => setPromiseTime(e.target.value)} options={PROMISE_TIMES} />
+                    {deliveredHome ? (
+                      <>
+                        <Select
+                          label="Delivery date"
+                          value={promiseDay}
+                          onChange={(e) => setPromiseDay(e.target.value)}
+                          options={days.filter((d) => d.value >= washDate)}
+                          error={errors.promise}
+                        />
+                        <Select label="Time" value={promiseTime} onChange={(e) => setPromiseTime(e.target.value)} options={PROMISE_TIMES} />
+                      </>
+                    ) : (
+                      <p className="text-[13px] text-muted sm:col-span-2">The customer can collect it any time once it's ready. They get a text when it is.</p>
+                    )}
                   </div>
                 </Section>
               )}
@@ -637,10 +645,14 @@ export default function NewOrder() {
                   ) : (
                     <>
                       <ReviewRow label="Wash day">{dayLabel(washDate)}</ReviewRow>
-                      <ReviewRow label={deliveredHome ? 'Delivery' : 'Ready for pickup'}>
-                        {dayLabel(promiseDay)}, {timeLabel}
-                        {deliveredHome && riderName ? ` · ${riderName}` : ''}
-                      </ReviewRow>
+                      {deliveredHome ? (
+                        <ReviewRow label="Delivery">
+                          {dayLabel(promiseDay)}, {timeLabel}
+                          {riderName ? ` · ${riderName}` : ''}
+                        </ReviewRow>
+                      ) : (
+                        <ReviewRow label="Pickup">Any time once it's ready</ReviewRow>
+                      )}
                     </>
                   )}
                   {items.length > 0 && <ReviewRow label="Clothes">{items.reduce((n, i) => n + Number(i.qty || 0), 0)} items</ReviewRow>}

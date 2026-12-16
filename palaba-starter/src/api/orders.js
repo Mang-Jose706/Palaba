@@ -340,7 +340,7 @@ export async function getAttention(now = new Date()) {
  * @param {boolean} [input.rush]      rush laundry: adds the rush fee
  * @param {{ name, qty }[]} [input.items]  list of clothes
  * @param {Record<string, number>} [input.bulky]  bulky items picked, e.g. { comforter: 2 } (per-piece price from Settings)
- * @param {string} [input.promisedAt]  drop-off: when the customer was told to come back (ISO)
+ * @param {string} [input.promisedAt]  drop-off delivered home: when it will be delivered (ISO)
  */
 export async function createOrder(input) {
   const { type, service, paymentOption } = input
@@ -364,8 +364,8 @@ export async function createOrder(input) {
 
   const today = toDateKey(new Date())
   const washDate = type === 'drop_off' ? (input.washDate > today ? input.washDate : today) : null
-  if (washDate && input.promisedAt && toDateKey(input.promisedAt) < washDate) {
-    throw new Error("The promised date can't be before the wash day")
+  if (washDate && input.returnMethod === 'home_delivery' && input.promisedAt && toDateKey(input.promisedAt) < washDate) {
+    throw new Error("The delivery date can't be before the wash day")
   }
 
   const created = mutate((data) => {
@@ -419,7 +419,8 @@ export async function createOrder(input) {
       deliveryTo: deliveredDropOff ? { address: input.deliveryTo.address.trim(), landmark: input.deliveryTo.landmark?.trim() ?? '' } : null,
       pickup: type === 'home_pickup' ? { landmark: '', ...input.pickup } : null,
       notes: input.notes ?? '',
-      promisedAt: type === 'drop_off' ? input.promisedAt ?? null : null,
+      // Only a delivered drop-off is scheduled; shop pickup is any time once it's ready.
+      promisedAt: type === 'drop_off' && input.returnMethod === 'home_delivery' ? input.promisedAt ?? null : null,
       texts: [],
       createdAt: now,
       startedAt: null,

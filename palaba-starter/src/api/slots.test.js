@@ -48,8 +48,9 @@ describe('laundry slots (daily washing capacity)', () => {
     await updateOrder(p.id, { pickup: { date: tomorrow, address: 'Purok 2' } })
   })
 
-  it('does not promise a drop-off before its wash day', async () => {
-    await expect(dropOff({ washDate: later, promisedAt: new Date().toISOString() })).rejects.toThrow(/before the wash day/)
+  it('does not schedule a delivery before its wash day', async () => {
+    const delivered = { returnMethod: 'home_delivery', riderId: 'r-01', deliveryTo: { address: '1 Test St.' } }
+    await expect(dropOff({ washDate: later, promisedAt: new Date().toISOString(), ...delivered })).rejects.toThrow(/before the wash day/)
   })
 
   it('lists days while the counts are still loading', () => {

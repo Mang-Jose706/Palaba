@@ -136,6 +136,13 @@ export const orders = [
 
   // ── in_progress (Processing) ──────────────────────────────────────
   order({
+    id: 'LT-1039', trackingCode: 'q2v6tm', customerId: 'c-02', service: 'wash_dry',
+    type: 'drop_off', returnMethod: 'home_delivery', paymentOption: 'pay_at_pickup',
+    status: 'in_progress', kg: 6, weighedBy: 'staff', riderId: 'r-02',
+    deliveryTo: { address: '12 Mabini St., Poblacion', landmark: 'green gate' },
+    createdAt: at(0, 9, 0),
+  }),
+  order({
     id: 'LT-1047', trackingCode: 'z5n3fy', customerId: 'c-08',
     type: 'drop_off', returnMethod: 'shop_pickup', paymentOption: 'pay_at_pickup',
     status: 'in_progress', kg: 10, weighedBy: 'staff', bags: 2,
@@ -243,8 +250,9 @@ for (const o of orders) {
   else if (o.status === 'in_progress') o.startedAt = at(0, 9, 30)
   else o.startedAt = null
 
-  // Drop-offs: customer was told to come back the next day at 4:00 PM.
-  if (o.type === 'drop_off') {
+  // Drop-offs delivered home: delivery promised the next day at 4:00 PM.
+  // (Shop pickup has no schedule: the customer collects it any time once it's ready.)
+  if (o.type === 'drop_off' && o.returnMethod === 'home_delivery') {
     const promised = new Date(o.createdAt)
     promised.setDate(promised.getDate() + 1)
     promised.setHours(16, 0, 0, 0)
