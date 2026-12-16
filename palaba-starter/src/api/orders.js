@@ -261,7 +261,7 @@ export async function getAttention(now = new Date()) {
       id: 'overdue',
       label: 'Overdue',
       tone: 'danger',
-      items: orders.filter((o) => isOverdue(o, now)).map((o) => item(o, `Due ${formatDateTime(o.promisedAt)}`)),
+      items: orders.filter((o) => isOverdue(o, now)).map((o) => item(o, `Delivery was due ${formatShortDate(o.promisedAt)}`)),
     },
     {
       id: 'trips',

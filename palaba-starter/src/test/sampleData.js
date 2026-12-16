@@ -250,12 +250,12 @@ for (const o of orders) {
   else if (o.status === 'in_progress') o.startedAt = at(0, 9, 30)
   else o.startedAt = null
 
-  // Drop-offs delivered home: delivery promised the next day at 4:00 PM.
+  // Drop-offs delivered home: delivery promised for the next day.
   // (Shop pickup has no schedule: the customer collects it any time once it's ready.)
   if (o.type === 'drop_off' && o.returnMethod === 'home_delivery') {
     const promised = new Date(o.createdAt)
     promised.setDate(promised.getDate() + 1)
-    promised.setHours(16, 0, 0, 0)
+    promised.setHours(20, 0, 0, 0) // a delivery day ends when the shop closes
     o.promisedAt = promised.toISOString()
   } else {
     o.promisedAt = null

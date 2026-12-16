@@ -29,7 +29,7 @@ function when(iso, now, { timeOnlyToday = false } = {}) {
 /**
  * The time that matters for the order's current status:
  *   pickup_scheduled → "Today, 3:00–5:00 PM"
- *   received / in_progress → "Due Nov 7, 2:00 PM" (promised pickup)
+ *   received / in_progress → "Deliver Tomorrow" (delivered orders; others: "Received Nov 6")
  *   ready → "Ready 8:45 AM" / "Ready Nov 2"
  *   out_for_delivery → "Left at 10:30 AM"
  *   claimed / delivered / cancelled → "Claimed Nov 5"
@@ -43,7 +43,7 @@ export function timeLabel(order, now = new Date()) {
       return order.pickedUpAt ? `Picked up ${when(order.pickedUpAt, now, { timeOnlyToday: true })}` : 'Picked up'
     case 'received':
     case 'in_progress':
-      return order.promisedAt ? `Due ${when(order.promisedAt, now)}` : `Received ${formatShortDate(order.createdAt)}`
+      return order.promisedAt ? `Deliver ${dayWord(new Date(order.promisedAt), now)}` : `Received ${formatShortDate(order.createdAt)}`
     case 'ready': {
       if (!order.readyAt) return 'Ready'
       const d = new Date(order.readyAt)

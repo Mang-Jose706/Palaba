@@ -39,12 +39,9 @@ const RETURN_METHODS = [
 const DROP_OFF_STEPS = ['Type', 'Customer', 'Service', 'Delivery', 'Review']
 const PICKUP_STEPS = ['Type', 'Customer', 'Service', 'Delivery', 'Pickup', 'Review']
 
-// Promised pickup times for drop-offs: 8:00 AM – 8:00 PM, every hour.
-const PROMISE_TIMES = Array.from({ length: 13 }, (_, i) => {
-  const h = 8 + i
-  const label = `${((h + 11) % 12) + 1}:00 ${h < 12 ? 'AM' : 'PM'}`
-  return { value: String(h), label }
-})
+// A delivery is promised for a day, not a time: it counts as late once that day is over
+// (after 8:00 PM, when the shop closes).
+const DELIVERY_DAY_ENDS = 20
 
 
 function Section({ title, children }) {
@@ -120,7 +117,6 @@ export default function NewOrder() {
   const prefilled = useRef(false)
   // Drop-off
   const [promiseDay, setPromiseDay] = useState(days[1].value)
-  const [promiseTime, setPromiseTime] = useState('16')
   const [notes, setNotes] = useState('')
   // ?washDate=YYYY-MM-DD from the Dashboard's capacity card
   const [washDate, setWashDate] = useState(days.some((d) => d.value === params.get('washDate')) ? params.get('washDate') : days[0].value)
@@ -377,7 +373,7 @@ export default function NewOrder() {
       } else {
         // Only a home delivery is scheduled; shop pickup is any time once it's ready.
         const promised = fromDateKey(promiseDay)
-        promised.setHours(Number(promiseTime), 0, 0, 0)
+        promised.setHours(DELIVERY_DAY_ENDS, 0, 0, 0)
         order = await createOrder({
           ...base,
           kg: Number(kg) || 0,
@@ -405,7 +401,6 @@ export default function NewOrder() {
   const riderOptions = (riders.data ?? []).map((r) => ({ value: r.id, label: r.name }))
   const riderName = riders.data?.find((x) => x.id === riderId)?.name
   const dayLabel = (key) => days.find((d) => d.value === key)?.label ?? key
-  const timeLabel = PROMISE_TIMES.find((t) => t.value === promiseTime)?.label
   const methodLabel = PAYMENT_METHODS.find((m) => m.id === method)?.label
   const summary = [SERVICES[service].label, !isPickup && billableKg ? `${billableKg} kg` : null, pieces ? `${pieces} bulky ${pieces === 1 ? 'item' : 'items'}` : null, price.total == null ? 'price after weighing' : formatPeso(price.total)]
     .filter(Boolean)
@@ -427,7 +422,7 @@ export default function NewOrder() {
         role="dialog"
         aria-modal="true"
         aria-labelledby="new-order-title"
-        className="flex h-full w-full flex-col bg-surface md:h-auto md:max-h-full md:max-w-[760px] md:rounded-card md:shadow-2xl"
+        className="flex h-full w-full flex-col bg-surface md:h-[min(720px,100%)] md:max-w-[760px] md:rounded-card md:shadow-2xl"
       >
         {/* Header: title, close, steps */}
         <header className="shrink-0 border-b border-line px-5 pt-4 pb-3 md:px-6">
@@ -590,7 +585,7 @@ export default function NewOrder() {
                 <Section title="Delivery details">
                   <Input label="Address" value={address} onChange={(e) => setAddress(e.target.value)} error={errors.address} placeholder="Street, barangay" />
                   <Input label="Landmark" value={landmark} onChange={(e) => setLandmark(e.target.value)} placeholder="Optional" />
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <Select
                       label="Delivery date"
                       value={promiseDay}
@@ -598,7 +593,6 @@ export default function NewOrder() {
                       options={days.filter((d) => d.value >= washDate)}
                       error={errors.promise}
                     />
-                    <Select label="Time" value={promiseTime} onChange={(e) => setPromiseTime(e.target.value)} options={PROMISE_TIMES} />
                     <Select
                       label="Rider"
                       value={riderId}
@@ -651,7 +645,7 @@ export default function NewOrder() {
                       <ReviewRow label="Wash day">{dayLabel(washDate)}</ReviewRow>
                       {deliveredHome ? (
                         <ReviewRow label="Delivery">
-                          {dayLabel(promiseDay)}, {timeLabel}
+                          {dayLabel(promiseDay)}
                           {riderName ? ` · ${riderName}` : ''}
                         </ReviewRow>
                       ) : (

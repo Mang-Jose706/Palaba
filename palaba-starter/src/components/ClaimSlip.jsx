@@ -4,7 +4,7 @@ import ClothesList from './ClothesList.jsx'
 import { cx } from './cx.js'
 import { isPaid, paymentLabel, paymentOptionLabel, methodLabel } from '../utils/orderRules.js'
 import { orderPrice } from '../utils/pricing.js'
-import { formatDateTime, formatLongDay, fromDateKey, formatMobile } from '../utils/format.js'
+import { formatDateTime, formatLongDay, formatShortDate, fromDateKey, formatMobile } from '../utils/format.js'
 
 function Row({ label, children }) {
   return (
@@ -62,7 +62,7 @@ export default function ClaimSlip({ order, settings, trackingUrl, className }) {
               <>
                 <Row label="After washing">Delivered home</Row>
                 {order.deliveryTo?.address && <Row label="Deliver to">{order.deliveryTo.address}</Row>}
-                {order.promisedAt && <Row label="Delivery">{formatDateTime(order.promisedAt)}</Row>}
+                {order.promisedAt && <Row label="Delivery">{formatShortDate(order.promisedAt)}</Row>}
               </>
             ) : (
               <Row label="Claim at shop">Any time once it's ready</Row>
