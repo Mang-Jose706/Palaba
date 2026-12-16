@@ -19,8 +19,7 @@ function subtitle(order) {
     const day = order.pickup?.date ? formatLongDay(fromDateKey(order.pickup.date)) : ''
     return `${order.id} is scheduled for pickup on ${day}.`
   }
-  if (isPaid(order)) return `${order.id} is saved and paid. Print the slip for the customer.`
-  return `${order.id} is saved. ${formatPeso(orderTotal(order))} is due ${order.returnMethod === 'home_delivery' ? 'on delivery' : 'at pickup'}. Print the slip for the customer.`
+  return `${order.id} is created.`
 }
 
 export default function OrderCreated() {
@@ -78,36 +77,6 @@ export default function OrderCreated() {
 
         <Card as="section" className="flex flex-col gap-4 print:hidden">
           <h2 className="text-lg font-semibold text-navy">Tracking link</h2>
-
-          {/* Rule 5: texts only when the customer must act. No text at drop-off. */}
-          {text?.state === 'queued' ? (
-            <div className="flex flex-wrap items-center gap-2 text-[13px] text-muted">
-              <Badge tone="info">On its way</Badge>
-              <span>Pickup text to {formatMobile(text.to)} is with the SMS phone. Order details shows when it is delivered.</span>
-            </div>
-          ) : text?.notSent ? (
-            <div className="flex flex-wrap items-center gap-2 text-[13px] text-muted">
-              <Badge tone="danger">Not sent</Badge>
-              <span>
-                The pickup text to {formatMobile(text.to)} failed ({text.notSent.replace(/\.$/, '')}). Copy the link below and send it another way.
-              </span>
-            </div>
-          ) : text ? (
-            <div className="flex flex-wrap items-center gap-2 text-[13px] text-muted">
-              <Badge tone="success">Sent</Badge>
-              <span>
-                Pickup confirmation sent to {formatMobile(text.to)} at {formatTime(text.at)}. To let them pin their location, send the link below by chat.
-              </span>
-            </div>
-          ) : (
-            <div className="flex flex-wrap items-center gap-2 text-[13px] text-muted">
-              <Badge tone="neutral">No text sent</Badge>
-              <span>
-                The customer gets a text when the laundry is {o.returnMethod === 'home_delivery' ? 'out for delivery' : 'ready'}. They can track it with
-                the QR code on the slip, on the Track page (order number + mobile), or with the link below sent by chat.
-              </span>
-            </div>
-          )}
 
           <Input label="Tracking link" value={url} readOnly onFocus={(e) => e.target.select()} />
 
