@@ -23,7 +23,7 @@ const T = {
   sessions: [['token', 'CHAR(64)', 'PK', 1], ['user_id', 'VARCHAR(40)', 'FK', 1], ['app', 'ENUM(staff,rider)', '', 1], ['created_at', 'DATETIME(3)'], ['expires_at', 'DATETIME(3)', '', 1]],
   orders: [
     ['id', 'VARCHAR(20)', 'PK', 1], ['tracking_code', 'VARCHAR(12)', 'UQ', 1], ['customer_id', 'VARCHAR(40)', 'FK', 1], ['type', 'ENUM(drop_off,home_pickup)', '', 1],
-    ['return_method', 'ENUM(shop_pickup,…)', '', 1], ['service', 'VARCHAR(40)', '', 1], ['status', 'ENUM(9 statuses)', '', 1], ['kg', 'DECIMAL(8,3)', '', 1],
+    ['return_method', 'ENUM(shop_pickup,…)', '', 1], ['service', 'VARCHAR(40)', 'FK*', 1], ['status', 'ENUM(9 statuses)', '', 1], ['kg', 'DECIMAL(8,3)', '', 1],
     ['bags', 'INT'], ['rush', 'TINYINT(1)', '', 1], ['payment_option', 'VARCHAR(30)', '', 1], ['rate_session_price', 'DECIMAL(10,2)'], ['rate_pickup_fee', 'DECIMAL(10,2)'],
     ['rate_delivery_fee', 'DECIMAL(10,2)'], ['rate_rush_fee', 'DECIMAL(10,2)'], ['wash_date', 'DATE', '', 1], ['overflow_slots', 'TINYINT', '', 1], ['promised_at', 'DATETIME(3)'], ['rider_id', 'VARCHAR(40)', 'FK*', 1],
     ['weighed_by', 'VARCHAR(10)'], ['weighed_by_id', 'VARCHAR(40)'], ['weighed_at', 'DATETIME(3)'], ['pickup_date', 'DATE'], ['pickup_address', 'VARCHAR(255)'],
@@ -41,7 +41,7 @@ const T = {
   order_texts: [['id', 'INT AUTO_INCREMENT', 'PK', 1], ['order_id', 'VARCHAR(20)', 'FK', 1], ['kind', 'VARCHAR(40)', '', 1], ['sent_to', 'VARCHAR(20)'], ['at', 'DATETIME(3)', '', 1]],
   trip_issues: [['id', 'INT AUTO_INCREMENT', 'PK', 1], ['order_id', 'VARCHAR(20)', 'FK', 1], ['trip', 'ENUM(pickup,delivery)', '', 1], ['reason', 'VARCHAR(255)', '', 1], ['next_step', 'VARCHAR(30)'], ['note', 'VARCHAR(255)'], ['at', 'DATETIME(3)', '', 1], ['by_user', 'VARCHAR(40)']],
   rider_calls: [['id', 'INT AUTO_INCREMENT', 'PK', 1], ['order_id', 'VARCHAR(20)', 'FK', 1], ['at', 'DATETIME(3)', '', 1], ['by_user', 'VARCHAR(40)']],
-  order_bulky_items: [['id', 'INT AUTO_INCREMENT', 'PK', 1], ['order_id', 'VARCHAR(20)', 'FK', 1], ['item_id', 'VARCHAR(40)', '', 1], ['label', 'VARCHAR(80)'], ['qty', 'INT', '', 1], ['price', 'DECIMAL(10,2)', '', 1]],
+  order_bulky_items: [['id', 'INT AUTO_INCREMENT', 'PK', 1], ['order_id', 'VARCHAR(20)', 'FK', 1], ['item_id', 'VARCHAR(40)', 'FK*', 1], ['label', 'VARCHAR(80)'], ['qty', 'INT', '', 1], ['price', 'DECIMAL(10,2)', '', 1]],
   settings: [
     ['id', 'TINYINT (always 1)', 'PK', 1], ['shop_name', 'VARCHAR(120)', '', 1], ['shop_phone', 'VARCHAR(20)'], ['shop_address', 'VARCHAR(255)'], ['ebank_info', 'VARCHAR(255)'],
     ['pickup_fee', 'DECIMAL(10,2)', '', 1], ['delivery_fee', 'DECIMAL(10,2)', '', 1], ['rush_fee', 'DECIMAL(10,2)', '', 1], ['daily_sessions', 'INT', '', 1], ['temp_slots', 'INT', '', 1], ['unclaimed_after_days', 'INT', '', 1],
@@ -208,6 +208,20 @@ function build({ slide }) {
     rel([[o.r - 20, o.b], [o.r - 20, bulkyY], [box.order_bulky_items.cx, bulkyY], [box.order_bulky_items.cx, box.order_bulky_items.y]], 'one', 'zeroMany', 'bulky items', { labelAt: 0.85 })
   }
   rel([[box.settings.cx, box.settings.b], [box.settings.cx, box.service_prices.y]], 'one', 'oneMany', 'price list', { dashed: true })
+  // Menu tables, linked by the app (FK*): the order copies the name and price, so a menu row
+  // can be changed or deleted without touching old orders.
+  {
+    const sp = box.service_prices
+    const spY = sp.y + HEAD + ROW / 2
+    const chanX = X3 + W + G / 2 // the gap between the right-hand column and the menu tables
+    const gapY = (box.payments.b + box.order_status_history.y) / 2
+    rel([[sp.x, spY], [chanX, spY], [chanX, gapY], [o.r, gapY]], 'one', 'zeroMany', 'service', { dashed: true, labelSeg: 1, labelAt: 0.5 })
+  }
+  {
+    const bi = box.bulky_items, obi = box.order_bulky_items
+    const x = Math.min(bi.r, obi.r) - 40
+    rel([[x, bi.b], [x, obi.y]], 'zeroOne', 'zeroMany', 'menu item', { dashed: true, labelLeft: true })
+  }
   // ── title, legend ──────────────────────────────────────────────────
   const width = X4 + W + 30
   const height = Math.max(...BOTTOM.map((n) => box[n].b), box.bulky_items.b) + (slide ? 140 : 160)
@@ -222,7 +236,7 @@ function build({ slide }) {
     legend.push(`<line x1="${lx}" y1="${yy}" x2="${lx + 46}" y2="${yy}" stroke="${NAVY}" stroke-width="1.6"/>`, mark([lx + 46, yy], [1, 0], kind), `<text x="${lx + 58}" y="${yy + 4}" font-size="${FS - 1}" fill="${NAVY}">${text}</text>`)
   })
   const notes = [
-    'PK primary key · FK foreign key (enforced by MySQL) · UQ unique · FK* and dashed line: link checked by the app, not by MySQL (old orders keep it when a rider account is deleted).',
+    'PK primary key · FK foreign key (enforced by MySQL) · UQ unique · FK* and dashed line: link checked by the app, not by MySQL (old orders keep it when a rider account or a menu item is deleted).',
     `Every table also has an "extra" JSON column for fields added later.${slide ? ' Full column list: erd.svg.' : ''} Prices from settings/service_prices/bulky_items are copied into each order (rate_*, order_bulky_items.price), so later price changes don't affect old orders.`,
     "customers.pin_*: the customer's location pin (set by the customer, the rider or staff); riders navigate straight to it.",
   ]
