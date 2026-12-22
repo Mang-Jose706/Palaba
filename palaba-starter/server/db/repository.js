@@ -310,6 +310,8 @@ export async function migrate(db = getPool(), known = {}) {
   const hadInventory = (await q("SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'supplies'")).length > 0
   for (const sql of INVENTORY_TABLES) await q(sql)
   if (!hadInventory) notes.push('inventory tables added (supplies, machines and their history)')
+  if (await addColumns('supplies', [['per_session', 'DECIMAL(10,2) NOT NULL DEFAULT 0']], 'low_at')) notes.push('supplies: amount used per washing session added')
+  if (await addColumns('supply_log', [['order_id', 'VARCHAR(20) NULL']], 'qty_after')) notes.push('supply_log: order column added')
   return notes
 }
 
@@ -317,11 +319,11 @@ export async function migrate(db = getPool(), known = {}) {
 const INVENTORY_TABLES = [
   `CREATE TABLE IF NOT EXISTS supplies (
     id VARCHAR(40) NOT NULL PRIMARY KEY, name VARCHAR(80) NOT NULL, category VARCHAR(20) NOT NULL DEFAULT 'other',
-    unit VARCHAR(20) NOT NULL DEFAULT 'pcs', qty DECIMAL(10,2) NOT NULL DEFAULT 0, low_at DECIMAL(10,2) NOT NULL DEFAULT 0,
+    unit VARCHAR(20) NOT NULL DEFAULT 'pcs', qty DECIMAL(10,2) NOT NULL DEFAULT 0, low_at DECIMAL(10,2) NOT NULL DEFAULT 0, per_session DECIMAL(10,2) NOT NULL DEFAULT 0,
     created_at DATETIME(3) NULL, updated_at DATETIME(3) NULL, extra JSON NULL, UNIQUE INDEX uq_supplies_name (name))`,
   `CREATE TABLE IF NOT EXISTS supply_log (
     id VARCHAR(40) NOT NULL PRIMARY KEY, supply_id VARCHAR(40) NOT NULL, kind VARCHAR(10) NOT NULL,
-    change_qty DECIMAL(10,2) NOT NULL, qty_after DECIMAL(10,2) NOT NULL, note VARCHAR(200) NULL, by_user VARCHAR(40) NULL,
+    change_qty DECIMAL(10,2) NOT NULL, qty_after DECIMAL(10,2) NOT NULL, order_id VARCHAR(20) NULL, note VARCHAR(200) NULL, by_user VARCHAR(40) NULL,
     at DATETIME(3) NOT NULL, extra JSON NULL, INDEX idx_supply_log_supply (supply_id, at),
     FOREIGN KEY (supply_id) REFERENCES supplies(id) ON DELETE CASCADE)`,
   `CREATE TABLE IF NOT EXISTS machines (

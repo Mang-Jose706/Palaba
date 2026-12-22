@@ -186,6 +186,7 @@ const supplyCodec = codec([
   ['unit', 'unit', 'text'],
   ['qty', 'qty', 'number'],
   ['lowAt', 'low_at', 'number'],
+  ['perSession', 'per_session', 'number'],
   ['createdAt', 'created_at', 'datetime'],
   ['updatedAt', 'updated_at', 'datetime'],
 ])
@@ -196,6 +197,7 @@ const supplyLogCodec = codec([
   ['kind', 'kind', 'text'],
   ['change', 'change_qty', 'number'],
   ['qtyAfter', 'qty_after', 'number'],
+  ['orderId', 'order_id', 'text'],
   ['note', 'note', 'text'],
   ['by', 'by_user', 'text'],
   ['at', 'at', 'datetime'],

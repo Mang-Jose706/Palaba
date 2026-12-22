@@ -224,6 +224,7 @@ CREATE TABLE IF NOT EXISTS supplies (
   unit        VARCHAR(20)   NOT NULL DEFAULT 'pcs',     -- kg, bottles, pcs…
   qty         DECIMAL(10,2) NOT NULL DEFAULT 0,         -- in stock now
   low_at      DECIMAL(10,2) NOT NULL DEFAULT 0,         -- "running low" at or below this (0 = no warning)
+  per_session DECIMAL(10,2) NOT NULL DEFAULT 0,         -- taken off automatically per washing session (0 = not tracked)
   created_at  DATETIME(3)   NULL,
   updated_at  DATETIME(3)   NULL,
   extra       JSON          NULL,
@@ -234,9 +235,10 @@ CREATE TABLE IF NOT EXISTS supplies (
 CREATE TABLE IF NOT EXISTS supply_log (
   id          VARCHAR(40)   NOT NULL PRIMARY KEY,
   supply_id   VARCHAR(40)   NOT NULL,
-  kind        VARCHAR(10)   NOT NULL,                   -- start, restock, used, count
+  kind        VARCHAR(10)   NOT NULL,                   -- start, restock, used, count, auto (washing started), return (washing undone)
   change_qty  DECIMAL(10,2) NOT NULL,                   -- + added, - taken
   qty_after   DECIMAL(10,2) NOT NULL,
+  order_id    VARCHAR(20)   NULL,                       -- the order, for auto and return
   note        VARCHAR(200)  NULL,
   by_user     VARCHAR(40)   NULL,
   at          DATETIME(3)   NOT NULL,

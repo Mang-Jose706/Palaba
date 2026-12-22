@@ -3,7 +3,8 @@ import {
   addMachine, addSupply, adjustStock, deleteMachine, deleteSupply, getInventorySummary,
   listMachineLog, listMachines, listSupplies, listSupplyLog, setMachineStatus, updateMachine, updateSupply,
 } from './inventory.js'
-import { resetData } from './store.js'
+import { createOrder, markReady, startWashing, undoLastStatus } from './orders.js'
+import { getData, resetData } from './store.js'
 import sampleData from '../test/sampleData.js'
 
 beforeEach(() => resetData(sampleData))
@@ -107,5 +108,71 @@ describe('machines', () => {
     expect((await updateMachine(a.id, { name: 'Big washer', kind: 'washer' })).name).toBe('Big washer')
     await deleteMachine(a.id)
     expect(await listMachines()).toEqual([])
+  })
+})
+
+describe('supplies used automatically when washing starts', () => {
+  const order = { type: 'drop_off', customer: { name: 'Test Customer', mobile: '0917 000 1111' }, service: 'wash_dry_fold', kg: 10, paymentOption: 'pay_at_pickup' } // 10 kg = 2 sessions
+  const qtyOf = async (name) => (await listSupplies()).find((s) => s.name === name).qty
+
+  it('takes the per-session amount × sessions off, and logs it against the order', async () => {
+    await addSupply({ ...soap, perSession: 0.25 })
+    await addSupply({ name: 'Downy', unit: 'bottles', qty: 5, perSession: 0.1 })
+    await addSupply({ name: 'Plastic bags', category: 'packaging', unit: 'pcs', qty: 50 }) // by hand
+    const o = await createOrder(order)
+    expect(await qtyOf('Ariel powder')).toBe(10) // nothing yet: the order is only received
+    await startWashing(o.id)
+    expect(await qtyOf('Ariel powder')).toBe(9.5)
+    expect(await qtyOf('Downy')).toBe(4.8)
+    expect(await qtyOf('Plastic bags')).toBe(50)
+    const [ariel] = await listSupplies().then((l) => l.filter((s) => s.name === 'Ariel powder'))
+    const [latest] = await listSupplyLog(ariel.id)
+    expect(latest).toMatchObject({ kind: 'auto', change: -0.5, qtyAfter: 9.5, orderId: o.id })
+  })
+
+  it('counts one session per bulky item and at least one session', async () => {
+    await addSupply({ ...soap, perSession: 1 })
+    const o = await createOrder({ ...order, kg: 3 })
+    await startWashing(o.id)
+    expect(await qtyOf('Ariel powder')).toBe(9)
+  })
+
+  it('does nothing again when the order moves on or is undone one step later', async () => {
+    await addSupply({ ...soap, perSession: 0.25 })
+    const o = await createOrder(order)
+    await startWashing(o.id)
+    await markReady(o.id)
+    expect(await qtyOf('Ariel powder')).toBe(9.5)
+    await undoLastStatus(o.id) // ready → in progress: the washing still happened
+    expect(await qtyOf('Ariel powder')).toBe(9.5)
+  })
+
+  it('undoing "start washing" puts back exactly what was taken, and starting again takes it once', async () => {
+    await addSupply({ ...soap, perSession: 0.25 })
+    const o = await createOrder(order)
+    await startWashing(o.id)
+    await undoLastStatus(o.id) // in progress → received: the washing did not happen
+    expect(await qtyOf('Ariel powder')).toBe(10)
+    await startWashing(o.id)
+    expect(await qtyOf('Ariel powder')).toBe(9.5)
+  })
+
+  it('never blocks washing when the shelf has less: takes what is left and says how much was short', async () => {
+    const s = await addSupply({ ...soap, qty: 0.3, perSession: 0.25 })
+    const o = await createOrder(order)
+    await expect(startWashing(o.id)).resolves.toMatchObject({ status: 'in_progress' })
+    expect(await qtyOf('Ariel powder')).toBe(0)
+    const [latest] = await listSupplyLog(s.id)
+    expect(latest).toMatchObject({ kind: 'auto', change: -0.3 })
+    expect(latest.note).toMatch(/short 0\.2/)
+    expect(getData().orders.find((x) => x.id === o.id).status).toBe('in_progress')
+  })
+
+  it('a supply set to 0 per session is left alone', async () => {
+    const s = await addSupply({ ...soap, perSession: 0.25 })
+    await updateSupply(s.id, { perSession: 0 })
+    const o = await createOrder(order)
+    await startWashing(o.id)
+    expect(await qtyOf('Ariel powder')).toBe(10)
   })
 })

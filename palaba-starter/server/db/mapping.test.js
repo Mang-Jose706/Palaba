@@ -28,9 +28,9 @@ const same = (a, b) => expect(compact(b)).toEqual(compact(a))
 describe('inventory mapping keeps every field', () => {
   const at = '2026-12-20T08:30:00.000Z'
   it('supplies and their log', () => {
-    const supply = { id: 'sp-1', name: 'Ariel', category: 'detergent', unit: 'kg', qty: 2.5, lowAt: 3, createdAt: at, updatedAt: at }
+    const supply = { id: 'sp-1', name: 'Ariel', category: 'detergent', unit: 'kg', qty: 2.5, lowAt: 3, perSession: 0.25, createdAt: at, updatedAt: at }
     same(supply, rowToSupply(viaDb(supplyToRow(supply))))
-    const log = { id: 'sl-1', supplyId: 'sp-1', kind: 'used', change: -2.5, qtyAfter: 0, note: 'spill', by: 'u-1', at }
+    const log = { id: 'sl-1', supplyId: 'sp-1', kind: 'auto', change: -0.5, qtyAfter: 0, orderId: 'O-1001', note: 'spill', by: 'u-1', at }
     same(log, rowToSupplyLog(viaDb(supplyLogToRow(log))))
   })
   it('machines and their log', () => {

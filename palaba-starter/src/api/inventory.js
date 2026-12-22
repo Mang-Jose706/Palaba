@@ -2,12 +2,15 @@
 // state of each machine (working, needs repair, being repaired).
 //
 // Data (all in the same store as orders and customers):
-//   data.supplies    – { id, name, category, unit, qty, lowAt, createdAt, updatedAt }
+//   data.supplies    – { id, name, category, unit, qty, lowAt, perSession, createdAt, updatedAt }
+//                      perSession = how much one washing session uses (0 = not taken off automatically)
 //   data.supplyLog   – every change to a supply count: who, when, how much
+//                      (kind 'auto' / 'return': taken off when washing starts / put back when that is undone; has orderId)
 //   data.machines    – { id, name, kind, status, note, lastServicedAt, createdAt, updatedAt }
 //   data.machineLog  – every change of a machine's state: who, when, note
 
 import { getData, mutate, newId, respond } from './store.js'
+import { sessionsNeeded } from '../utils/capacity.js'
 
 export const SUPPLY_CATEGORIES = [
   { value: 'detergent', label: 'Detergent' },
@@ -76,7 +79,7 @@ function cleanName(name, what) {
 
 const withStatus = (s) => ({ ...s, status: stockStatus(s), categoryLabel: labelOf(SUPPLY_CATEGORIES, s.category) })
 
-function logSupply(data, supply, { kind, change, note = '', by = null }) {
+function logSupply(data, supply, { kind, change, note = '', by = null, orderId = null }) {
   data.supplyLog.push({
     id: newId('sl'),
     supplyId: supply.id,
@@ -85,6 +88,7 @@ function logSupply(data, supply, { kind, change, note = '', by = null }) {
     qtyAfter: supply.qty,
     note: String(note ?? '').trim().slice(0, 200),
     by,
+    orderId,
     at: new Date().toISOString(),
   })
 }
@@ -101,7 +105,7 @@ export async function listSupplies() {
  * Add a supply with what is on the shelf now.
  * @param {{ name, category?, unit?, qty?, lowAt? }} input
  */
-export async function addSupply({ name, category = 'other', unit = 'pcs', qty = 0, lowAt = 0 }, { by = null } = {}) {
+export async function addSupply({ name, category = 'other', unit = 'pcs', qty = 0, lowAt = 0, perSession = 0 }, { by = null } = {}) {
   const supply = mutate((d) => {
     const data = ensure(d)
     const clean = cleanName(name, 'supply')
@@ -115,6 +119,7 @@ export async function addSupply({ name, category = 'other', unit = 'pcs', qty = 
       unit: String(unit ?? '').trim().slice(0, 20) || 'pcs',
       qty: toCount(qty, 'the amount in stock'),
       lowAt: toCount(lowAt || 0, 'the reorder level'),
+      perSession: toCount(perSession || 0, 'the amount used per session'),
       createdAt: now,
       updatedAt: now,
     }
@@ -125,7 +130,7 @@ export async function addSupply({ name, category = 'other', unit = 'pcs', qty = 
   return respond(withStatus(supply))
 }
 
-/** Change a supply's name, category, unit or reorder level (not its count: use adjustStock). */
+/** Change a supply's name, category, unit, reorder level or amount used per session (not its count: use adjustStock). */
 export async function updateSupply(id, patch) {
   const supply = mutate((d) => {
     const data = ensure(d)
@@ -142,6 +147,7 @@ export async function updateSupply(id, patch) {
     }
     if (patch.unit !== undefined) s.unit = String(patch.unit).trim().slice(0, 20) || 'pcs'
     if (patch.lowAt !== undefined) s.lowAt = toCount(patch.lowAt || 0, 'the reorder level')
+    if (patch.perSession !== undefined) s.perSession = toCount(patch.perSession || 0, 'the amount used per session')
     s.updatedAt = new Date().toISOString()
     return s
   })
@@ -201,6 +207,61 @@ export async function listSupplyLog(id, { limit = 30 } = {}) {
     .slice(0, limit)
     .map((l) => ({ ...l, byName: userName(data, l.by) }))
   return respond(rows)
+}
+
+// ── automatic use: taken off when washing starts ─────────────────────
+
+/** What this order's washing took from each supply and has not given back yet. */
+function takenForOrder(data, orderId) {
+  const taken = new Map()
+  for (const l of data.supplyLog) {
+    if (l.orderId === orderId && (l.kind === 'auto' || l.kind === 'return')) taken.set(l.supplyId, (taken.get(l.supplyId) ?? 0) - l.change)
+  }
+  return taken
+}
+
+/**
+ * Washing started: take each supply's "per session" amount × the order's washing sessions off the shelf.
+ * Never blocks washing: if the shelf has less than needed it takes what is left and the log says how much was short.
+ * Runs inside the order's status change (so it is saved, or undone, with it). Does nothing twice for one order.
+ */
+export function deductForOrder(data, order, { by = null } = {}) {
+  ensure(data)
+  const auto = data.supplies.filter((s) => s.perSession > 0)
+  if (!auto.length) return
+  const already = takenForOrder(data, order.id)
+  const sessions = sessionsNeeded(order)
+  for (const s of auto) {
+    if ((already.get(s.id) ?? 0) > 0) continue
+    const want = Math.round(s.perSession * sessions * 100) / 100
+    const take = Math.min(want, s.qty)
+    if (take <= 0 && want > 0) {
+      logSupply(data, s, { kind: 'auto', change: 0, orderId: order.id, by, note: `Order ${order.id}: needed ${want} ${s.unit} but none was left` })
+      continue
+    }
+    s.qty = Math.round((s.qty - take) * 100) / 100
+    s.updatedAt = new Date().toISOString()
+    const short = Math.round((want - take) * 100) / 100
+    logSupply(data, s, {
+      kind: 'auto',
+      change: -take,
+      orderId: order.id,
+      by,
+      note: `Order ${order.id}: ${sessions} ${sessions === 1 ? 'session' : 'sessions'}${short > 0 ? `, only ${take} ${s.unit} was left (short ${short})` : ''}`,
+    })
+  }
+}
+
+/** Washing was undone (set back by mistake): put back exactly what was taken for this order. */
+export function returnForOrder(data, order, { by = null } = {}) {
+  ensure(data)
+  for (const [supplyId, qty] of takenForOrder(data, order.id)) {
+    const s = data.supplies.find((x) => x.id === supplyId)
+    if (!s || qty <= 0) continue
+    s.qty = Math.round((s.qty + qty) * 100) / 100
+    s.updatedAt = new Date().toISOString()
+    logSupply(data, s, { kind: 'return', change: qty, orderId: order.id, by, note: `Order ${order.id}: washing undone` })
+  }
 }
 
 // ── machines ─────────────────────────────────────────────────────────

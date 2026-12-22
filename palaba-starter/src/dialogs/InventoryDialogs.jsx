@@ -46,6 +46,7 @@ export function SupplyDialog({ supply = {}, isOwner, onClose, onDone }) {
     unit: supply.unit ?? '',
     qty: supply.qty ?? '',
     lowAt: supply.lowAt ?? '',
+    perSession: supply.perSession || '',
   })
   const [errors, setErrors] = useState({})
   const { busy, error, run } = useSubmit()
@@ -59,14 +60,15 @@ export function SupplyDialog({ supply = {}, isOwner, onClose, onDone }) {
     if (!form.unit.trim()) errs.unit = 'Enter a unit, like kg, bottles or pcs.'
     if (isNew && (form.qty === '' || Number(form.qty) < 0)) errs.qty = 'Enter how many you have now (0 if none).'
     if (form.lowAt !== '' && Number(form.lowAt) < 0) errs.lowAt = 'Enter 0 or more.'
+    if (form.perSession !== '' && Number(form.perSession) < 0) errs.perSession = 'Enter 0 or more.'
     setErrors(errs)
     if (Object.keys(errs).length) return
     run(async () => {
       if (isNew) {
-        await addSupply({ name: form.name, category: form.category, unit: form.unit, qty: form.qty, lowAt: form.lowAt || 0 })
+        await addSupply({ name: form.name, category: form.category, unit: form.unit, qty: form.qty, lowAt: form.lowAt || 0, perSession: form.perSession || 0 })
         onDone(`Added ${form.name.trim()}.`)
       } else {
-        await updateSupply(supply.id, { name: form.name, category: form.category, unit: form.unit, lowAt: form.lowAt || 0 })
+        await updateSupply(supply.id, { name: form.name, category: form.category, unit: form.unit, lowAt: form.lowAt || 0, perSession: form.perSession || 0 })
         onDone(`Saved changes to ${form.name.trim()}.`)
       }
     })
@@ -96,6 +98,18 @@ export function SupplyDialog({ supply = {}, isOwner, onClose, onDone }) {
           onChange={set('lowAt')}
           error={errors.lowAt}
           hint="You’ll see a warning when the stock is this much or less."
+        />
+        <Input
+          label="Used per washing session (optional)"
+          type="number"
+          inputMode="decimal"
+          min="0"
+          step="any"
+          suffix={form.unit.trim() || undefined}
+          value={form.perSession}
+          onChange={set('perSession')}
+          error={errors.perSession}
+          hint="Taken off the stock by itself when staff start washing an order. One session is 7 kg of clothes, or one bulky item. Leave empty to count by hand."
         />
         <button type="submit" hidden />
       </form>
@@ -166,7 +180,7 @@ export function StockDialog({ supply, mode, onClose, onDone }) {
   )
 }
 
-const KIND_TEXT = { start: 'Added to the list', restock: 'Added', used: 'Used', count: 'Counted' }
+const KIND_TEXT = { start: 'Added to the list', restock: 'Added', used: 'Used', count: 'Counted', auto: 'Washing used', return: 'Put back' }
 
 export function SupplyHistoryDialog({ supply, onClose }) {
   const log = useApiData(() => listSupplyLog(supply.id), [supply.id])

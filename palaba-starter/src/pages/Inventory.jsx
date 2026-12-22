@@ -179,6 +179,7 @@ function SuppliesList({ loading, all, rows, query, onAdd, onEdit, onStock, onHis
               {x.qty} <span className="text-sm font-normal text-muted">{x.unit}</span>
             </p>
             {x.lowAt > 0 && <p className="text-[13px] text-muted">Running low at {x.lowAt} {x.unit}</p>}
+            {x.perSession > 0 && <p className="text-[13px] text-muted">Auto: {x.perSession} {x.unit} per washing session</p>}
             <div className="mt-3 flex flex-wrap gap-2">
               <Button size="sm" variant="secondary" onClick={() => onStock(x, 'restock')}>Add stock</Button>
               <Button size="sm" variant="secondary" onClick={() => onStock(x, 'used')} disabled={x.qty <= 0}>Use</Button>
@@ -197,6 +198,7 @@ function SuppliesList({ loading, all, rows, query, onAdd, onEdit, onStock, onHis
             <Th>Category</Th>
             <Th align="right">In stock</Th>
             <Th>Running low at</Th>
+            <Th>Used per session</Th>
             <Th>Status</Th>
             <Th><span className="sr-only">Actions</span></Th>
           </tr>
@@ -208,6 +210,7 @@ function SuppliesList({ loading, all, rows, query, onAdd, onEdit, onStock, onHis
               <Td className="text-muted">{x.categoryLabel}</Td>
               <Td align="right" className="font-semibold text-navy whitespace-nowrap">{x.qty} <span className="font-normal text-muted">{x.unit}</span></Td>
               <Td className="text-muted">{x.lowAt > 0 ? `${x.lowAt} ${x.unit}` : '—'}</Td>
+              <Td className="text-muted">{x.perSession > 0 ? `${x.perSession} ${x.unit}` : 'By hand'}</Td>
               <Td><StockBadge status={x.status} /></Td>
               <Td>
                 <div className="flex justify-end gap-1">

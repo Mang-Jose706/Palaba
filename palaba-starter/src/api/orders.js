@@ -32,6 +32,7 @@ import { formatDateTime, formatShortDate, fromDateKey, isValidMobile, normalizeM
 import { sendOrderText, TEXT_KINDS, textKindFor, textStatus, textToSend } from './sms.js'
 import { cleanClothes } from '../utils/clothes.js'
 import { canCustomerPin, customerPin, pinFields, PIN_SOURCES } from '../utils/location.js'
+import { deductForOrder, returnForOrder } from './inventory.js'
 import { hasRoom, nextDay, overflowFor, pickupMissed, sessionsNeeded, slotsFor, slotsLabel, washDay } from '../utils/capacity.js'
 import { cashWithRider } from '../utils/payments.js'
 
@@ -500,7 +501,10 @@ export async function changeStatus(id, to, { by = null } = {}) {
     }
     const now = new Date().toISOString()
     order.status = to
-    if (to === 'in_progress') order.startedAt = now
+    if (to === 'in_progress') {
+      order.startedAt = now
+      deductForOrder(data, order, { by }) // supplies used per washing session
+    }
     if (to === 'ready') order.readyAt = now
     if (['claimed', 'delivered', 'cancelled'].includes(to)) order.closedAt = now
     order.history = [...(order.history ?? []), { status: to, at: now, by }]
@@ -556,7 +560,10 @@ export async function undoLastStatus(id, { by = null } = {}) {
     const now = new Date().toISOString()
     order.status = undo.to
     // Clear what the undone step set.
-    if (undo.from === 'in_progress') order.startedAt = null
+    if (undo.from === 'in_progress') {
+      order.startedAt = null
+      returnForOrder(data, order, { by })
+    }
     if (undo.from === 'ready') order.readyAt = null
     if (['claimed', 'delivered'].includes(undo.from)) order.closedAt = null
     if (undo.from === 'received') order.pickedUpAt = null
