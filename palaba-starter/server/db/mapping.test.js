@@ -3,6 +3,8 @@ import sample from '../../src/test/sampleData.js'
 import {
   compact,
   customerToRow,
+  expenseToRow,
+  rowToExpense,
   machineLogToRow,
   machineToRow,
   rowToMachine,
@@ -32,6 +34,10 @@ describe('inventory mapping keeps every field', () => {
     same(supply, rowToSupply(viaDb(supplyToRow(supply))))
     const log = { id: 'sl-1', supplyId: 'sp-1', kind: 'auto', change: -0.5, qtyAfter: 0, orderId: 'O-1001', note: 'spill', by: 'u-1', at }
     same(log, rowToSupplyLog(viaDb(supplyLogToRow(log))))
+  })
+  it('expenses', () => {
+    const e = { id: 'ex-1', date: '2026-12-20', category: 'repairs', amount: 1200.5, note: 'Washer 1', by: 'u-1', source: 'repair', refId: 'ml-1', createdAt: at }
+    same(e, rowToExpense(viaDb(expenseToRow(e))))
   })
   it('machines and their log', () => {
     const machine = { id: 'mc-1', name: 'Washer 1', kind: 'washer', status: 'needs_repair', note: 'Leaks', lastServicedAt: at, createdAt: at, updatedAt: at }

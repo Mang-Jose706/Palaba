@@ -223,6 +223,19 @@ const machineLogCodec = codec([
   ['at', 'at', 'datetime'],
 ])
 
+// Money the shop spent (supplies, repairs, rent…), for the profit report.
+const expenseCodec = codec([
+  ['id', 'id', 'text'],
+  ['date', 'spent_on', 'date'],
+  ['category', 'category', 'text'],
+  ['amount', 'amount', 'number'],
+  ['note', 'note', 'text'],
+  ['by', 'by_user', 'text'],
+  ['source', 'source', 'text'],
+  ['refId', 'ref_id', 'text'],
+  ['createdAt', 'created_at', 'datetime'],
+])
+
 const ORDER_CHILDREN = ['payment', 'removedPayments', 'history', 'items', 'bulky', 'texts', 'tripIssues', 'calls']
 
 const orderCodec = codec(
@@ -341,6 +354,7 @@ export const TABLE_COLUMNS = {
   users: userCodec.columns,
   customers: customerCodec.columns,
   orders: orderCodec.columns,
+  expenses: expenseCodec.columns,
   supplies: supplyCodec.columns,
   supply_log: supplyLogCodec.columns,
   machines: machineCodec.columns,
@@ -371,6 +385,8 @@ export function rowsToSettings(row, priceRows, bulkyRows = []) {
   return s
 }
 
+export const expenseToRow = (x) => expenseCodec.toRow(x)
+export const rowToExpense = (r) => expenseCodec.fromRow(r)
 export const supplyToRow = (x) => supplyCodec.toRow(x)
 export const rowToSupply = (r) => supplyCodec.fromRow(r)
 export const supplyLogToRow = (x) => supplyLogCodec.toRow(x)

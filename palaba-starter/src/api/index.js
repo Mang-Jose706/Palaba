@@ -14,6 +14,7 @@ import * as rider from './rider.js'
 import * as sms from './sms.js'
 import * as collections from './collections.js'
 import * as inventory from './inventory.js'
+import * as finance from './finance.js'
 import * as store from './store.js'
 
 // Pure helpers (labels, text previews, tracking links) come from these in both modes.
@@ -26,6 +27,7 @@ export * from './rider.js'
 export * from './sms.js'
 export * from './collections.js'
 export * from './inventory.js'
+export * from './finance.js'
 
 export const SERVER_MODE = import.meta.env?.VITE_API_MODE === 'server'
 
@@ -34,7 +36,7 @@ const local = {
   payOnline: async () => {
     throw new Error('Online payment needs the Palaba server.')
   },
-  ...orders, ...customers, ...staff, ...settings, ...reports, ...rider, ...sms, ...collections, ...inventory, subscribe: store.subscribe, resetData: store.resetData }
+  ...orders, ...customers, ...staff, ...settings, ...reports, ...rider, ...sms, ...collections, ...inventory, ...finance, subscribe: store.subscribe, resetData: store.resetData }
 const pick = (name) => (SERVER_MODE ? http[name] : local[name])
 
 export const subscribe = pick('subscribe')
@@ -112,3 +114,7 @@ export const setMachineStatus = pick('setMachineStatus')
 export const deleteMachine = pick('deleteMachine')
 export const listMachineLog = pick('listMachineLog')
 export const getInventorySummary = pick('getInventorySummary')
+export const getProfitReport = pick('getProfitReport')
+export const listExpenses = pick('listExpenses')
+export const addExpense = pick('addExpense')
+export const deleteExpense = pick('deleteExpense')

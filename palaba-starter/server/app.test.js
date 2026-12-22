@@ -109,6 +109,22 @@ describe('inventory', () => {
   })
 })
 
+describe('profit report', () => {
+  it('is for the owner only, and saves an expense with who recorded it', async () => {
+    const staff = await login('bea')
+    const owner = await login('ana')
+    expect((await call('GET', '/api/profit', undefined, staff)).status).toBe(403)
+    expect((await call('POST', '/api/expenses', { category: 'rent', amount: 100 }, staff)).status).toBe(403)
+    expect((await call('POST', '/api/expenses', { category: 'rent', amount: 0 }, owner)).status).toBe(400)
+    const made = await call('POST', '/api/expenses', { category: 'rent', amount: 3000, note: 'Dec' }, owner)
+    expect(made.status).toBe(200)
+    expect(repo.saves.at(-1).after.expenses).toHaveLength(1)
+    const report = await call('GET', '/api/profit', undefined, owner)
+    expect(report.body).toMatchObject({ expenses: 3000, months: expect.any(Array) })
+    expect((await call('DELETE', `/api/expenses/${made.body.id}`, undefined, owner)).status).toBe(200)
+  })
+})
+
 describe('login and roles', () => {
   it('refuses requests without a login', async () => {
     expect((await call('GET', '/api/orders')).status).toBe(401)

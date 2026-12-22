@@ -8,10 +8,12 @@ import mysql from 'mysql2/promise'
 import {
   TABLE_COLUMNS,
   customerToRow,
+  expenseToRow,
   machineLogToRow,
   machineToRow,
   orderToRows,
   rowToCustomer,
+  rowToExpense,
   rowToMachine,
   rowToMachineLog,
   rowToSupply,
@@ -62,7 +64,7 @@ const ORDER_CHILD_TABLES = ['payments', 'order_status_history', 'order_items', '
 
 export async function loadAll(db = getPool()) {
   const q = async (sql) => (await db.query(sql))[0]
-  const [settingsRows, priceRows, bulkyRows, userRows, customerRows, orderRows, supplyRows, supplyLogRows, machineRows, machineLogRows] = await Promise.all([
+  const [settingsRows, priceRows, bulkyRows, userRows, customerRows, orderRows, supplyRows, supplyLogRows, machineRows, machineLogRows, expenseRows] = await Promise.all([
     q('SELECT * FROM settings WHERE id = 1'),
     q('SELECT * FROM service_prices ORDER BY service_id'),
     q('SELECT * FROM bulky_items ORDER BY sort_order, id'),
@@ -73,6 +75,7 @@ export async function loadAll(db = getPool()) {
     q('SELECT * FROM supply_log ORDER BY at, id'),
     q('SELECT * FROM machines ORDER BY created_at, id'),
     q('SELECT * FROM machine_log ORDER BY at, id'),
+    q('SELECT * FROM expenses ORDER BY spent_on, created_at, id'),
   ])
   const children = {}
   await Promise.all(
@@ -93,6 +96,7 @@ export async function loadAll(db = getPool()) {
     supplyLog: supplyLogRows.map(rowToSupplyLog),
     machines: machineRows.map(rowToMachine),
     machineLog: machineLogRows.map(rowToMachineLog),
+    expenses: expenseRows.map(rowToExpense),
   }
 }
 
@@ -179,6 +183,10 @@ export async function saveChanges(before, after, db = getPool()) {
     for (const x of diffById(before.machineLog, after.machineLog).changed) await upsert(conn, 'machine_log', machineLogToRow(x))
     if (supplies.removed.length) await conn.query('DELETE FROM supplies WHERE id IN (?)', [supplies.removed])
     if (machines.removed.length) await conn.query('DELETE FROM machines WHERE id IN (?)', [machines.removed])
+
+    const expenses = diffById(before.expenses, after.expenses)
+    for (const x of expenses.changed) await upsert(conn, 'expenses', expenseToRow(x))
+    if (expenses.removed.length) await conn.query('DELETE FROM expenses WHERE id IN (?)', [expenses.removed])
 
     // Removed last: orders that point at them are gone by now.
     if (customers.removed.length) await conn.query('DELETE FROM customers WHERE id IN (?)', [customers.removed])
@@ -309,11 +317,18 @@ export async function migrate(db = getPool(), known = {}) {
   // Inventory (supplies and machines).
   const hadInventory = (await q("SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'supplies'")).length > 0
   for (const sql of INVENTORY_TABLES) await q(sql)
+  await q(EXPENSES_TABLE)
   if (!hadInventory) notes.push('inventory tables added (supplies, machines and their history)')
   if (await addColumns('supplies', [['per_session', 'DECIMAL(10,2) NOT NULL DEFAULT 0']], 'low_at')) notes.push('supplies: amount used per washing session added')
   if (await addColumns('supply_log', [['order_id', 'VARCHAR(20) NULL']], 'qty_after')) notes.push('supply_log: order column added')
   return notes
 }
+
+/** Money spent: same table as in schema.sql, for databases made before the profit report. */
+const EXPENSES_TABLE = `CREATE TABLE IF NOT EXISTS expenses (
+  id VARCHAR(40) NOT NULL PRIMARY KEY, spent_on DATE NOT NULL, category VARCHAR(20) NOT NULL, amount DECIMAL(10,2) NOT NULL,
+  note VARCHAR(200) NULL, by_user VARCHAR(40) NULL, source VARCHAR(10) NULL, ref_id VARCHAR(40) NULL, created_at DATETIME(3) NULL,
+  extra JSON NULL, INDEX idx_expenses_date (spent_on))`
 
 /** Same tables as in schema.sql, for databases made before inventory existed. */
 const INVENTORY_TABLES = [

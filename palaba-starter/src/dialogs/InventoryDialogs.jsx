@@ -149,6 +149,7 @@ export function StockDialog({ supply, mode, onClose, onDone }) {
   const m = STOCK_MODES[mode]
   const [qty, setQty] = useState(mode === 'count' ? String(supply.qty) : '')
   const [note, setNote] = useState('')
+  const [cost, setCost] = useState('')
   const [fieldError, setFieldError] = useState('')
   const { busy, error, run } = useSubmit()
 
@@ -158,7 +159,7 @@ export function StockDialog({ supply, mode, onClose, onDone }) {
     if (mode !== 'count' && Number(qty) === 0) return setFieldError('Enter an amount above 0.')
     setFieldError('')
     run(async () => {
-      await adjustStock(supply.id, { kind: mode, qty, note })
+      await adjustStock(supply.id, { kind: mode, qty, note, cost: mode === 'restock' ? cost : undefined })
       onDone(
         mode === 'restock' ? `Added ${qty} ${supply.unit} of ${supply.name}.` : mode === 'used' ? `Took ${qty} ${supply.unit} of ${supply.name}.` : `${supply.name} counted: ${qty} ${supply.unit}.`,
       )
@@ -172,6 +173,19 @@ export function StockDialog({ supply, mode, onClose, onDone }) {
       </p>
       <form onSubmit={submit} noValidate className="flex flex-col gap-4">
         <Input label={m.field} type="number" inputMode="decimal" min="0" step="any" suffix={supply.unit} value={qty} onChange={(e) => setQty(e.target.value)} error={fieldError} data-autofocus />
+        {mode === 'restock' && (
+          <Input
+            label="Total cost (optional)"
+            type="number"
+            inputMode="decimal"
+            min="0"
+            step="any"
+            suffix="₱"
+            value={cost}
+            onChange={(e) => setCost(e.target.value)}
+            hint="What you paid for all of it. It is added to your expenses in Reports."
+          />
+        )}
         <Input label="Note (optional)" placeholder={m.note} value={note} onChange={(e) => setNote(e.target.value)} />
         <button type="submit" hidden />
       </form>
@@ -270,6 +284,7 @@ export function MachineDialog({ machine = {}, isOwner, onClose, onDone }) {
 /** Report that a machine needs repair, is being repaired, or works again. `to` is the new state. */
 export function MachineStatusDialog({ machine, to, onClose, onDone }) {
   const [note, setNote] = useState('')
+  const [cost, setCost] = useState('')
   const [noteError, setNoteError] = useState('')
   const { busy, error, run } = useSubmit()
   const text = {
@@ -283,7 +298,7 @@ export function MachineStatusDialog({ machine, to, onClose, onDone }) {
     if (to === 'needs_repair' && !note.trim()) return setNoteError('Say what is wrong, so the repairer knows.')
     setNoteError('')
     run(async () => {
-      await setMachineStatus(machine.id, { status: to, note })
+      await setMachineStatus(machine.id, { status: to, note, cost })
       onDone(`${machine.name} is marked as ${text.done}.`)
     })
   }
@@ -292,6 +307,19 @@ export function MachineStatusDialog({ machine, to, onClose, onDone }) {
     <Modal open onClose={onClose} title={`${text.title}: ${machine.name}`} footer={cancelAnd(onClose, <Button onClick={submit} disabled={busy}>{text.button}</Button>)}>
       <form onSubmit={submit} noValidate className="flex flex-col gap-4">
         <Input label={text.label} placeholder={text.placeholder} value={note} onChange={(e) => setNote(e.target.value)} error={noteError} data-autofocus />
+        {to !== 'needs_repair' && (
+          <Input
+            label="Repair cost (optional)"
+            type="number"
+            inputMode="decimal"
+            min="0"
+            step="any"
+            suffix="₱"
+            value={cost}
+            onChange={(e) => setCost(e.target.value)}
+            hint="Added to your expenses in Reports."
+          />
+        )}
         <button type="submit" hidden />
       </form>
       <ErrorNotice error={error} />

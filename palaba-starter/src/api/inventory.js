@@ -11,6 +11,7 @@
 
 import { getData, mutate, newId, respond } from './store.js'
 import { sessionsNeeded } from '../utils/capacity.js'
+import { cleanCost, recordExpense } from './finance.js'
 
 export const SUPPLY_CATEGORIES = [
   { value: 'detergent', label: 'Detergent' },
@@ -80,7 +81,7 @@ function cleanName(name, what) {
 const withStatus = (s) => ({ ...s, status: stockStatus(s), categoryLabel: labelOf(SUPPLY_CATEGORIES, s.category) })
 
 function logSupply(data, supply, { kind, change, note = '', by = null, orderId = null }) {
-  data.supplyLog.push({
+  const entry = {
     id: newId('sl'),
     supplyId: supply.id,
     kind,
@@ -90,7 +91,9 @@ function logSupply(data, supply, { kind, change, note = '', by = null, orderId =
     by,
     orderId,
     at: new Date().toISOString(),
-  })
+  }
+  data.supplyLog.push(entry)
+  return entry
 }
 
 /** All supplies, the ones to buy first at the top (out, then low, then A–Z). */
@@ -159,9 +162,10 @@ export async function updateSupply(id, patch) {
  *   restock → bought or delivered: adds `qty`
  *   used    → taken from the shelf: removes `qty` (never below 0)
  *   count   → a shelf count: the amount in stock becomes `qty`
- * @param {{ kind: 'restock'|'used'|'count', qty: number|string, note?: string }} input
+ * `cost` (restock only, optional): what was paid in total; it is saved as a supplies expense for the profit report.
+ * @param {{ kind: 'restock'|'used'|'count', qty: number|string, note?: string, cost?: number|string }} input
  */
-export async function adjustStock(id, { kind, qty, note = '' }, { by = null } = {}) {
+export async function adjustStock(id, { kind, qty, note = '', cost = null }, { by = null } = {}) {
   const supply = mutate((d) => {
     const data = ensure(d)
     const s = data.supplies.find((x) => x.id === id)
@@ -180,7 +184,9 @@ export async function adjustStock(id, { kind, qty, note = '' }, { by = null } = 
     if (kind === 'count' && change === 0) throw new Error('That is the same as the count already saved.')
     s.qty = next
     s.updatedAt = new Date().toISOString()
-    logSupply(data, s, { kind, change, note, by })
+    const entry = logSupply(data, s, { kind, change, note, by })
+    const paid = kind === 'restock' ? cleanCost(cost) : null
+    if (paid) recordExpense(data, { category: 'supplies', amount: paid, note: `${s.name}: ${amount} ${s.unit}`, by, source: 'restock', refId: entry.id })
     return s
   })
   return respond(withStatus(supply))
@@ -269,14 +275,16 @@ export function returnForOrder(data, order, { by = null } = {}) {
 const withMachineInfo = (m) => ({ ...m, kindLabel: labelOf(MACHINE_KINDS, m.kind) })
 
 function logMachine(data, machine, { note = '', by = null }) {
-  data.machineLog.push({
+  const entry = {
     id: newId('ml'),
     machineId: machine.id,
     status: machine.status,
     note: String(note ?? '').trim().slice(0, 300),
     by,
     at: new Date().toISOString(),
-  })
+  }
+  data.machineLog.push(entry)
+  return entry
 }
 
 /** All machines, the broken ones first. */
@@ -329,9 +337,10 @@ export async function updateMachine(id, patch) {
  * Report a machine's state: working, needs repair, or being repaired.
  * A problem needs a note (what is wrong), so the next person knows.
  * Going back to "working" counts as serviced today.
- * @param {{ status: 'working'|'needs_repair'|'under_repair', note?: string }} input
+ * `cost` (when repair starts or ends, optional): what the repair cost; it is saved as a repairs expense.
+ * @param {{ status: 'working'|'needs_repair'|'under_repair', note?: string, cost?: number|string }} input
  */
-export async function setMachineStatus(id, { status, note = '' }, { by = null } = {}) {
+export async function setMachineStatus(id, { status, note = '', cost = null }, { by = null } = {}) {
   const machine = mutate((d) => {
     const data = ensure(d)
     const m = data.machines.find((x) => x.id === id)
@@ -344,7 +353,9 @@ export async function setMachineStatus(id, { status, note = '' }, { by = null } 
     m.note = status === 'working' ? '' : String(note).trim().slice(0, 300) || m.note
     if (status === 'working') m.lastServicedAt = now
     m.updatedAt = now
-    logMachine(data, m, { note: status === 'working' && !String(note).trim() ? 'Fixed' : note, by })
+    const entry = logMachine(data, m, { note: status === 'working' && !String(note).trim() ? 'Fixed' : note, by })
+    const paid = status === 'needs_repair' ? null : cleanCost(cost)
+    if (paid) recordExpense(data, { category: 'repairs', amount: paid, note: `${m.name}${String(note).trim() ? `: ${String(note).trim()}` : ''}`, by, source: 'repair', refId: entry.id })
     return m
   })
   return respond(withMachineInfo(machine))

@@ -273,3 +273,18 @@ CREATE TABLE IF NOT EXISTS machine_log (
   INDEX idx_machine_log_machine (machine_id, at),
   FOREIGN KEY (machine_id) REFERENCES machines(id) ON DELETE CASCADE
 );
+
+-- Money the shop spent (supplies, repairs, rent, salaries…): income minus these is the profit.
+CREATE TABLE IF NOT EXISTS expenses (
+  id          VARCHAR(40)   NOT NULL PRIMARY KEY,
+  spent_on    DATE          NOT NULL,
+  category    VARCHAR(20)   NOT NULL,       -- supplies, repairs, rent, utilities, salaries, fuel, other
+  amount      DECIMAL(10,2) NOT NULL,
+  note        VARCHAR(200)  NULL,
+  by_user     VARCHAR(40)   NULL,
+  source      VARCHAR(10)   NULL,           -- restock | repair when it came from Inventory
+  ref_id      VARCHAR(40)   NULL,           -- the supply_log / machine_log row it came from
+  created_at  DATETIME(3)   NULL,
+  extra       JSON          NULL,
+  INDEX idx_expenses_date (spent_on)
+);
