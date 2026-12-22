@@ -20,8 +20,9 @@ import { useAuth } from '../components/AuthProvider.jsx'
 import { useConfirm } from '../components/ConfirmProvider.jsx'
 import { createOrder, findCustomerByMobile, getCustomer, getOrder, getSettings, getSlots, listRiders, updateCustomer } from '../api/index.js'
 import { canBook, dayOptions, nextDay, overflowFor, sessionsNeeded } from '../utils/capacity.js'
-import { SERVICES, bulkyCount, bulkyFromSettings, computePrice, formatPeso, roundKg } from '../utils/pricing.js'
+import { SERVICES, bulkyCount, bulkyFromSettings, computePrice, discountChoices, formatPeso, roundKg } from '../utils/pricing.js'
 import BulkyCounter from '../components/BulkyCounter.jsx'
+import DiscountPicker from '../components/DiscountPicker.jsx'
 import { PAYMENT_METHODS, paymentOptionsFor } from '../utils/orderRules.js'
 import { formatMobile, formatShortDate, fromDateKey, isValidMobile, normalizeMobile, upcomingDays } from '../utils/format.js'
 
@@ -128,6 +129,7 @@ export default function NewOrder() {
   const [kg, setKg] = useState('')
   const [rush, setRush] = useState(false)
   const [bulkyPicked, setBulkyPicked] = useState({}) // { comforter: 2 }
+  const [discountPick, setDiscountPick] = useState(null) // { kind, idNumber }; null = not touched (loyalty is suggested)
   const [items, setItems] = useState([])
   const [clothesOpen, setClothesOpen] = useState(false)
   // Rebook: /orders/new?from=LT-1001 starts from that order.
@@ -259,6 +261,12 @@ export default function NewOrder() {
   const mobileChanged = returning && isValidMobile(mobile) && normalizeMobile(mobile) !== normalizeMobile(returning.mobile)
   const nameChanged = returning && name.trim() && name.trim() !== returning.name
 
+  // Discount: what staff picked, or the loyalty discount a returning customer has earned.
+  const discountOptions = discountChoices(s ?? {}, { loyalty: Boolean(returning?.loyalty) })
+  const discountKind = discountPick ? discountPick.kind : returning?.loyalty ? 'loyalty' : ''
+  const discountChoice = discountOptions.find((c) => c.kind === discountKind) ?? null
+  const discountId = discountPick?.idNumber ?? ''
+
   // Live price (rule 1: always from computePrice).
   const sessionPrice = s?.prices?.[service] ?? 0
   const price = computePrice({
@@ -271,6 +279,7 @@ export default function NewOrder() {
     deliveryFee: s?.deliveryFee ?? 0,
     rush,
     rushFee: s?.rushFee ?? 0,
+    discount: discountChoice && (!discountChoice.needsId || discountId.trim()) ? { kind: discountChoice.kind, percent: discountChoice.percent } : null,
   })
   const billableKg = roundKg(kg)
 
@@ -286,6 +295,7 @@ export default function NewOrder() {
     if (!isValidMobile(mobile)) e.mobile = 'Enter an 11-digit mobile number starting with 09.'
     if (!name.trim()) e.name = 'Enter the customer name.'
     if (!isPickup && !billableKg && !pieces) e.kg = 'Enter the weight, or add a bulky item.'
+    if (discountChoice?.needsId && !discountId.trim()) e.discountId = 'Enter the ID number shown by the customer.'
     if (dayChoices.find((d) => d.value === chosenDay)?.disabled) e.day = 'Not enough washing slots on this day. Choose another.'
     if (!isPickup && deliveredHome && promiseDay < washDate) e.promise = "The delivery date can't be before the wash day."
     if ((isPickup || deliveredHome) && !address.trim()) e.address = isPickup ? 'Enter the pickup address.' : 'Enter the delivery address.'
@@ -300,7 +310,7 @@ export default function NewOrder() {
   function stepOf(key) {
     const at = (label) => STEPS.indexOf(label) + 1
     if (key === 'name' || key === 'mobile') return at('Customer')
-    if (key === 'kg') return at('Service')
+    if (key === 'kg' || key === 'discountId') return at('Service')
     if (key === 'reference') return at('Review')
     if (key === 'day') return at(isPickup ? 'Pickup' : 'Service')
     if (key === 'address') return at(isPickup ? 'Customer' : 'Delivery')
@@ -380,6 +390,7 @@ export default function NewOrder() {
         rush,
         items,
         bulky: bulkyPicked,
+        discount: discountChoice ? { kind: discountChoice.kind, idNumber: discountId.trim() } : undefined,
         by: user?.id,
       }
       let order
@@ -580,6 +591,23 @@ export default function NewOrder() {
                 <Section title="Bulky items">
                   <p className="-mt-2 text-[13px] text-muted">Comforters and other big pieces are washed on their own and priced per piece.</p>
                   <BulkyCounter items={s.bulkyItems} value={bulkyPicked} onChange={setBulkyPicked} />
+                </Section>
+              )}
+              {discountOptions.length > 0 && (
+                <Section title="Discount">
+                  {returning?.loyalty && discountKind === 'loyalty' && (
+                    <p className="-mt-2 text-[13px] text-muted">
+                      {returning.name.split(' ')[0]} has {returning.completedOrders} finished orders, so the loyalty discount is applied. Change it below if another discount fits better.
+                    </p>
+                  )}
+                  <DiscountPicker
+                    settings={s}
+                    loyalty={Boolean(returning?.loyalty)}
+                    kind={discountKind}
+                    idNumber={discountId}
+                    onChange={setDiscountPick}
+                    error={errors.discountId}
+                  />
                 </Section>
               )}
               <Section title="Notes">

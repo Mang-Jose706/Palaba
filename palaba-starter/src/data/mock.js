@@ -22,6 +22,8 @@ export const settings = {
     { id: 'blanket', label: 'Blanket', price: 100 },
     { id: 'curtains', label: 'Curtains (set)', price: 120 },
   ],
+  // Percent off the laundry and bulky items. 0 = off. Loyalty: after this many finished orders.
+  discounts: { student: 10, senior: 20, pwd: 20, loyaltyPercent: 0, loyaltyAfterOrders: 10 },
   pickupFee: 50,
   deliveryFee: 50,
   rushFee: 50,

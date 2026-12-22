@@ -47,6 +47,17 @@ describe('inventory mapping keeps every field', () => {
   })
 })
 
+describe('discounts survive the database', () => {
+  it('the discount on an order and the owner’s discount settings', () => {
+    const o = { ...sample.orders[0], discount: { kind: 'student', percent: 10, idNumber: '2024-0188' } }
+    const { order, children } = orderToRows(o)
+    same(o, rowsToOrder(viaDb(order), Object.fromEntries(Object.entries(children).map(([t, rows]) => [t, viaDb(rows)]))))
+    const settings = { ...sample.settings, discounts: { student: 15, senior: 20, pwd: 20, loyaltyPercent: 5, loyaltyAfterOrders: 8 } }
+    const rows = settingsToRows(settings)
+    same(settings, rowsToSettings(viaDb(rows.settings), viaDb(rows.prices), viaDb(rows.bulky)))
+  })
+})
+
 describe('database mapping keeps every field', () => {
   it('settings, service prices and bulky items', () => {
     const { settings, prices, bulky } = settingsToRows(sample.settings)

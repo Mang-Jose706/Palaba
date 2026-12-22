@@ -1,14 +1,15 @@
 // Shop settings (owner only): service prices, fees, unclaimed days, text switches.
 
 import { getData, mutate, respond } from './store.js'
+import { discountSettings } from '../utils/pricing.js'
 
 export async function getSettings() {
   return respond(getData().settings)
 }
 
 /**
- * Merge changes into Settings. Price changes apply to NEW orders only —
- * existing orders keep the rates they were created with.
+ * Merge changes into Settings. Price and discount changes apply to NEW orders only —
+ * existing orders keep the rates and discount percent they were created with.
  */
 export async function updateSettings(patch) {
   const settings = mutate((data) => {
@@ -20,6 +21,18 @@ export async function updateSettings(patch) {
     for (const key of ['pickupFee', 'deliveryFee', 'rushFee', 'unclaimedAfterDays']) {
       s[key] = Number(s[key])
       if (!(s[key] >= 0)) throw new Error('Amounts must be 0 or more')
+    }
+    if (patch.discounts) {
+      const d = { ...discountSettings(s), ...patch.discounts }
+      for (const key of ['student', 'senior', 'pwd', 'loyaltyPercent']) {
+        d[key] = Number(d[key])
+        if (!(d[key] >= 0 && d[key] <= 100)) throw new Error('A discount must be between 0% and 100%')
+      }
+      d.loyaltyAfterOrders = Number(d.loyaltyAfterOrders)
+      if (!Number.isInteger(d.loyaltyAfterOrders) || d.loyaltyAfterOrders < 1) throw new Error('Loyalty starts after a whole number of orders, 1 or more')
+      s.discounts = {
+        student: d.student, senior: d.senior, pwd: d.pwd, loyaltyPercent: d.loyaltyPercent, loyaltyAfterOrders: d.loyaltyAfterOrders,
+      }
     }
     if ('bulkyItems' in patch) {
       // Bulky items priced per piece: [{ id?, label, price }]. Order = display order.

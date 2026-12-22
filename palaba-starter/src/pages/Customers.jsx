@@ -71,6 +71,7 @@ export default function Customers() {
               <p className="text-sm text-muted">{formatMobile(c.mobile)}</p>
               <p className="mt-1 text-[13px] text-muted">
                 {c.orderCount} {c.orderCount === 1 ? 'order' : 'orders'}
+                {c.loyalty && ` · loyalty ${c.loyalty.percent}% off`}
                 {c.lastOrderAt && ` · last ${formatShortDate(c.lastOrderAt)}`}
               </p>
             </div>
@@ -131,6 +132,7 @@ export default function Customers() {
                 >
                   {c.name}
                 </Link>
+                {c.loyalty && <Badge tone="success" className="ml-2">Loyalty {c.loyalty.percent}%</Badge>}
               </Td>
               <Td className="whitespace-nowrap text-navy">{formatMobile(c.mobile)}</Td>
               <Td className="text-muted">{c.address || '—'}</Td>

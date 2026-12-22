@@ -150,7 +150,7 @@ function Body({ r, t, expenses, notice, onRemove }) {
         <StatCard
           label="Income"
           value={formatPeso(r.income)}
-          caption={[`${r.payments} ${r.payments === 1 ? 'payment' : 'payments'}`, change(r.incomeChange, word)].filter(Boolean).join(' · ')}
+          caption={[`${r.payments} ${r.payments === 1 ? 'payment' : 'payments'}`, change(r.incomeChange, word), r.discountsTotal > 0 && `${formatPeso(r.discountsTotal)} given as discounts`].filter(Boolean).join(' · ')}
         />
         <StatCard label="Expenses" value={formatPeso(r.expenses)} caption={change(r.expensesChange, word) || 'Recorded spending'} />
         <StatCard
@@ -223,6 +223,26 @@ function Body({ r, t, expenses, notice, onRemove }) {
               ))}
             </tbody>
           </Table>
+          {r.discounts.length > 0 && (
+            <Table caption="Discounts given" className="mt-3">
+              <thead>
+                <tr>
+                  <Th>Discount given</Th>
+                  <Th align="right">Orders</Th>
+                  <Th align="right">Amount</Th>
+                </tr>
+              </thead>
+              <tbody>
+                {r.discounts.map((x) => (
+                  <tr key={x.key}>
+                    <Td>{x.label}</Td>
+                    <Td align="right">{x.count}</Td>
+                    <Td align="right" className="font-medium">{formatPeso(x.amount)}</Td>
+                  </tr>
+                ))}
+              </tbody>
+            </Table>
+          )}
           <Table caption="Income by service" className="mt-3">
             <thead>
               <tr>

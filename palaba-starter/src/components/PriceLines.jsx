@@ -1,5 +1,5 @@
 import { cx } from './cx.js'
-import { SESSION_KG, formatPeso, serviceLabel } from '../utils/pricing.js'
+import { DISCOUNT_KINDS, SESSION_KG, formatPeso, serviceLabel } from '../utils/pricing.js'
 
 /**
  * Turn a computePrice() result into display lines. Amount is a number, or a
@@ -24,6 +24,9 @@ export function priceLines(price, { service, sessionPrice }) {
     lines.push({ label: `${svc} · ${price.billableKg} kg`, amount: price.laundry })
   }
   for (const b of price.bulky ?? []) lines.push({ label: `${b.label} × ${b.qty}`, amount: b.qty * b.price })
+  if (price.discount && price.discountAmount > 0) {
+    lines.push({ label: `${DISCOUNT_KINDS[price.discount.kind]?.label ?? 'Discount'} discount (${price.discount.percent}%)`, amount: -price.discountAmount })
+  }
   if (price.pickupFee) lines.push({ label: 'Pickup fee', amount: price.pickupFee })
   if (price.deliveryFee) lines.push({ label: 'Delivery fee', amount: price.deliveryFee })
   if (price.rushFee) lines.push({ label: 'Rush fee', amount: price.rushFee })
@@ -37,7 +40,7 @@ export default function PriceLines({ price, service, sessionPrice, totalLabel = 
       {priceLines(price, { service, sessionPrice }).map((line) => (
         <div key={line.label} className="flex justify-between gap-4">
           <dt className="text-muted">{line.label}</dt>
-          <dd className="text-right text-navy">{typeof line.amount === 'number' ? formatPeso(line.amount) : line.amount}</dd>
+          <dd className={cx('text-right', typeof line.amount === 'number' && line.amount < 0 ? 'text-success-fg' : 'text-navy')}>{typeof line.amount === 'number' ? (line.amount < 0 ? `−${formatPeso(-line.amount)}` : formatPeso(line.amount)) : line.amount}</dd>
         </div>
       ))}
       <div className="mt-1 flex justify-between gap-4 border-t border-line pt-3 text-base font-semibold">

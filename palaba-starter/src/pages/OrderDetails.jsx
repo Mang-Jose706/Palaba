@@ -25,7 +25,7 @@ import { CANNOT_CANCEL_MESSAGE, STATUSES, canCancel, canUndoPayment, statusLabel
 import { rebookLink } from '../utils/rebook.js'
 import { customerPin, hasHomeTrip } from '../utils/location.js'
 import { nextDay, overflowOf, sessionsNeeded, washDay } from '../utils/capacity.js'
-import { formatPeso, orderPrice, roundKg, sessionsFor } from '../utils/pricing.js'
+import { DISCOUNT_KINDS, formatPeso, orderPrice, roundKg, sessionsFor } from '../utils/pricing.js'
 import { formatDateTime, formatLongDay, formatMobile, formatShortDate, fromDateKey } from '../utils/format.js'
 import { useBackTo } from '../components/backTo.js'
 import { cashWithRider, paymentCheck } from '../utils/payments.js'
@@ -299,6 +299,12 @@ export default function OrderDetails() {
                   ? 'Not yet'
                   : [o.weighedByName ?? (o.weighedBy === 'rider' ? 'Rider' : 'Shop staff'), o.weighedAt && formatDateTime(o.weighedAt)].filter(Boolean).join(' · ')}
               </Row>
+              {o.discount && (
+                <Row label="Discount">
+                  {DISCOUNT_KINDS[o.discount.kind]?.label} · {o.discount.percent}% off
+                  {o.discount.idNumber && <span className="block text-[13px] text-muted">ID no. {o.discount.idNumber}</span>}
+                </Row>
+              )}
               {['received', 'picked_up', 'pickup_scheduled'].includes(o.status) && (
                 <Row label="Wash day">
                   {formatLongDay(fromDateKey(washDay(o)))} · {sessionsNeeded(o)} {sessionsNeeded(o) === 1 ? 'slot' : 'slots'}

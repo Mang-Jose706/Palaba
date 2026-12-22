@@ -7,6 +7,9 @@
 // - Pickup fee, delivery fee and rush fee are flat amounts from Settings.
 // - Bulky items (comforters, blankets…) are priced per piece and each takes a
 //   whole washing session; an order can be bulky items only (0 kg of clothes).
+// - A discount (student, senior citizen, PWD, or loyalty) is a percent the owner
+//   sets in Settings. It is taken off the laundry and bulky items only, not off
+//   the pickup, delivery or rush fees. One discount per order (no stacking).
 
 export const SESSION_KG = 7
 
@@ -33,6 +36,42 @@ export function bulkyFromSettings(picked = {}, settings = {}) {
   return (settings.bulkyItems ?? [])
     .map((item) => ({ id: item.id, label: item.label, qty: Math.max(0, Math.floor(Number(picked[item.id]) || 0)), price: Number(item.price) || 0 }))
     .filter((b) => b.qty > 0)
+}
+
+// ── discounts ────────────────────────────────────────────────────────
+
+export const DISCOUNT_KINDS = {
+  student: { label: 'Student', needsId: true, idLabel: 'Student ID number' },
+  senior: { label: 'Senior citizen', needsId: true, idLabel: 'Senior citizen ID number' },
+  pwd: { label: 'PWD', needsId: true, idLabel: 'PWD ID number' },
+  loyalty: { label: 'Loyalty', needsId: false },
+}
+
+/** What the owner has not changed yet. Loyalty starts off (0%) so no price changes by itself. */
+export const DEFAULT_DISCOUNTS = { student: 10, senior: 20, pwd: 20, loyaltyPercent: 0, loyaltyAfterOrders: 10 }
+
+/** The discount settings, with anything missing filled in. */
+export function discountSettings(settings = {}) {
+  return { ...DEFAULT_DISCOUNTS, ...(settings.discounts ?? {}) }
+}
+
+/** Percent the owner set for a kind of discount (0 = off). */
+export function discountPercentFor(kind, settings) {
+  const d = discountSettings(settings)
+  const pct = kind === 'loyalty' ? d.loyaltyPercent : d[kind]
+  return Number(pct) > 0 ? Number(pct) : 0
+}
+
+/** A customer has loyalty once they have this many finished orders (claimed or delivered). */
+export function loyaltyReached(completedOrders, settings) {
+  return discountPercentFor('loyalty', settings) > 0 && completedOrders >= discountSettings(settings).loyaltyAfterOrders
+}
+
+/** Discounts staff can pick for an order: the ones that are on; loyalty only when the customer has earned it. */
+export function discountChoices(settings, { loyalty = false } = {}) {
+  return Object.entries(DISCOUNT_KINDS)
+    .filter(([kind]) => discountPercentFor(kind, settings) > 0 && (kind !== 'loyalty' || loyalty))
+    .map(([kind, k]) => ({ kind, label: k.label, percent: discountPercentFor(kind, settings), needsId: k.needsId, idLabel: k.idLabel }))
 }
 
 export function serviceLabel(service) {
@@ -98,6 +137,7 @@ export function computePrice({
   rush = false,
   rushFee = 0,
   bulky = [],
+  discount = null,
 }) {
   const billableKg = roundKg(kg)
   const pieces = bulkyCount(bulky)
@@ -107,6 +147,9 @@ export function computePrice({
   const bulkyAmount = bulkyTotal(bulky)
   const f = fees({ pickup, delivery }, { pickupFee, deliveryFee })
   const rushCharge = rush ? Number(rushFee ?? 0) : 0
+  // Percent off the laundry and bulky items (not the fees).
+  const percent = Math.min(100, Math.max(0, Number(discount?.percent) || 0))
+  const discountAmount = laundry == null ? 0 : Math.round(((laundry + bulkyAmount) * percent) / 100)
   return {
     billableKg,
     sessions: sessionsFor(kg),
@@ -119,7 +162,9 @@ export function computePrice({
     bulky: bulky ?? [],
     bulkyTotal: bulkyAmount,
     fees: f.total + rushCharge,
-    total: laundry == null ? null : laundry + bulkyAmount + f.total + rushCharge,
+    discount: percent > 0 ? { kind: discount.kind, percent } : null,
+    discountAmount,
+    total: laundry == null ? null : laundry + bulkyAmount + f.total + rushCharge - discountAmount,
   }
 }
 
@@ -140,6 +185,7 @@ export function orderPrice(order) {
     rush: Boolean(order.rush),
     rushFee: rates.rushFee ?? 0,
     bulky: order.bulky ?? [],
+    discount: order.discount ?? null,
   })
 }
 

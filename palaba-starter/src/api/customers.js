@@ -1,6 +1,6 @@
 // Customers API (mock).
 
-import { orderTotal } from '../utils/pricing.js'
+import { discountPercentFor, loyaltyReached, orderTotal } from '../utils/pricing.js'
 import { isPaid } from '../utils/orderRules.js'
 import { getData, mutate, newId, respond } from './store.js'
 import { isValidMobile, normalizeMobile } from '../utils/format.js'
@@ -9,9 +9,13 @@ import { NO_PIN, PIN_SOURCES, pinFields } from '../utils/location.js'
 function withStats(data, customer) {
   const orders = data.orders.filter((o) => o.customerId === customer.id && o.status !== 'cancelled')
   const lastOrder = [...orders].sort((a, b) => a.createdAt.localeCompare(b.createdAt)).at(-1) ?? null
+  const completed = orders.filter((o) => ['claimed', 'delivered'].includes(o.status)).length
+  const loyalty = loyaltyReached(completed, data.settings)
   return {
     ...customer,
     orderCount: orders.length,
+    completedOrders: completed,
+    loyalty: loyalty ? { percent: discountPercentFor('loyalty', data.settings) } : null, // earned the loyalty discount
     totalSpent: orders.filter(isPaid).reduce((sum, o) => sum + o.payment.amount, 0),
     unpaidDue: orders
       .filter((o) => !isPaid(o) && !['claimed', 'delivered'].includes(o.status))

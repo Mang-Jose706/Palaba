@@ -12,7 +12,7 @@
 import { getData, mutate, newId, respond } from './store.js'
 import { toDateKey } from '../utils/format.js'
 import { methodLabel } from '../utils/orderRules.js'
-import { SERVICES } from '../utils/pricing.js'
+import { DISCOUNT_KINDS, SERVICES, orderPrice } from '../utils/pricing.js'
 
 export const EXPENSE_CATEGORIES = [
   { value: 'supplies', label: 'Supplies (detergent, softener…)' },
@@ -148,6 +148,20 @@ function chartLabel(frame, key) {
   return short(parseDay(key))
 }
 
+/** Discounts on these paid orders, by kind: [{ key, label, count, amount }]. */
+function discountsGiven(orders) {
+  const map = new Map()
+  for (const o of orders) {
+    const { discount, discountAmount } = orderPrice(o)
+    if (!discount || !discountAmount) continue
+    const r = map.get(discount.kind) ?? { key: discount.kind, label: DISCOUNT_KINDS[discount.kind]?.label ?? discount.kind, count: 0, amount: 0 }
+    r.count += 1
+    r.amount = Math.round((r.amount + discountAmount) * 100) / 100
+    map.set(discount.kind, r)
+  }
+  return [...map.values()].sort((a, b) => b.amount - a.amount)
+}
+
 /** Percent change from `before` to `now`; null when there is nothing to compare with. */
 function percentChange(now, before) {
   if (!before) return null
@@ -248,6 +262,9 @@ export async function getProfitReport({ frame = 'month', period, now = new Date(
     profitChange: hasHistory ? percentChange(cur.profit, prev.profit) : null,
     incomeChange: percentChange(cur.income, prev.income),
     expensesChange: percentChange(cur.expenses, prev.expenses),
+    // Discounts given on the orders paid in this period (already left out of the income above).
+    discounts: discountsGiven(periodPayments),
+    discountsTotal: money(periodPayments.reduce((n, o) => n + orderPrice(o).discountAmount, 0)),
     incomeByMethod: group((o) => o.payment.method, methodLabel),
     incomeByService: group((o) => o.service, (k) => SERVICES[k]?.label ?? k),
     expensesByCategory,

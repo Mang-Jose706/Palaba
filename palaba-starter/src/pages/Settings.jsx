@@ -16,7 +16,7 @@ import useApiData from '../components/useApiData.js'
 import AddStaffOrRiderDialog from '../dialogs/AddStaffOrRiderDialog.jsx'
 import { useConfirm } from '../components/ConfirmProvider.jsx'
 import { deleteUser, getSettings, listRiders, listStaff, updateSettings } from '../api/index.js'
-import { SERVICES, SESSION_KG, extraKgPrice, formatPeso, serviceLabel } from '../utils/pricing.js'
+import { SERVICES, SESSION_KG, discountSettings, extraKgPrice, formatPeso, serviceLabel } from '../utils/pricing.js'
 import { formatMobile, isValidMobile } from '../utils/format.js'
 
 
@@ -114,6 +114,66 @@ function Fees({ settings }) {
         </div>
         <Button type="submit" fullWidth>
           Save fees
+        </Button>
+        <Flash msg={msg} />
+      </form>
+    </SectionCard>
+  )
+}
+
+/** Percent off for students, senior citizens, PWD and loyal customers. 0 turns one off. */
+function Discounts({ settings }) {
+  const confirm = useConfirm()
+  const d = discountSettings(settings)
+  const [form, setForm] = useState({ student: String(d.student), senior: String(d.senior), pwd: String(d.pwd), loyaltyPercent: String(d.loyaltyPercent), loyaltyAfterOrders: String(d.loyaltyAfterOrders) })
+  const [msg, setMsg] = useFlash()
+  const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }))
+  async function save(e) {
+    e.preventDefault()
+    const n = Object.fromEntries(Object.entries(form).map(([k, v]) => [k, v === '' ? NaN : Number(v)]))
+    if (![n.student, n.senior, n.pwd, n.loyaltyPercent].every((x) => x >= 0 && x <= 100)) return setMsg({ tone: 'danger', text: 'Each discount must be between 0% and 100%.' })
+    if (!Number.isInteger(n.loyaltyAfterOrders) || n.loyaltyAfterOrders < 1) return setMsg({ tone: 'danger', text: 'Loyalty starts after a whole number of orders, 1 or more.' })
+    const ok = await confirm({
+      title: 'Change the discounts?',
+      message: `New orders will use: student ${n.student}%, senior citizen ${n.senior}%, PWD ${n.pwd}%, loyalty ${n.loyaltyPercent}% after ${n.loyaltyAfterOrders} orders. Orders already made keep their discount.`,
+      confirmLabel: 'Save discounts',
+      tone: 'warning',
+    })
+    if (!ok) return
+    try {
+      await updateSettings({ discounts: n })
+      setMsg({ tone: 'success', text: 'Discounts saved.' })
+    } catch (err) {
+      setMsg({ tone: 'danger', text: err.message })
+    }
+  }
+  const pct = (label, key, hint) => (
+    <Input label={label} type="number" inputMode="decimal" min="0" max="100" step="any" suffix="%" value={form[key]} onChange={set(key)} hint={hint} />
+  )
+  return (
+    <SectionCard title="Discounts" subtitle="Percent off the laundry and bulky items (not the pickup, delivery or rush fees). Set 0% to turn one off.">
+      <form onSubmit={save} noValidate className="flex flex-col gap-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          {pct('Student', 'student')}
+          {pct('Senior citizen', 'senior')}
+          {pct('PWD', 'pwd')}
+        </div>
+        <p className="text-[13px] text-muted">Staff check the customer’s ID and type its number when they pick one of these on a new order.</p>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          {pct('Loyalty discount', 'loyaltyPercent', 'For customers who come back often. 0% = off.')}
+          <Input
+            label="Loyal after this many orders"
+            type="number"
+            inputMode="numeric"
+            min="1"
+            step="1"
+            value={form.loyaltyAfterOrders}
+            onChange={set('loyaltyAfterOrders')}
+            hint="Claimed or delivered orders."
+          />
+        </div>
+        <Button type="submit" fullWidth>
+          Save discounts
         </Button>
         <Flash msg={msg} />
       </form>
@@ -472,6 +532,7 @@ export default function Settings() {
             <div className="flex flex-col gap-6">
               <Prices settings={s} />
               <BulkyItems settings={s} />
+              <Discounts settings={s} />
               <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-3">
                 <Fees settings={s} />
                 <Slots settings={s} />

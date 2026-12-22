@@ -2,7 +2,7 @@
 // fetch() calls to the Express back end without touching components.
 // All business rules are checked here using src/utils — never trust the UI.
 
-import { bulkyCount, bulkyFromSettings, formatPeso, orderPrice, orderTotal, ratesFromSettings, roundKg, sessionsFor, SERVICES } from '../utils/pricing.js'
+import { DISCOUNT_KINDS, bulkyCount, bulkyFromSettings, discountPercentFor, formatPeso, loyaltyReached, orderPrice, orderTotal, ratesFromSettings, roundKg, sessionsFor, SERVICES } from '../utils/pricing.js'
 import {
   PAYMENT_METHODS,
   PAYMENT_OPTIONS,
@@ -46,10 +46,36 @@ function withCustomer(data, order) {
     ...order,
     customer,
     rider,
+    discount: order.discount ?? null,
     price: orderPrice(order),
     weighedByName: nameOf(order.weighedById),
     collectedByName: order.payment?.recordedBy === 'online' ? 'Online payment' : nameOf(order.payment?.recordedBy),
   }
+}
+
+/**
+ * The discount an order gets, from what staff picked ({ kind, idNumber }).
+ * - Student, senior and PWD need the customer's ID number (shown at the counter).
+ * - Loyalty only for a customer who has reached it (enough finished orders).
+ * - The percent is copied from Settings now; later changes don't touch this order.
+ * Keeping the kind an order already has keeps its percent.
+ * @returns {{ kind, percent, idNumber? } | null}
+ */
+function resolveDiscount(data, customerId, pick, current = null) {
+  if (!pick?.kind) return null
+  const kind = pick.kind
+  const info = DISCOUNT_KINDS[kind]
+  if (!info) throw new Error('Choose a discount')
+  const idNumber = String(pick.idNumber ?? current?.idNumber ?? '').trim()
+  if (info.needsId && !idNumber) throw new Error(`Enter the customer’s ${info.label.toLowerCase()} ID number`)
+  if (current?.kind === kind) return { kind, percent: current.percent, ...(info.needsId && { idNumber }) }
+  const percent = discountPercentFor(kind, data.settings)
+  if (!percent) throw new Error(`The ${info.label.toLowerCase()} discount is turned off in Settings.`)
+  if (kind === 'loyalty') {
+    const done = data.orders.filter((o) => o.customerId === customerId && ['claimed', 'delivered'].includes(o.status)).length
+    if (!loyaltyReached(done, data.settings)) throw new Error('This customer has not reached the loyalty discount yet.')
+  }
+  return { kind, percent, ...(info.needsId && { idNumber }) }
 }
 
 function findOrder(data, id) {
@@ -176,6 +202,7 @@ export async function getOrderByTrackingCode(code) {
     items: order.items ?? [],
     bulky: order.bulky ?? [],
     rates: order.rates,
+    discount: order.discount ? { kind: order.discount.kind, percent: order.discount.percent } : null, // never the ID number
     price: orderPrice(order),
     steps: statusSteps(order).map(({ status, state }) => ({ status, state })),
     pickupDate: order.status === 'pickup_scheduled' ? order.pickup?.date ?? null : null,
@@ -434,6 +461,7 @@ export async function createOrder(input) {
       }
     }
 
+    const discount = resolveDiscount(data, customerId, input.discount)
     const now = new Date().toISOString()
     const status = type === 'home_pickup' ? 'pickup_scheduled' : 'received'
     const order = {
@@ -446,6 +474,7 @@ export async function createOrder(input) {
       rates: ratesFromSettings(service, data.settings),
       kg: type === 'drop_off' ? Number(input.kg) || 0 : null,
       bulky: bulkyFromSettings(input.bulky, data.settings),
+      ...(discount && { discount }),
       weighedBy: type === 'drop_off' ? 'staff' : null,
       weighedById: type === 'drop_off' ? input.by ?? null : null,
       weighedAt: type === 'drop_off' ? now : null,
@@ -687,7 +716,7 @@ export async function setClothes(id, items) {
  * Correct a received, unpaid order: service (re-priced from today's Settings),
  * bags, and the weight when it can still change (rule 8: not a rider's weight).
  */
-export async function editOrder(id, { service, kg, bags, rush, bulky, userId = null }) {
+export async function editOrder(id, { service, kg, bags, rush, bulky, discount, userId = null }) {
   mutate((data) => {
     const order = findOrder(data, id)
     if (!canEditOrder(order)) throw new Error('Only received, unpaid orders can be edited.')
@@ -702,6 +731,11 @@ export async function editOrder(id, { service, kg, bags, rush, bulky, userId = n
       // More pieces need more slots on the order's washing day.
       if (bulkyCount(next) > bulkyCount(order.bulky) && !order.startedAt) checkSlots(data, washDay(order), { ...order, bulky: next }, order.id)
       order.bulky = next
+    }
+    if (discount !== undefined) {
+      const next = resolveDiscount(data, order.customerId, discount, order.discount)
+      if (next) order.discount = next
+      else delete order.discount
     }
     if (kg != null && kg !== '' && Number(kg) !== order.kg) {
       if (!canWeigh(order)) throw new Error("This order's weight can no longer be changed.")

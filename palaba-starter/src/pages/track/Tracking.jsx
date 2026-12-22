@@ -13,7 +13,7 @@ import PinPicker from '../../components/PinPicker.jsx'
 import { cx, focusRing } from '../../components/cx.js'
 import useApiData from '../../components/useApiData.js'
 import { getOrderByTrackingCode, getShopContact, payOnline, pinLocationByTrackingCode } from '../../api/index.js'
-import { formatPeso, roundKg, serviceLabel, sessionsFor } from '../../utils/pricing.js'
+import { DISCOUNT_KINDS, formatPeso, roundKg, serviceLabel, sessionsFor } from '../../utils/pricing.js'
 import { formatLongDay, fromDateKey, toDateKey } from '../../utils/format.js'
 import { paymentTimingNote, weighingNote } from '../../utils/orderRules.js'
 
@@ -319,6 +319,14 @@ export default function Tracking() {
               <span className="text-navy">{formatPeso(b.qty * b.price)}</span>
             </div>
           ))}
+          {o.price.discountAmount > 0 && o.discount && (
+            <div className="flex justify-between gap-4">
+              <span className="text-muted">
+                {DISCOUNT_KINDS[o.discount.kind]?.label} discount ({o.discount.percent}%)
+              </span>
+              <span className="text-success-fg">−{formatPeso(o.price.discountAmount)}</span>
+            </div>
+          )}
           {o.price.rushFee > 0 && (
             <div className="flex justify-between gap-4">
               <span className="text-muted">Rush fee</span>

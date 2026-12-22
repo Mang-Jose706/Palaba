@@ -153,7 +153,7 @@ export const recordPayment = (id, { method, reference = '', amount }) => post(`/
 export const weighOrder = (id, kg, { bags } = {}) => post(`/orders/${enc(id)}/weight`, { kg, bags })
 export const updateOrder = (id, changes) => patch(`/orders/${enc(id)}`, changes)
 export const setClothes = (id, items) => put(`/orders/${enc(id)}/clothes`, { items })
-export const editOrder = (id, { service, kg, bags, rush }) => put(`/orders/${enc(id)}/details`, { service, kg, bags, rush })
+export const editOrder = (id, { service, kg, bags, rush, bulky, discount }) => put(`/orders/${enc(id)}/details`, { service, kg, bags, rush, bulky, discount })
 export const getDashboardSummary = () => get('/dashboard')
 export const getAttention = () => get('/attention')
 export const dismissAttention = (orderId, group, mark) => post('/attention/dismiss', { orderId, group, mark })
