@@ -102,6 +102,20 @@ describe('daily and weekly time frames', () => {
   })
 })
 
+describe('yearly time frame', () => {
+  it('adds up a whole year, compares it with the year before, and lists 5 years', async () => {
+    shopWith([[at(2025, 3, 1), 1000], [at(2026, 1, 5), 800], [at(2026, 12, 19), 700]])
+    await addExpense({ category: 'rent', amount: 600, date: day(2026, 6, 1) })
+    await addExpense({ category: 'rent', amount: 900, date: day(2025, 6, 1) })
+    const r = await getProfitReport({ frame: 'year', now: NOW })
+    expect(r).toMatchObject({ frame: 'year', period: '2026', label: '2026', income: 1500, expenses: 600, profit: 900, previousWord: 'last year', trend: 'up', profitDifference: 800 })
+    expect(r.previous).toMatchObject({ key: '2025', income: 1000, expenses: 900, profit: 100 })
+    expect(r.periods.map((p) => p.key)).toEqual(['2022', '2023', '2024', '2025', '2026'])
+    expect((await getProfitReport({ frame: 'year', period: '2025', now: NOW })).income).toBe(1000)
+    expect((await listExpenses({ frame: 'year', period: '2025', now: NOW })).map((e) => e.amount)).toEqual([900])
+  })
+})
+
 describe('expenses', () => {
   it('are validated, listed by month (newest first) and can be deleted', async () => {
     await expect(addExpense({ category: 'nope', amount: 5 })).rejects.toThrow(/what the money/)

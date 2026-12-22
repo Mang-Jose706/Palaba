@@ -87,12 +87,13 @@ function withLabel(e, data) {
 }
 
 // ── time frames ──────────────────────────────────────────────────────
-// A period is named by a key: a day "2026-12-20", a week by its Monday "2026-12-14", a month "2026-12".
+// A period is named by a key: a day "2026-12-20", a week by its Monday "2026-12-14", a month "2026-12", a year "2026".
 
 export const FRAMES = {
   day: { count: 30, chart: 7, previous: 'yesterday', unit: 'day' },
   week: { count: 12, chart: 6, previous: 'last week', unit: 'week' },
   month: { count: 12, chart: 6, previous: 'last month', unit: 'month' },
+  year: { count: 5, chart: 5, previous: 'last year', unit: 'year' },
 }
 
 const parseDay = (key) => {
@@ -102,6 +103,7 @@ const parseDay = (key) => {
 
 /** The period a day ("2026-12-20") falls in. */
 function periodOf(frame, dayKey) {
+  if (frame === 'year') return dayKey.slice(0, 4)
   if (frame === 'month') return dayKey.slice(0, 7)
   if (frame === 'week') {
     const d = parseDay(dayKey)
@@ -113,6 +115,7 @@ function periodOf(frame, dayKey) {
 
 /** The period `by` steps (days, weeks or months) before or after `key`. */
 function shiftPeriod(frame, key, by) {
+  if (frame === 'year') return String(Number(key) + by)
   if (frame === 'month') {
     const [y, m] = key.split('-').map(Number)
     const d = new Date(y, m - 1 + by, 1)
@@ -126,6 +129,7 @@ function shiftPeriod(frame, key, by) {
 const short = (d) => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
 
 function periodLabel(frame, key, todayKey) {
+  if (frame === 'year') return key
   if (frame === 'month') {
     const [y, m] = key.split('-').map(Number)
     return new Date(y, m - 1, 1).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })
@@ -138,6 +142,7 @@ function periodLabel(frame, key, todayKey) {
 
 /** Short label under a chart bar. */
 function chartLabel(frame, key) {
+  if (frame === 'year') return key
   if (frame === 'month') return parseDay(`${key}-01`).toLocaleDateString('en-US', { month: 'short' })
   if (frame === 'day') return parseDay(key).toLocaleDateString('en-US', { weekday: 'short' })
   return short(parseDay(key))
@@ -164,8 +169,8 @@ export async function listExpenses({ frame = 'month', period, now = new Date() }
 }
 
 /**
- * Income, expenses and profit for each recent day (30), week (12) or month (12), and the detail of one of them.
- * @param {{ frame?: 'day'|'week'|'month', period?: string }} [opts]  period: the day, the week's Monday or "2026-12"; the current one when omitted
+ * Income, expenses and profit for each recent day (30), week (12), month (12) or year (5), and the detail of one of them.
+ * @param {{ frame?: 'day'|'week'|'month'|'year', period?: string }} [opts]  period: the day, the week's Monday, "2026-12" or "2026"; the current one when omitted
  */
 export async function getProfitReport({ frame = 'month', period, now = new Date() } = {}) {
   const data = ensure(getData())
@@ -173,8 +178,8 @@ export async function getProfitReport({ frame = 'month', period, now = new Date(
   const { count, previous: previousWord } = FRAMES[f]
   const todayKey = toDateKey(now)
   const current = periodOf(f, todayKey)
-  const valid = (k) => typeof k === 'string' && (f === 'month' ? /^\d{4}-\d{2}$/.test(k) : /^\d{4}-\d{2}-\d{2}$/.test(k))
-  const selected = valid(period) ? periodOf(f, f === 'month' ? `${period}-01` : period) : current
+  const valid = (k) => typeof k === 'string' && (f === 'year' ? /^\d{4}$/.test(k) : f === 'month' ? /^\d{4}-\d{2}$/.test(k) : /^\d{4}-\d{2}-\d{2}$/.test(k))
+  const selected = valid(period) ? periodOf(f, f === 'year' ? `${period}-01-01` : f === 'month' ? `${period}-01` : period) : current
 
   // Add everything up once, by period.
   const paid = data.orders.filter((o) => o.payment && !o.payment.refundedAt)

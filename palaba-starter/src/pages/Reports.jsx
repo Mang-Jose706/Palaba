@@ -25,11 +25,13 @@ const FRAME_OPTIONS = [
   { value: 'day', label: 'Daily' },
   { value: 'week', label: 'Weekly' },
   { value: 'month', label: 'Monthly' },
+  { value: 'year', label: 'Yearly' },
 ]
 const FRAME_TEXT = {
   day: { select: 'Day', list: 'Day by day', listHead: 'Day', last: 'last 30 days', chart: 'last 7 days', noun: 'day' },
   week: { select: 'Week', list: 'Week by week', listHead: 'Week', last: 'last 12 weeks', chart: 'last 6 weeks', noun: 'week' },
   month: { select: 'Month', list: 'Month by month', listHead: 'Month', last: 'last 12 months', chart: 'last 6 months', noun: 'month' },
+  year: { select: 'Year', list: 'Year by year', listHead: 'Year', last: 'last 5 years', chart: 'last 5 years', noun: 'year' },
 }
 
 const change = (pct, word) => (pct == null ? '' : `${pct > 0 ? '+' : ''}${pct}% vs ${word}`)
@@ -72,7 +74,7 @@ export default function Reports() {
       </PageHeader>
 
       <div className="mt-6 flex flex-wrap items-end gap-3">
-        <SegmentedControl label="Time frame" options={FRAME_OPTIONS} value={frame} onChange={changeFrame} className="w-full sm:w-72" />
+        <SegmentedControl label="Time frame" options={FRAME_OPTIONS} value={frame} onChange={changeFrame} className="w-full sm:w-96" />
         {r && (
           <Select
             label={t.select}
