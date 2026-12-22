@@ -12,6 +12,7 @@ import OrderCreated from './pages/OrderCreated.jsx'
 import OrderDetails from './pages/OrderDetails.jsx'
 import Orders from './pages/Orders.jsx'
 import Customers from './pages/Customers.jsx'
+import Inventory from './pages/Inventory.jsx'
 import Reports from './pages/Reports.jsx'
 import Settings from './pages/Settings.jsx'
 import NotFound from './pages/NotFound.jsx'
@@ -59,6 +60,7 @@ export default function App() {
         <Route path="/orders/:id" element={<OrderDetails />} />
         <Route path="/orders/:id/created" element={<OrderCreated />} />
         <Route path="/customers" element={<Customers />} />
+        <Route path="/inventory" element={<Inventory />} />
 
         {/* Owner only */}
         <Route path="/reports" element={<RequireAuth ownerOnly><Reports /></RequireAuth>} />

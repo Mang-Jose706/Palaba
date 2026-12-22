@@ -1,5 +1,5 @@
 import { Link, NavLink, useLocation } from 'react-router-dom'
-import { ArrowLeft, ClipboardList, House, LogOut, Truck, Users } from 'lucide-react'
+import { ArrowLeft, ClipboardList, House, LogOut, PackageOpen, Truck, Users } from 'lucide-react'
 import Logo from './Logo.jsx'
 import { Avatar } from './Sidebar.jsx'
 import { cx, focusRing } from './cx.js'
@@ -37,6 +37,7 @@ const MOBILE_NAV = [
   { to: '/orders', label: 'Orders', icon: ClipboardList, match: (l) => l.pathname.startsWith('/orders') && l.pathname !== '/orders/new' },
   { to: '/?tab=on_the_way', label: 'Trips', icon: Truck, match: (l) => l.pathname === '/' && l.search.includes('tab=on_the_way') },
   { to: '/customers', label: 'Customers', icon: Users, match: (l) => l.pathname.startsWith('/customers') },
+  { to: '/inventory', label: 'Inventory', icon: PackageOpen, match: (l) => l.pathname.startsWith('/inventory') },
 ]
 
 /** Bottom tab bar for staff on phones. */

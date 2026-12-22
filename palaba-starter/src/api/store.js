@@ -29,6 +29,7 @@ export function getData() {
       memory = JSON.parse(saved)
       // Settings added in later versions start at their defaults.
       memory.settings = { ...clone(mockData.settings), ...memory.settings, prices: { ...mockData.settings.prices, ...memory.settings?.prices } }
+      for (const k of ['supplies', 'supplyLog', 'machines', 'machineLog']) memory[k] ??= [] // inventory (added later)
       return memory
     }
   } catch {

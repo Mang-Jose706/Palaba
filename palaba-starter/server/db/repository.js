@@ -8,8 +8,16 @@ import mysql from 'mysql2/promise'
 import {
   TABLE_COLUMNS,
   customerToRow,
+  machineLogToRow,
+  machineToRow,
   orderToRows,
   rowToCustomer,
+  rowToMachine,
+  rowToMachineLog,
+  rowToSupply,
+  rowToSupplyLog,
+  supplyLogToRow,
+  supplyToRow,
   rowToUser,
   rowsToOrder,
   rowsToSettings,
@@ -54,13 +62,17 @@ const ORDER_CHILD_TABLES = ['payments', 'order_status_history', 'order_items', '
 
 export async function loadAll(db = getPool()) {
   const q = async (sql) => (await db.query(sql))[0]
-  const [settingsRows, priceRows, bulkyRows, userRows, customerRows, orderRows] = await Promise.all([
+  const [settingsRows, priceRows, bulkyRows, userRows, customerRows, orderRows, supplyRows, supplyLogRows, machineRows, machineLogRows] = await Promise.all([
     q('SELECT * FROM settings WHERE id = 1'),
     q('SELECT * FROM service_prices ORDER BY service_id'),
     q('SELECT * FROM bulky_items ORDER BY sort_order, id'),
     q('SELECT * FROM users ORDER BY created_at, id'),
     q('SELECT * FROM customers ORDER BY created_at, id'),
     q('SELECT * FROM orders ORDER BY created_at, id'),
+    q('SELECT * FROM supplies ORDER BY created_at, id'),
+    q('SELECT * FROM supply_log ORDER BY at, id'),
+    q('SELECT * FROM machines ORDER BY created_at, id'),
+    q('SELECT * FROM machine_log ORDER BY at, id'),
   ])
   const children = {}
   await Promise.all(
@@ -77,6 +89,10 @@ export async function loadAll(db = getPool()) {
     riders: users.filter((u) => u.role === 'rider'),
     customers: customerRows.map(rowToCustomer),
     orders,
+    supplies: supplyRows.map(rowToSupply),
+    supplyLog: supplyLogRows.map(rowToSupplyLog),
+    machines: machineRows.map(rowToMachine),
+    machineLog: machineLogRows.map(rowToMachineLog),
   }
 }
 
@@ -153,6 +169,16 @@ export async function saveChanges(before, after, db = getPool()) {
     const orders = diffById(before.orders, after.orders)
     for (const o of orders.changed) await writeOrder(conn, o)
     if (orders.removed.length) await conn.query('DELETE FROM orders WHERE id IN (?)', [orders.removed])
+
+    // Inventory. Parents first; a removed supply or machine takes its history with it (ON DELETE CASCADE).
+    const supplies = diffById(before.supplies, after.supplies)
+    for (const x of supplies.changed) await upsert(conn, 'supplies', supplyToRow(x))
+    const machines = diffById(before.machines, after.machines)
+    for (const x of machines.changed) await upsert(conn, 'machines', machineToRow(x))
+    for (const x of diffById(before.supplyLog, after.supplyLog).changed) await upsert(conn, 'supply_log', supplyLogToRow(x))
+    for (const x of diffById(before.machineLog, after.machineLog).changed) await upsert(conn, 'machine_log', machineLogToRow(x))
+    if (supplies.removed.length) await conn.query('DELETE FROM supplies WHERE id IN (?)', [supplies.removed])
+    if (machines.removed.length) await conn.query('DELETE FROM machines WHERE id IN (?)', [machines.removed])
 
     // Removed last: orders that point at them are gone by now.
     if (customers.removed.length) await conn.query('DELETE FROM customers WHERE id IN (?)', [customers.removed])
@@ -279,5 +305,33 @@ export async function migrate(db = getPool(), known = {}) {
     await q('DROP TABLE cash_turnovers')
     notes.push('cash_turnovers table removed')
   }
+
+  // Inventory (supplies and machines).
+  const hadInventory = (await q("SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'supplies'")).length > 0
+  for (const sql of INVENTORY_TABLES) await q(sql)
+  if (!hadInventory) notes.push('inventory tables added (supplies, machines and their history)')
   return notes
 }
+
+/** Same tables as in schema.sql, for databases made before inventory existed. */
+const INVENTORY_TABLES = [
+  `CREATE TABLE IF NOT EXISTS supplies (
+    id VARCHAR(40) NOT NULL PRIMARY KEY, name VARCHAR(80) NOT NULL, category VARCHAR(20) NOT NULL DEFAULT 'other',
+    unit VARCHAR(20) NOT NULL DEFAULT 'pcs', qty DECIMAL(10,2) NOT NULL DEFAULT 0, low_at DECIMAL(10,2) NOT NULL DEFAULT 0,
+    created_at DATETIME(3) NULL, updated_at DATETIME(3) NULL, extra JSON NULL, UNIQUE INDEX uq_supplies_name (name))`,
+  `CREATE TABLE IF NOT EXISTS supply_log (
+    id VARCHAR(40) NOT NULL PRIMARY KEY, supply_id VARCHAR(40) NOT NULL, kind VARCHAR(10) NOT NULL,
+    change_qty DECIMAL(10,2) NOT NULL, qty_after DECIMAL(10,2) NOT NULL, note VARCHAR(200) NULL, by_user VARCHAR(40) NULL,
+    at DATETIME(3) NOT NULL, extra JSON NULL, INDEX idx_supply_log_supply (supply_id, at),
+    FOREIGN KEY (supply_id) REFERENCES supplies(id) ON DELETE CASCADE)`,
+  `CREATE TABLE IF NOT EXISTS machines (
+    id VARCHAR(40) NOT NULL PRIMARY KEY, name VARCHAR(80) NOT NULL, kind VARCHAR(10) NOT NULL DEFAULT 'washer',
+    status ENUM('working','needs_repair','under_repair') NOT NULL DEFAULT 'working', note VARCHAR(300) NULL,
+    last_serviced_at DATETIME(3) NULL, created_at DATETIME(3) NULL, updated_at DATETIME(3) NULL, extra JSON NULL,
+    UNIQUE INDEX uq_machines_name (name))`,
+  `CREATE TABLE IF NOT EXISTS machine_log (
+    id VARCHAR(40) NOT NULL PRIMARY KEY, machine_id VARCHAR(40) NOT NULL,
+    status ENUM('working','needs_repair','under_repair') NOT NULL, note VARCHAR(300) NULL, by_user VARCHAR(40) NULL,
+    at DATETIME(3) NOT NULL, extra JSON NULL, INDEX idx_machine_log_machine (machine_id, at),
+    FOREIGN KEY (machine_id) REFERENCES machines(id) ON DELETE CASCADE)`,
+]

@@ -283,6 +283,21 @@ export function createApp({ engine, sessions, limiter, logger = console, paymong
   })
   route('delete', '/api/users/:id', 'owner', (req) => api.deleteUser(id(req)))
 
+  // ── inventory: supplies and machines (owner + staff; only the owner deletes) ──
+  route('get', '/api/inventory/summary', 'staff', () => api.getInventorySummary())
+  route('get', '/api/supplies', 'staff', () => api.listSupplies())
+  route('post', '/api/supplies', 'staff', (req) => api.addSupply(req.body ?? {}, { by: me(req) }))
+  route('patch', '/api/supplies/:id', 'staff', (req) => api.updateSupply(id(req), req.body ?? {}))
+  route('post', '/api/supplies/:id/stock', 'staff', (req) => api.adjustStock(id(req), req.body ?? {}, { by: me(req) }))
+  route('get', '/api/supplies/:id/log', 'staff', (req) => api.listSupplyLog(id(req)))
+  route('delete', '/api/supplies/:id', 'owner', (req) => api.deleteSupply(id(req)))
+  route('get', '/api/machines', 'staff', () => api.listMachines())
+  route('post', '/api/machines', 'staff', (req) => api.addMachine(req.body ?? {}, { by: me(req) }))
+  route('patch', '/api/machines/:id', 'staff', (req) => api.updateMachine(id(req), req.body ?? {}))
+  route('post', '/api/machines/:id/status', 'staff', (req) => api.setMachineStatus(id(req), req.body ?? {}, { by: me(req) }))
+  route('get', '/api/machines/:id/log', 'staff', (req) => api.listMachineLog(id(req)))
+  route('delete', '/api/machines/:id', 'owner', (req) => api.deleteMachine(id(req)))
+
   // ── reports (owner) ────────────────────────────────────────────────
   route('get', '/api/reports', 'owner', () => api.getReport())
 

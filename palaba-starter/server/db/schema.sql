@@ -215,3 +215,59 @@ CREATE TABLE IF NOT EXISTS rider_calls (
   FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE
 );
 
+
+-- Inventory: supplies the shop uses up (detergent, softener, bags…).
+CREATE TABLE IF NOT EXISTS supplies (
+  id          VARCHAR(40)   NOT NULL PRIMARY KEY,
+  name        VARCHAR(80)   NOT NULL,
+  category    VARCHAR(20)   NOT NULL DEFAULT 'other',   -- detergent, softener, stain, packaging, cleaning, other
+  unit        VARCHAR(20)   NOT NULL DEFAULT 'pcs',     -- kg, bottles, pcs…
+  qty         DECIMAL(10,2) NOT NULL DEFAULT 0,         -- in stock now
+  low_at      DECIMAL(10,2) NOT NULL DEFAULT 0,         -- "running low" at or below this (0 = no warning)
+  created_at  DATETIME(3)   NULL,
+  updated_at  DATETIME(3)   NULL,
+  extra       JSON          NULL,
+  UNIQUE INDEX uq_supplies_name (name)
+);
+
+-- Every change to a supply's count: who, when, how much.
+CREATE TABLE IF NOT EXISTS supply_log (
+  id          VARCHAR(40)   NOT NULL PRIMARY KEY,
+  supply_id   VARCHAR(40)   NOT NULL,
+  kind        VARCHAR(10)   NOT NULL,                   -- start, restock, used, count
+  change_qty  DECIMAL(10,2) NOT NULL,                   -- + added, - taken
+  qty_after   DECIMAL(10,2) NOT NULL,
+  note        VARCHAR(200)  NULL,
+  by_user     VARCHAR(40)   NULL,
+  at          DATETIME(3)   NOT NULL,
+  extra       JSON          NULL,
+  INDEX idx_supply_log_supply (supply_id, at),
+  FOREIGN KEY (supply_id) REFERENCES supplies(id) ON DELETE CASCADE
+);
+
+-- Washers, dryers and other equipment, and whether each one works.
+CREATE TABLE IF NOT EXISTS machines (
+  id                VARCHAR(40)  NOT NULL PRIMARY KEY,
+  name              VARCHAR(80)  NOT NULL,
+  kind              VARCHAR(10)  NOT NULL DEFAULT 'washer',   -- washer, dryer, other
+  status            ENUM('working','needs_repair','under_repair') NOT NULL DEFAULT 'working',
+  note              VARCHAR(300) NULL,                        -- what is wrong, while it is not working
+  last_serviced_at  DATETIME(3)  NULL,
+  created_at        DATETIME(3)  NULL,
+  updated_at        DATETIME(3)  NULL,
+  extra             JSON         NULL,
+  UNIQUE INDEX uq_machines_name (name)
+);
+
+-- Repair history: each time a machine's state changed.
+CREATE TABLE IF NOT EXISTS machine_log (
+  id          VARCHAR(40)  NOT NULL PRIMARY KEY,
+  machine_id  VARCHAR(40)  NOT NULL,
+  status      ENUM('working','needs_repair','under_repair') NOT NULL,
+  note        VARCHAR(300) NULL,
+  by_user     VARCHAR(40)  NULL,
+  at          DATETIME(3)  NOT NULL,
+  extra       JSON         NULL,
+  INDEX idx_machine_log_machine (machine_id, at),
+  FOREIGN KEY (machine_id) REFERENCES machines(id) ON DELETE CASCADE
+);

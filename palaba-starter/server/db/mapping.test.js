@@ -3,6 +3,14 @@ import sample from '../../src/test/sampleData.js'
 import {
   compact,
   customerToRow,
+  machineLogToRow,
+  machineToRow,
+  rowToMachine,
+  rowToMachineLog,
+  rowToSupply,
+  rowToSupplyLog,
+  supplyLogToRow,
+  supplyToRow,
   orderToRows,
   rowToCustomer,
   rowToUser,
@@ -16,6 +24,22 @@ import { diffById } from './repository.js'
 // What MySQL hands back: DATETIME as "YYYY-MM-DD HH:MM:SS.mmm", JSON as text.
 const viaDb = (row) => JSON.parse(JSON.stringify(row))
 const same = (a, b) => expect(compact(b)).toEqual(compact(a))
+
+describe('inventory mapping keeps every field', () => {
+  const at = '2026-12-20T08:30:00.000Z'
+  it('supplies and their log', () => {
+    const supply = { id: 'sp-1', name: 'Ariel', category: 'detergent', unit: 'kg', qty: 2.5, lowAt: 3, createdAt: at, updatedAt: at }
+    same(supply, rowToSupply(viaDb(supplyToRow(supply))))
+    const log = { id: 'sl-1', supplyId: 'sp-1', kind: 'used', change: -2.5, qtyAfter: 0, note: 'spill', by: 'u-1', at }
+    same(log, rowToSupplyLog(viaDb(supplyLogToRow(log))))
+  })
+  it('machines and their log', () => {
+    const machine = { id: 'mc-1', name: 'Washer 1', kind: 'washer', status: 'needs_repair', note: 'Leaks', lastServicedAt: at, createdAt: at, updatedAt: at }
+    same(machine, rowToMachine(viaDb(machineToRow(machine))))
+    const log = { id: 'ml-1', machineId: 'mc-1', status: 'needs_repair', note: 'Leaks', by: 'u-1', at }
+    same(log, rowToMachineLog(viaDb(machineLogToRow(log))))
+  })
+})
 
 describe('database mapping keeps every field', () => {
   it('settings, service prices and bulky items', () => {

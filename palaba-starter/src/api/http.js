@@ -196,6 +196,22 @@ export const setUserActive = (id, active) => post(`/users/${enc(id)}/active`, { 
 export const deleteUser = (id) => del(`/users/${enc(id)}`)
 export const getReport = () => get('/reports')
 
+// ── inventory ────────────────────────────────────────────────────────
+
+export const listSupplies = () => get('/supplies')
+export const addSupply = (input) => post('/supplies', input)
+export const updateSupply = (id, changes) => patch(`/supplies/${enc(id)}`, changes)
+export const adjustStock = (id, input) => post(`/supplies/${enc(id)}/stock`, input)
+export const deleteSupply = (id) => del(`/supplies/${enc(id)}`)
+export const listSupplyLog = (id) => get(`/supplies/${enc(id)}/log`)
+export const listMachines = () => get('/machines')
+export const addMachine = (input) => post('/machines', input)
+export const updateMachine = (id, changes) => patch(`/machines/${enc(id)}`, changes)
+export const setMachineStatus = (id, input) => post(`/machines/${enc(id)}/status`, input)
+export const deleteMachine = (id) => del(`/machines/${enc(id)}`)
+export const listMachineLog = (id) => get(`/machines/${enc(id)}/log`)
+export const getInventorySummary = () => get('/inventory/summary')
+
 
 // ── rider app ────────────────────────────────────────────────────────
 

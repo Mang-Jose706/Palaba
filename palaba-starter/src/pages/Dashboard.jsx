@@ -9,6 +9,7 @@ import useApiData from '../components/useApiData.js'
 import { useAuth } from '../components/AuthProvider.jsx'
 import OrderDialogs, { dialogForAction } from '../dialogs/OrderDialogs.jsx'
 import SetupChecklist from '../components/SetupChecklist.jsx'
+import InventoryAlert from '../components/InventoryAlert.jsx'
 import AttentionButton from '../components/AttentionButton.jsx'
 import ActionNotice, { useMarkReady } from '../components/ActionNotice.jsx'
 import { getDashboardSummary, getSettings, getSlots, listOrders } from '../api/index.js'
@@ -261,6 +262,7 @@ export default function Dashboard() {
       </header>
 
       {user?.role === 'owner' && <SetupChecklist />}
+      <InventoryAlert />
 
       <section aria-label="Order board" className="flex flex-col gap-4">
         <Tabs

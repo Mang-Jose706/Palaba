@@ -19,6 +19,7 @@ export function createEngine(repo) {
     const data = await repo.loadAll()
     // Settings added in later versions start at their defaults.
     data.settings = { ...structuredClone(mockData.settings), ...data.settings, prices: { ...mockData.settings.prices, ...data.settings?.prices } }
+    for (const k of ['supplies', 'supplyLog', 'machines', 'machineLog']) data[k] ??= []
     resetData(data)
   }
 

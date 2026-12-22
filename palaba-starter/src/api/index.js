@@ -13,6 +13,7 @@ import * as reports from './reports.js'
 import * as rider from './rider.js'
 import * as sms from './sms.js'
 import * as collections from './collections.js'
+import * as inventory from './inventory.js'
 import * as store from './store.js'
 
 // Pure helpers (labels, text previews, tracking links) come from these in both modes.
@@ -24,6 +25,7 @@ export * from './reports.js'
 export * from './rider.js'
 export * from './sms.js'
 export * from './collections.js'
+export * from './inventory.js'
 
 export const SERVER_MODE = import.meta.env?.VITE_API_MODE === 'server'
 
@@ -32,7 +34,7 @@ const local = {
   payOnline: async () => {
     throw new Error('Online payment needs the Palaba server.')
   },
-  ...orders, ...customers, ...staff, ...settings, ...reports, ...rider, ...sms, ...collections, subscribe: store.subscribe, resetData: store.resetData }
+  ...orders, ...customers, ...staff, ...settings, ...reports, ...rider, ...sms, ...collections, ...inventory, subscribe: store.subscribe, resetData: store.resetData }
 const pick = (name) => (SERVER_MODE ? http[name] : local[name])
 
 export const subscribe = pick('subscribe')
@@ -97,3 +99,16 @@ export const pinLocationByTrackingCode = pick('pinLocationByTrackingCode')
 export const setCustomerPin = pick('setCustomerPin')
 export const completeDelivery = pick('completeDelivery')
 export const reportTripProblem = pick('reportTripProblem')
+export const listSupplies = pick('listSupplies')
+export const addSupply = pick('addSupply')
+export const updateSupply = pick('updateSupply')
+export const adjustStock = pick('adjustStock')
+export const deleteSupply = pick('deleteSupply')
+export const listSupplyLog = pick('listSupplyLog')
+export const listMachines = pick('listMachines')
+export const addMachine = pick('addMachine')
+export const updateMachine = pick('updateMachine')
+export const setMachineStatus = pick('setMachineStatus')
+export const deleteMachine = pick('deleteMachine')
+export const listMachineLog = pick('listMachineLog')
+export const getInventorySummary = pick('getInventorySummary')

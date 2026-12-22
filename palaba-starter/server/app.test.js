@@ -80,6 +80,35 @@ beforeEach(() => {
   repo.saves.length = 0
 })
 
+describe('inventory', () => {
+  it('needs a login; staff can use it, only the owner deletes', async () => {
+    expect((await call('GET', '/api/supplies')).status).toBe(401)
+    expect((await call('GET', '/api/supplies', undefined, await login('arnel', 'rider'))).status).toBe(403)
+    const staff = await login('bea')
+    const owner = await login('ana')
+    const made = await call('POST', '/api/supplies', { name: 'Ariel', category: 'detergent', unit: 'kg', qty: 4, lowAt: 2 }, staff)
+    expect(made.status).toBe(200)
+    expect(repo.saves.at(-1).after.supplies).toHaveLength(1)
+    const stock = await call('POST', `/api/supplies/${made.body.id}/stock`, { kind: 'used', qty: 3 }, staff)
+    expect(stock.body).toMatchObject({ qty: 1, status: 'low' })
+    expect((await call('POST', `/api/supplies/${made.body.id}/stock`, { kind: 'used', qty: 9 }, staff)).status).toBe(400)
+    const log = await call('GET', `/api/supplies/${made.body.id}/log`, undefined, staff)
+    expect(log.body[0]).toMatchObject({ kind: 'used', byName: expect.any(String) })
+    expect((await call('DELETE', `/api/supplies/${made.body.id}`, undefined, staff)).status).toBe(403)
+    expect((await call('DELETE', `/api/supplies/${made.body.id}`, undefined, owner)).status).toBe(200)
+  })
+
+  it('reports a machine problem and shows it in the summary', async () => {
+    const staff = await login('bea')
+    const m = await call('POST', '/api/machines', { name: 'Washer 1', kind: 'washer' }, staff)
+    expect((await call('POST', `/api/machines/${m.body.id}/status`, { status: 'needs_repair' }, staff)).status).toBe(400)
+    expect((await call('POST', `/api/machines/${m.body.id}/status`, { status: 'needs_repair', note: 'Leaks' }, staff)).status).toBe(200)
+    const summary = await call('GET', '/api/inventory/summary', undefined, staff)
+    expect(summary.body.brokenMachines).toHaveLength(1)
+    expect((await call('DELETE', `/api/machines/${m.body.id}`, undefined, staff)).status).toBe(403)
+  })
+})
+
 describe('login and roles', () => {
   it('refuses requests without a login', async () => {
     expect((await call('GET', '/api/orders')).status).toBe(401)

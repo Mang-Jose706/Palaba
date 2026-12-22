@@ -178,6 +178,49 @@ const customerCodec = codec([
   ['pinnedBy', 'pinned_by', 'text'],
 ])
 
+// Inventory: supplies, machines and their history.
+const supplyCodec = codec([
+  ['id', 'id', 'text'],
+  ['name', 'name', 'text'],
+  ['category', 'category', 'text'],
+  ['unit', 'unit', 'text'],
+  ['qty', 'qty', 'number'],
+  ['lowAt', 'low_at', 'number'],
+  ['createdAt', 'created_at', 'datetime'],
+  ['updatedAt', 'updated_at', 'datetime'],
+])
+
+const supplyLogCodec = codec([
+  ['id', 'id', 'text'],
+  ['supplyId', 'supply_id', 'text'],
+  ['kind', 'kind', 'text'],
+  ['change', 'change_qty', 'number'],
+  ['qtyAfter', 'qty_after', 'number'],
+  ['note', 'note', 'text'],
+  ['by', 'by_user', 'text'],
+  ['at', 'at', 'datetime'],
+])
+
+const machineCodec = codec([
+  ['id', 'id', 'text'],
+  ['name', 'name', 'text'],
+  ['kind', 'kind', 'text'],
+  ['status', 'status', 'text'],
+  ['note', 'note', 'text'],
+  ['lastServicedAt', 'last_serviced_at', 'datetime'],
+  ['createdAt', 'created_at', 'datetime'],
+  ['updatedAt', 'updated_at', 'datetime'],
+])
+
+const machineLogCodec = codec([
+  ['id', 'id', 'text'],
+  ['machineId', 'machine_id', 'text'],
+  ['status', 'status', 'text'],
+  ['note', 'note', 'text'],
+  ['by', 'by_user', 'text'],
+  ['at', 'at', 'datetime'],
+])
+
 const ORDER_CHILDREN = ['payment', 'removedPayments', 'history', 'items', 'bulky', 'texts', 'tripIssues', 'calls']
 
 const orderCodec = codec(
@@ -296,6 +339,10 @@ export const TABLE_COLUMNS = {
   users: userCodec.columns,
   customers: customerCodec.columns,
   orders: orderCodec.columns,
+  supplies: supplyCodec.columns,
+  supply_log: supplyLogCodec.columns,
+  machines: machineCodec.columns,
+  machine_log: machineLogCodec.columns,
   payments: ['order_id', ...paymentCodec.columns],
   order_status_history: ['order_id', ...historyCodec.columns],
   order_items: ['order_id', ...itemCodec.columns],
@@ -321,6 +368,15 @@ export function rowsToSettings(row, priceRows, bulkyRows = []) {
   s.bulkyItems = [...(bulkyRows ?? [])].sort((a, b) => a.sort_order - b.sort_order).map((b) => ({ id: b.id, label: b.label, price: Number(b.price) }))
   return s
 }
+
+export const supplyToRow = (x) => supplyCodec.toRow(x)
+export const rowToSupply = (r) => supplyCodec.fromRow(r)
+export const supplyLogToRow = (x) => supplyLogCodec.toRow(x)
+export const rowToSupplyLog = (r) => supplyLogCodec.fromRow(r)
+export const machineToRow = (x) => machineCodec.toRow(x)
+export const rowToMachine = (r) => machineCodec.fromRow(r)
+export const machineLogToRow = (x) => machineLogCodec.toRow(x)
+export const rowToMachineLog = (r) => machineLogCodec.fromRow(r)
 
 export const userToRow = (u) => userCodec.toRow(u)
 export const rowToUser = (r) => userCodec.fromRow(r)
