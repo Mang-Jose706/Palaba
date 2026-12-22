@@ -1,4 +1,4 @@
-// Income, expenses and profit (owner only).
+// Income, expenses and profit by day, week or month (owner only).
 //
 //   income   = money collected from customers in the period (payments not refunded), by the day it was paid
 //   expenses = what the shop spent: supplies bought, machine repairs, rent, water & electricity, salaries…
@@ -86,29 +86,61 @@ function withLabel(e, data) {
   return { ...e, categoryLabel: categoryLabel(e.category), byName: by?.name ?? null }
 }
 
-/** One month's expenses, newest first. `month` = "2026-12". */
-export async function listExpenses({ month = toDateKey(new Date()).slice(0, 7) } = {}) {
-  const data = ensure(getData())
-  const rows = data.expenses
-    .filter((e) => e.date.startsWith(month))
-    .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt))
-    .map((e) => withLabel(e, data))
-  return respond(rows)
+// ── time frames ──────────────────────────────────────────────────────
+// A period is named by a key: a day "2026-12-20", a week by its Monday "2026-12-14", a month "2026-12".
+
+export const FRAMES = {
+  day: { count: 30, chart: 7, previous: 'yesterday', unit: 'day' },
+  week: { count: 12, chart: 6, previous: 'last week', unit: 'week' },
+  month: { count: 12, chart: 6, previous: 'last month', unit: 'month' },
 }
 
-// ── the profit report ────────────────────────────────────────────────
-
-const monthKey = (date) => toDateKey(date).slice(0, 7)
-
-function shiftMonth(key, by) {
-  const [y, m] = key.split('-').map(Number)
-  const d = new Date(y, m - 1 + by, 1)
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
+const parseDay = (key) => {
+  const [y, m, d] = key.split('-').map(Number)
+  return new Date(y, m - 1, d)
 }
 
-function monthLabel(key) {
-  const [y, m] = key.split('-').map(Number)
-  return new Date(y, m - 1, 1).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })
+/** The period a day ("2026-12-20") falls in. */
+function periodOf(frame, dayKey) {
+  if (frame === 'month') return dayKey.slice(0, 7)
+  if (frame === 'week') {
+    const d = parseDay(dayKey)
+    d.setDate(d.getDate() - ((d.getDay() + 6) % 7)) // back to Monday
+    return toDateKey(d)
+  }
+  return dayKey
+}
+
+/** The period `by` steps (days, weeks or months) before or after `key`. */
+function shiftPeriod(frame, key, by) {
+  if (frame === 'month') {
+    const [y, m] = key.split('-').map(Number)
+    const d = new Date(y, m - 1 + by, 1)
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
+  }
+  const d = parseDay(key)
+  d.setDate(d.getDate() + by * (frame === 'week' ? 7 : 1))
+  return toDateKey(d)
+}
+
+const short = (d) => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+
+function periodLabel(frame, key, todayKey) {
+  if (frame === 'month') {
+    const [y, m] = key.split('-').map(Number)
+    return new Date(y, m - 1, 1).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })
+  }
+  if (frame === 'day') return key === todayKey ? `Today, ${short(parseDay(key))}` : `${parseDay(key).toLocaleDateString('en-US', { weekday: 'short' })}, ${short(parseDay(key))}`
+  const start = parseDay(key)
+  const end = parseDay(shiftPeriod('day', key, 6))
+  return `${short(start)} – ${start.getMonth() === end.getMonth() ? end.getDate() : short(end)}`
+}
+
+/** Short label under a chart bar. */
+function chartLabel(frame, key) {
+  if (frame === 'month') return parseDay(`${key}-01`).toLocaleDateString('en-US', { month: 'short' })
+  if (frame === 'day') return parseDay(key).toLocaleDateString('en-US', { weekday: 'short' })
+  return short(parseDay(key))
 }
 
 /** Percent change from `before` to `now`; null when there is nothing to compare with. */
@@ -117,68 +149,95 @@ function percentChange(now, before) {
   return Math.round(((now - before) / Math.abs(before)) * 1000) / 10
 }
 
-/**
- * Income, expenses and profit for each of the last 12 months, and the detail of one month.
- * @param {{ month?: string }} [opts]  "2026-12"; the current month when omitted
- */
-export async function getProfitReport({ month, now = new Date() } = {}) {
+const inPeriod = (frame, key, dayKey) => periodOf(frame, dayKey) === key
+
+/** Expenses of one period, newest first. */
+export async function listExpenses({ frame = 'month', period, now = new Date() } = {}) {
   const data = ensure(getData())
-  const thisMonth = monthKey(now)
-  const selected = month && /^\d{4}-\d{2}$/.test(month) ? month : thisMonth
+  const f = FRAMES[frame] ? frame : 'month'
+  const key = period || periodOf(f, toDateKey(now))
+  const rows = data.expenses
+    .filter((e) => inPeriod(f, key, e.date))
+    .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt))
+    .map((e) => withLabel(e, data))
+  return respond(rows)
+}
+
+/**
+ * Income, expenses and profit for each recent day (30), week (12) or month (12), and the detail of one of them.
+ * @param {{ frame?: 'day'|'week'|'month', period?: string }} [opts]  period: the day, the week's Monday or "2026-12"; the current one when omitted
+ */
+export async function getProfitReport({ frame = 'month', period, now = new Date() } = {}) {
+  const data = ensure(getData())
+  const f = FRAMES[frame] ? frame : 'month'
+  const { count, previous: previousWord } = FRAMES[f]
+  const todayKey = toDateKey(now)
+  const current = periodOf(f, todayKey)
+  const valid = (k) => typeof k === 'string' && (f === 'month' ? /^\d{4}-\d{2}$/.test(k) : /^\d{4}-\d{2}-\d{2}$/.test(k))
+  const selected = valid(period) ? periodOf(f, f === 'month' ? `${period}-01` : period) : current
+
+  // Add everything up once, by period.
   const paid = data.orders.filter((o) => o.payment && !o.payment.refundedAt)
-
-  const incomeIn = (key) => money(paid.filter((o) => monthKey(o.payment.paidAt) === key).reduce((s, o) => s + o.payment.amount, 0))
-  const spentIn = (key) => money(data.expenses.filter((e) => e.date.startsWith(key)).reduce((s, e) => s + e.amount, 0))
-
-  // The 12 months up to the later of "this month" and the one asked for.
-  const last = selected > thisMonth ? selected : thisMonth
-  const months = Array.from({ length: 12 }, (_, i) => {
-    const key = shiftMonth(last, i - 11)
-    const income = incomeIn(key)
-    const expenses = spentIn(key)
-    return { key, label: monthLabel(key), income, expenses, profit: money(income - expenses), isCurrent: key === thisMonth }
-  })
-  months.forEach((m, i) => {
-    const before = months[i - 1]
-    m.profitChange = before ? percentChange(m.profit, before.profit) : null
-  })
-
-  const cur = months.find((m) => m.key === selected) ?? {
-    key: selected, label: monthLabel(selected), income: incomeIn(selected), expenses: spentIn(selected), profit: money(incomeIn(selected) - spentIn(selected)),
+  const income = new Map()
+  for (const o of paid) {
+    const k = periodOf(f, toDateKey(o.payment.paidAt))
+    income.set(k, (income.get(k) ?? 0) + o.payment.amount)
   }
-  const prevKey = shiftMonth(selected, -1)
-  const prev = { key: prevKey, label: monthLabel(prevKey), income: incomeIn(prevKey), expenses: spentIn(prevKey) }
-  prev.profit = money(prev.income - prev.expenses)
+  const spending = new Map()
+  for (const e of data.expenses) {
+    const k = periodOf(f, e.date)
+    spending.set(k, (spending.get(k) ?? 0) + e.amount)
+  }
+  const incomeIn = (k) => money(income.get(k) ?? 0)
+  const spentIn = (k) => money(spending.get(k) ?? 0)
+  const row = (k) => {
+    const i = incomeIn(k)
+    const x = spentIn(k)
+    return { key: k, label: periodLabel(f, k, todayKey), chartLabel: chartLabel(f, k), income: i, expenses: x, profit: money(i - x), isCurrent: k === current }
+  }
 
-  const monthPayments = paid.filter((o) => monthKey(o.payment.paidAt) === selected)
+  // The recent periods, up to the later of "now" and the one asked for.
+  const last = selected > current ? selected : current
+  const periods = Array.from({ length: count }, (_, i) => row(shiftPeriod(f, last, i - (count - 1))))
+  periods.forEach((p, i) => {
+    p.profitChange = i > 0 ? percentChange(p.profit, periods[i - 1].profit) : null
+  })
+
+  const cur = periods.find((p) => p.key === selected) ?? row(selected)
+  const prev = row(shiftPeriod(f, selected, -1))
+
+  const periodPayments = paid.filter((o) => inPeriod(f, selected, toDateKey(o.payment.paidAt)))
   const group = (keyOf, labelOf) => {
     const map = new Map()
-    for (const o of monthPayments) {
+    for (const o of periodPayments) {
       const k = keyOf(o)
-      const row = map.get(k) ?? { key: k, label: labelOf(k), amount: 0, count: 0 }
-      row.amount = money(row.amount + o.payment.amount)
-      row.count += 1
-      map.set(k, row)
+      const r = map.get(k) ?? { key: k, label: labelOf(k), amount: 0, count: 0 }
+      r.amount = money(r.amount + o.payment.amount)
+      r.count += 1
+      map.set(k, r)
     }
     return [...map.values()].sort((a, b) => b.amount - a.amount)
   }
 
   const spent = new Map()
-  for (const e of data.expenses.filter((x) => x.date.startsWith(selected))) spent.set(e.category, money((spent.get(e.category) ?? 0) + e.amount))
+  for (const e of data.expenses.filter((x) => inPeriod(f, selected, x.date))) spent.set(e.category, money((spent.get(e.category) ?? 0) + e.amount))
   const expensesByCategory = EXPENSE_CATEGORIES.filter((c) => spent.has(c.value)).map((c) => ({ key: c.value, label: c.label, amount: spent.get(c.value) }))
 
   const hasHistory = prev.income > 0 || prev.expenses > 0
   return respond({
-    month: selected,
-    label: monthLabel(selected),
-    months,
+    frame: f,
+    period: selected,
+    label: cur.label,
+    previousWord,
+    periods,
+    chart: periods.slice(Math.max(0, periods.findIndex((p) => p.key === selected) - (FRAMES[f].chart - 1))).slice(0, FRAMES[f].chart),
     income: cur.income,
     expenses: cur.expenses,
     profit: cur.profit,
     margin: cur.income > 0 ? Math.round((cur.profit / cur.income) * 1000) / 10 : null, // % of income kept as profit
-    payments: monthPayments.length,
+    payments: periodPayments.length,
     previous: prev,
-    // "up" / "down" / "same" against the month before; null when the month before has nothing recorded.
+    // "up" / "down" / "same" against the period before; null when that one has nothing recorded.
     trend: hasHistory ? (cur.profit > prev.profit ? 'up' : cur.profit < prev.profit ? 'down' : 'same') : null,
     profitDifference: hasHistory ? money(cur.profit - prev.profit) : null,
     profitChange: hasHistory ? percentChange(cur.profit, prev.profit) : null,
@@ -187,7 +246,7 @@ export async function getProfitReport({ month, now = new Date() } = {}) {
     incomeByMethod: group((o) => o.payment.method, methodLabel),
     incomeByService: group((o) => o.service, (k) => SERVICES[k]?.label ?? k),
     expensesByCategory,
-    // Money spent on supplies that Inventory could not price: restocks recorded without a cost.
-    restocksWithoutCost: (data.supplyLog ?? []).filter((l) => l.kind === 'restock' && l.at && monthKey(l.at) === selected && !data.expenses.some((e) => e.refId === l.id)).length,
+    // Supplies restocked without a cost: the profit looks higher than it is.
+    restocksWithoutCost: (data.supplyLog ?? []).filter((l) => l.kind === 'restock' && l.at && inPeriod(f, selected, toDateKey(l.at)) && !data.expenses.some((e) => e.refId === l.id)).length,
   })
 }

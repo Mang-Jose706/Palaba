@@ -301,8 +301,8 @@ export function createApp({ engine, sessions, limiter, logger = console, paymong
   // ── reports (owner) ────────────────────────────────────────────────
   route('get', '/api/reports', 'owner', () => api.getReport())
   // Income, expenses and profit.
-  route('get', '/api/profit', 'owner', (req) => api.getProfitReport({ month: req.query.month }))
-  route('get', '/api/expenses', 'owner', (req) => api.listExpenses({ month: req.query.month }))
+  route('get', '/api/profit', 'owner', (req) => api.getProfitReport({ frame: req.query.frame, period: req.query.period }))
+  route('get', '/api/expenses', 'owner', (req) => api.listExpenses({ frame: req.query.frame, period: req.query.period }))
   route('post', '/api/expenses', 'owner', (req) => api.addExpense(req.body ?? {}, { by: me(req) }))
   route('delete', '/api/expenses/:id', 'owner', (req) => api.deleteExpense(id(req)))
 

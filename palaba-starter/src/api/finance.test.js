@@ -27,7 +27,7 @@ describe('profit report', () => {
   it('income is what customers paid in the month; refunded payments do not count', async () => {
     shopWith([[at(2026, 12, 3), 500], [at(2026, 12, 18), 300, { method: 'gcash' }], [at(2026, 12, 5), 999, { refundedAt: at(2026, 12, 6) }], [at(2026, 11, 28), 200]])
     const r = await getProfitReport({ now: NOW })
-    expect(r).toMatchObject({ month: '2026-12', income: 800, payments: 2 })
+    expect(r).toMatchObject({ frame: 'month', period: '2026-12', income: 800, payments: 2 })
     expect(r.previous).toMatchObject({ label: 'Nov 2026', income: 200 })
     expect(r.incomeByMethod.map((m) => [m.label, m.amount])).toEqual([['Cash', 500], ['GCash', 300]])
     expect(r.incomeByService).toEqual([expect.objectContaining({ label: 'Wash, dry & fold', amount: 800, count: 2 })])
@@ -55,15 +55,50 @@ describe('profit report', () => {
     shopWith([[at(2026, 12, 10), 400]])
     const r = await getProfitReport({ now: NOW })
     expect(r.trend).toBeNull()
-    expect(r.months).toHaveLength(12)
-    expect(r.months[0].key).toBe('2026-01')
-    expect(r.months.at(-1)).toMatchObject({ key: '2026-12', profit: 400, isCurrent: true })
+    expect(r.periods).toHaveLength(12)
+    expect(r.periods[0].key).toBe('2026-01')
+    expect(r.periods.at(-1)).toMatchObject({ key: '2026-12', profit: 400, isCurrent: true })
   })
 
   it('can look at an earlier month', async () => {
     shopWith([[at(2026, 10, 10), 700], [at(2026, 12, 10), 400]])
-    const r = await getProfitReport({ month: '2026-10', now: NOW })
-    expect(r).toMatchObject({ month: '2026-10', income: 700, label: 'Oct 2026' })
+    const r = await getProfitReport({ period: '2026-10', now: NOW })
+    expect(r).toMatchObject({ period: '2026-10', income: 700, label: 'Oct 2026' })
+  })
+})
+
+describe('daily and weekly time frames', () => {
+  it('daily: income and expenses of one day, compared with the day before, over the last 30 days', async () => {
+    shopWith([[at(2026, 12, 19), 400], [at(2026, 12, 20), 900], [at(2026, 12, 20), 100, { method: 'maya' }]])
+    await addExpense({ category: 'fuel', amount: 250, date: day(2026, 12, 20) })
+    const r = await getProfitReport({ frame: 'day', now: NOW })
+    expect(r).toMatchObject({ frame: 'day', period: '2026-12-20', income: 1000, expenses: 250, profit: 750, previousWord: 'yesterday', trend: 'up', profitDifference: 350 })
+    expect(r.label).toMatch(/^Today, Dec 20$/)
+    expect(r.periods).toHaveLength(30)
+    expect(r.chart.map((p) => p.key)).toEqual(['2026-12-14', '2026-12-15', '2026-12-16', '2026-12-17', '2026-12-18', '2026-12-19', '2026-12-20'])
+    expect(r.chart.at(-1).chartLabel).toBe('Sun')
+  })
+
+  it('weekly: a week runs Monday to Sunday; a Sunday payment belongs to the week before the next Monday', async () => {
+    shopWith([[at(2026, 12, 13), 300], [at(2026, 12, 14), 500], [at(2026, 12, 20), 200], [at(2026, 12, 21), 999]])
+    await addExpense({ category: 'rent', amount: 100, date: day(2026, 12, 16) })
+    const r = await getProfitReport({ frame: 'week', now: NOW })
+    expect(r).toMatchObject({ frame: 'week', period: '2026-12-14', income: 700, expenses: 100, profit: 600, previousWord: 'last week' })
+    expect(r.label).toBe('Dec 14 – 20')
+    expect(r.previous).toMatchObject({ key: '2026-12-07', income: 300 })
+    expect(r.periods).toHaveLength(12)
+    expect(r.chart).toHaveLength(6)
+    const earlier = await getProfitReport({ frame: 'week', period: '2026-12-07', now: NOW }) // any Monday works
+    expect(earlier).toMatchObject({ period: '2026-12-07', income: 300 })
+    expect(earlier.chart.at(-1).key).toBe('2026-12-07')
+    expect((await listExpenses({ frame: 'week', now: NOW })).map((e) => e.amount)).toEqual([100])
+  })
+
+  it('a date in the middle of a week selects that week, and a bad period falls back to the current one', async () => {
+    shopWith([])
+    expect((await getProfitReport({ frame: 'week', period: '2026-12-17', now: NOW })).period).toBe('2026-12-14')
+    expect((await getProfitReport({ frame: 'day', period: 'nonsense', now: NOW })).period).toBe('2026-12-20')
+    expect((await getProfitReport({ frame: 'bogus', now: NOW })).frame).toBe('month')
   })
 })
 
@@ -74,10 +109,10 @@ describe('expenses', () => {
     await expect(addExpense({ category: 'rent', amount: 5, date: '2999-01-01' })).rejects.toThrow(/future/)
     const a = await addExpense({ category: 'rent', amount: 3000, date: day(2026, 12, 1), note: 'December' })
     await addExpense({ category: 'other', amount: 50, date: day(2026, 11, 30) })
-    expect((await listExpenses({ month: '2026-12' })).map((e) => e.id)).toEqual([a.id])
+    expect((await listExpenses({ period: '2026-12', now: NOW })).map((e) => e.id)).toEqual([a.id])
     expect(a.categoryLabel).toBe('Rent')
     await deleteExpense(a.id)
-    expect(await listExpenses({ month: '2026-12' })).toEqual([])
+    expect(await listExpenses({ period: '2026-12', now: NOW })).toEqual([])
     await expect(deleteExpense(a.id)).rejects.toThrow(/not found/)
   })
 })

@@ -198,8 +198,8 @@ export const getReport = () => get('/reports')
 
 // ── inventory ────────────────────────────────────────────────────────
 
-export const getProfitReport = ({ month } = {}) => get(`/profit${qs({ month })}`)
-export const listExpenses = ({ month } = {}) => get(`/expenses${qs({ month })}`)
+export const getProfitReport = ({ frame, period } = {}) => get(`/profit${qs({ frame, period })}`)
+export const listExpenses = ({ frame, period } = {}) => get(`/expenses${qs({ frame, period })}`)
 export const addExpense = (input) => post('/expenses', input)
 export const deleteExpense = (id) => del(`/expenses/${enc(id)}`)
 
