@@ -84,7 +84,15 @@ export default function Reports() {
         )}
       </div>
 
-      {!r ? (
+      {!r && report.error ? (
+        <Notice tone="danger" role="alert" className="mt-6">
+          Couldn’t load the report: {report.error.message}
+          {/no such api route/i.test(report.error.message) && ' The Palaba server is running an older version. Restart it, then reload this page.'}
+          <button type="button" onClick={report.reload} className="ml-2 font-semibold underline">
+            Try again
+          </button>
+        </Notice>
+      ) : !r ? (
         <p className="mt-8 text-sm text-muted">Loading…</p>
       ) : (
         <Body r={r} frame={frame} t={t} expenses={expenses.data ?? []} notice={notice} onRemove={remove} />
